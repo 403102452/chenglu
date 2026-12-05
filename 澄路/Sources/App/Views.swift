@@ -50,7 +50,6 @@ struct MainView: View {
     @LocalState private var page: Page = .overview
     @LocalState private var showImport = false
     @LocalState private var showOnboarding = false
-    @LocalState private var screeningTargetProfile: Profile?
     @LocalState private var timezone = TimeZone.current.identifier
     @LocalState private var diagnosticFilter = "all"
     @LocalState private var settingsCategory = "all"
@@ -119,7 +118,7 @@ struct MainView: View {
         .frame(minWidth: 1000, minHeight: 680)
         .tint(Style.accent)
         .sheet(isPresented: $showImport) { ImportView().environmentObject(model) }
-        .sheet(item: $screeningTargetProfile) { profile in
+        .sheet(item: $model.requestedScreeningProfile) { profile in
             NodeScreeningView(profile: profile).environmentObject(model)
         }
         .sheet(isPresented: $showOnboarding) {
@@ -479,7 +478,7 @@ struct MainView: View {
                     detail: summary.detail + "（筛选通过后才能开启系统级固定出口连接）。"
                 ) {
                     Button("立即检测筛选") {
-                        screeningTargetProfile = profile
+                        model.requestedScreeningProfile = profile
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)
@@ -609,7 +608,7 @@ struct MainView: View {
                                 subtitle: model.selectedProfile.map { model.profileScreeningSummary($0).badge } ?? "导入订阅并锁定出口"
                             ) {
                                 if let profile = model.selectedProfile {
-                                    screeningTargetProfile = profile
+                                    model.requestedScreeningProfile = profile
                                 } else {
                                     showImport = true
                                 }
@@ -923,14 +922,14 @@ struct MainView: View {
                 Button {
                     Task { await model.connect() }
                 } label: {
-                    Label("连接已选出口", systemImage: "power")
+                    Label(model.connectionActionTitle, systemImage: model.canConnect ? "power" : "waveform.and.magnifyingglass")
                         .font(.system(size: 13.5, weight: .semibold))
                         .padding(.horizontal, 14)
                         .padding(.vertical, 6)
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
-                .disabled(!model.canConnect)
+                .disabled(!model.canRequestConnection)
             } else {
                 Button {
                     showImport = true
@@ -1005,7 +1004,7 @@ struct MainView: View {
             .controlSize(.large)
         } else if let profile = model.selectedProfile, !model.profileScreeningSummary(profile).ready {
             Button {
-                screeningTargetProfile = profile
+                model.requestedScreeningProfile = profile
             } label: {
                 Label("检测并锁定出口", systemImage: "waveform.and.magnifyingglass")
                     .font(.system(size: 13.5, weight: .semibold))
@@ -1014,6 +1013,7 @@ struct MainView: View {
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
+            .disabled(!model.canRequestConnection)
         } else {
             Button {
                 Task { await model.connect() }
@@ -1141,7 +1141,7 @@ struct MainView: View {
                                         if summary.ready {
                                             Task { await model.switchProtectedProfile(profile) }
                                         } else {
-                                            screeningTargetProfile = profile
+                                            model.requestedScreeningProfile = profile
                                         }
                                     } label: {
                                         HStack(spacing: 8) {
@@ -1379,7 +1379,7 @@ struct MainView: View {
                 VStack(spacing: 12) {
                     ForEach(model.profiles) { profile in
                         ProfileRow(profile: profile) {
-                            screeningTargetProfile = profile
+                            model.requestedScreeningProfile = profile
                         }
                         .environmentObject(model)
                     }
