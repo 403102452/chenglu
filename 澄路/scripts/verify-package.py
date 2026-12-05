@@ -7,7 +7,7 @@ import zipfile
 import sys
 
 root = Path(__file__).resolve().parent.parent
-archive = Path(sys.argv[1]).resolve() if len(sys.argv)>1 else root / 'dist/澄路-0.2.0-本机验证版-macOS-arm64.zip'
+archive = Path(sys.argv[1]).resolve() if len(sys.argv)>1 else root / 'dist/澄路-0.3.0-本机验证版-macOS-arm64.zip'
 count = total = 0
 delivered = set()
 with zipfile.ZipFile(archive) as bundle:

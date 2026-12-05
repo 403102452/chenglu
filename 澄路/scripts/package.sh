@@ -4,7 +4,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 mkdir -p "$ROOT/.build/package"
 PACKAGE_TEMP=$(mktemp -d "$ROOT/.build/package/run.XXXXXX")
 trap 'rm -rf "$PACKAGE_TEMP"' EXIT
-STAGE="$PACKAGE_TEMP/澄路本机验证版-0.2.0"
+STAGE="$PACKAGE_TEMP/澄路本机验证版-0.3.0"
 mkdir -p "$STAGE/docs" "$STAGE/Resources" "$STAGE/test-output"
 for NAME in 澄路 澄路网络恢复 澄路验证 澄路卸载; do
   codesign --verify --deep --strict "$ROOT/dist/$NAME.app"
@@ -74,7 +74,7 @@ launcher.write_bytes((root/'scripts/claude-demo.command').read_bytes())
 launcher.chmod(0o755)
 PY
 cp "$ROOT/test-output/speed-core-final.txt" "$ROOT/test-output/speed-integration-final.txt" "$ROOT/test-output/speed-integration.json" "$STAGE/test-output/"
-OUTPUT="${CHENGLU_PACKAGE_OUTPUT:-$ROOT/dist/澄路-0.2.0-本机验证版-macOS-arm64.zip}"
+OUTPUT="${CHENGLU_PACKAGE_OUTPUT:-$ROOT/dist/澄路-0.3.0-本机验证版-macOS-arm64.zip}"
 ditto -c -k --sequesterRsrc --keepParent "$STAGE" "$OUTPUT"
 shasum -a 256 "$OUTPUT" > "$OUTPUT.sha256"
 python3 "$ROOT/scripts/verify-package.py" "$OUTPUT"
