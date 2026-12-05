@@ -79,7 +79,7 @@ export function createServer({folder=process.env.CHENGLU_BUSINESS_HOME||join(her
         }finally{res.removeListener('close',closed)}
       }
       let result;
-      if(path==='/api/health'&&method==='GET')result={ok:true,mode:business.mode,time:Date.now(),version:'0.2.0',pid:process.pid,managed:process.env.CHENGLU_AGENT_MANAGED==='1',instanceId:store.keys.instanceId,payments:'sandbox-only',productionConfigured:false,screeningChannel:'encrypted-v1'};
+      if(path==='/api/health'&&method==='GET')result={ok:true,mode:business.mode,time:Date.now(),version:'0.3.0',pid:process.pid,managed:process.env.CHENGLU_AGENT_MANAGED==='1',instanceId:store.keys.instanceId,payments:'sandbox-only',productionConfigured:false,screeningChannel:'encrypted-v1'};
       else if(path==='/api/public'&&method==='GET')result={mode:business.mode,agreement:{version:business.agreement,text:'澄路本机开发验证环境。测试付款无真实资金；测试库存不提供第三方账号权益。网络防护须经本机验证后使用；彻底退出恢复普通联网。数据仅保存在本机，未配置第三方收款、服务器或域名。'},plans:business.plans(true),faq:store.records('faq').filter(r=>r.data.published).map(r=>({id:r.id,...r.data})),signingKey:store.keys.publicKey};
       else if(path==='/api/register'&&method==='POST')result={user:business.createUser(body)};
       else if(path==='/api/help'&&method==='POST')result=business.help(body);
