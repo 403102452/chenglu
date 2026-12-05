@@ -96,11 +96,11 @@ enum NodeScreeningRunner {
                 }
             }
             try Task.checkCancellation()
-            let response=try? await CancellableCommand.run("/usr/bin/curl",args+["--head","--suppress-connect-headers","--write-out","\nSCREEN_STATUS:%{http_code}",targetURL],timeout:10)
+            let response=try? await CancellableCommand.run("/usr/bin/curl",args+["--head","--output","/dev/null","--max-filesize","0","--suppress-connect-headers","--write-out","\nSCREEN_STATUS:%{http_code}\nSCREEN_CHALLENGE:%header{cf-mitigated}",targetURL],timeout:10)
             let status=response?.status==0 ? response?.output.components(separatedBy:.newlines).last(where:{$0.hasPrefix("SCREEN_STATUS:")}).flatMap{Int($0.dropFirst(14))} : nil
-            let row=NodeScreeningPolicy.evaluate(id:id,name:name,addresses:addresses,country:country,latencies:latencies,targetStatus:status,challenge:response?.output.lowercased().contains("cf-mitigated: challenge")==true)
+            let row=NodeScreeningPolicy.evaluate(id:id,name:name,addresses:addresses,country:country,latencies:latencies,targetStatus:status,challenge:response?.output.lowercased().contains("screen_challenge:challenge")==true)
             results.append(row)
-            if row.verdict == .passed,let ip=row.ipv4{try await onPassed(ip,mixed,credential,folder)}
+            if row.verdict != .excluded,addresses.count==3,Set(addresses).count==1,let ip=row.ipv4,NodeScreeningPolicy.publicIPv4(ip){try await onPassed(ip,mixed,credential,folder)}
         }
         try Task.checkCancellation();progress(nodes.count,nodes.count)
         return NodeScreeningReport(profileID:profileID,sourceDigest:NodeScreeningPolicy.digest(source),target:target,measuredAt:Date(),results:results)

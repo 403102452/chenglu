@@ -12,7 +12,7 @@ struct PreparationBusiness:Codable {
         let key=try Curve25519.Signing.PublicKey(rawRepresentation:der.suffix(32))
         guard key.isValidSignature(signature,for:payload) else{throw ChengluError.message("准备状态验签失败。")}
         let status=try JSONDecoder().decode(Self.self,from:payload),ms=now.timeIntervalSince1970*1000
-        guard status.schema==1,status.topic=="device-preparation",["local-sandbox","website-managed"].contains(status.mode),status.deviceId==deviceID,UUID(uuidString:deviceID) != nil,status.nonce==nonce,UUID(uuidString:nonce) != nil,
+        guard status.schema==1,status.topic=="device-preparation",["local-sandbox","website-managed"].contains(status.mode),UUID(uuidString:status.deviceId)==UUID(uuidString:deviceID),UUID(uuidString:deviceID) != nil,status.nonce==nonce,UUID(uuidString:nonce) != nil,
               status.issuedAt.isFinite,status.expiresAt.isFinite,status.issuedAt<=ms+60000,status.expiresAt>ms,status.expiresAt>status.issuedAt,status.expiresAt-status.issuedAt<=60000,
               UUID(uuidString:status.license.id) != nil,(0...5).contains(status.availableExits),status.accountRequired || !status.accountAssigned
         else{throw ChengluError.message("准备状态的设备、请求或有效期不匹配。")}
