@@ -115,6 +115,10 @@ final class GuardService {
             return ["phase":journal.status.phase,"desired":journal.desired,"serviceExecutableDigest":executableDigest]
         }
         if action=="status" {do{try inspectNetworkConflicts()}catch{if journal.desired != "idle"{closeAfterFailure(error)}};return statusObject()}
+        if action=="doctor" {
+            guard DoctorExecutionPolicy.permitsRead(peer:peer,owner:journal.ownerUID,console:NetworkSystem.consoleUID) else{throw ChengluError.message("只读诊断仅允许当前登录用户查看本机或自己的防护会话。")}
+            return try doctor()
+        }
         guard peer==0 || (peer==journal.ownerUID && journal.ownerUID==NetworkSystem.consoleUID) else {throw ChengluError.message("该防护会话属于另一用户。")}
         if action=="website-activation-result" {
             guard let result=activationResult else{throw ChengluError.message("激活结果不存在，请用同一激活码重试。")}
@@ -131,7 +135,6 @@ final class GuardService {
         if action=="screening-status"{try requireScreening(req);return try screeningStatus()}
         if action=="screening-cancel"{try requireScreening(req);try finishScreening();return [:]}
         if action=="engine" {return try engineBridge(req)}
-        if action=="doctor" {return try doctor()}
         if action=="time-check" {
             guard journal.desired=="protected",journal.status.phase=="protected",coreIsAlive() else{throw ChengluError.message("请先建立完整防护连接，再检查HTTPS参考时间。")}
             let measured=try clock.measure(port:journal.options.mixedPort,generation:journal.status.generation)
