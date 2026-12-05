@@ -64,7 +64,9 @@ class Socks(socketserver.BaseRequestHandler):
             status = 403 if self.server.mode == 'restricted' else 200
             body = (ip if path.endswith('/ipify') else 'ip='+ip+'\nloc=US\n').encode()
             if request.startswith(b'HEAD '): body=b''
-            s.sendall(f'HTTP/1.1 {status} Fixture\r\nContent-Length: {len(body)}\r\nConnection: close\r\n\r\n'.encode()+body)
+            extra = ('X-Large: '+'x'*12000+'\r\n') if path.endswith('/target') else ''
+            if self.server.mode == 'restricted': extra += 'cf-mitigated: challenge\r\n'
+            s.sendall(f'HTTP/1.1 {status} Fixture\r\n{extra}Content-Length: {len(body)}\r\nConnection: close\r\n\r\n'.encode()+body)
         except (OSError,AssertionError,ConnectionError): pass
 class Server(socketserver.ThreadingTCPServer):
     allow_reuse_address = True
@@ -87,7 +89,7 @@ try:
         subprocess.run(args,check=True,timeout=60,capture_output=True)
         report=json.loads(output.read_text());rows={r['name']:r for r in report['results']}
         check('parallel result preserves signed receipt report ID and original source digest',report['id'].lower()=='11111111-1111-1111-1111-111111111111' and report['sourceDigest']=='a'*64)
-        check('actual scanner selects and verifies the good proxy',rows['good']['verdict']=='passed' and rows['good']['ipv4']=='8.8.8.8')
+        check('large target response headers do not truncate status or challenge evidence',rows['good']['verdict']=='passed' and rows['good']['ipv4']=='8.8.8.8')
         check('dead proxy does not fall back to direct',rows['dead']['verdict']=='unknown' and Direct.hits==0)
         check('changing egress is isolated',rows['unstable']['verdict']=='excluded')
         check('target 403 remains unconfirmed, not a ban verdict',rows['restricted']['verdict']=='unknown' and rows['restricted']['httpStatus']==403)
