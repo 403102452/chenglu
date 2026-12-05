@@ -5,7 +5,7 @@ struct DoctorReport:Codable,Identifiable {
     var startedAt=Date()
     var completedAt:Date?
     var kind="常规检查"
-    var clientVersion="0.2.0"
+    var clientVersion="0.3.0"
     var engineVersion=""
     var profileID:UUID?
     var guardGeneration:String?
