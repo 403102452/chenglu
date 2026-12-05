@@ -51,6 +51,27 @@ import Foundation
         await model.switchProtectedProfile(profile)
         check("failed preparation retains original profile",model.preferences.selectedProfileID==other.id && model.guardStatus.label=="原出口" && model.guardStatus.firewallLoaded)
         check("switch requests target preparation",model.requestedScreeningProfile?.id==profile.id)
+        model.guardStatus=GuardStatus();model.phase = .disconnected;model.screeningBusy=false;model.guardBusy=false;model.importBusy=false
+        model.preferences.selectedProfileID=profile.id
+        let line="节点 / fixture A"
+        model.preparedLines[profile.id]=[line]
+        model.choosePreparedLine(line,profile:profile)
+        check("offline explicit selection is persisted on its profile",model.profiles.first{$0.id==profile.id}?.selectedLine==line)
+        model.choosePreparedLine("节点 / unadmitted",profile:profile)
+        check("offline selection rejects lines outside admitted pool",model.profiles.first{$0.id==profile.id}?.selectedLine==line)
+        let context=SpeedContext(profileID:profile.id,node:line,generation:"fixture",port:18790)
+        let down=try SpeedTestPolicy.sample(status:0,output:"5000000 2.5 200",context:context)
+        let up=try SpeedTestPolicy.sample(status:0,output:"5000000 4 200",context:context,direction:.upload)
+        model.speedHistory=[down,up]
+        check("per-line history separates upload and download",model.latestSpeed(node:line,direction:.download)?.seconds==2.5 && model.latestSpeed(node:line,direction:.upload)?.seconds==4)
+        check("disconnected samples are explicitly historical",model.speedLabel(node:line,direction:.download).hasPrefix("历史"))
+        check("untested line does not inherit another line speed",model.latestSpeed(node:"节点 / B",direction:.upload)==nil)
+        model.preferences.selectedProfileID=UUID()
+        check("another profile cannot inherit speed results",model.latestSpeed(node:line,direction:.download)==nil)
+        model.preferences.selectedProfileID=profile.id
+        let basic=NodeScreeningResult(id:"fixture",name:"fixture",verdict:.passed,reason:"basic only",ipv4:"8.8.8.8",country:"US",latencies:[0.1,0.1,0.1],httpStatus:200)
+        let unsignedReport=NodeScreeningReport(profileID:profile.id,sourceDigest:NodeScreeningPolicy.digest(source),target:.claude,measuredAt:Date(),results:[basic])
+        check("UI does not label unsigned basic success usable",model.admission(basic,report:unsignedReport) == .unknown)
         print("\(count) connection preflight checks passed")
     }
 }
