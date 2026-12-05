@@ -41,7 +41,12 @@ final class AppModel: ObservableObject {
     @Published var feedbackBusy = false
     @Published var speedBusy = false
     @Published var speedMeasurement:SpeedMeasurement?
-    @Published var speedDetail="尚未开始下载测速。"
+    @Published var speedHistory:[SpeedMeasurement]=[]
+    @Published var catalogs:[UUID:[SubscriptionLine]]=[:]
+    @Published var preparedLines:[UUID:[String]]=[:]
+    @Published var catalogErrors:[UUID:String]=[:]
+    @Published var lineSwitchBusy=false
+    @Published var speedDetail="选择一条已连接线路，分别测试上传和下载。"
     private var speedTask:Task<Void,Never>?
     private var speedAttemptSucceeded=false
     @Published var loginLaunchEnabled = SMAppService.mainApp.status == .enabled
@@ -126,6 +131,7 @@ final class AppModel: ObservableObject {
         if let data=try? Data(contentsOf:Paths.root.appendingPathComponent("protection-options.json")),let value=try? JSONDecoder().decode(GuardOptions.self,from:data){guardOptions=value}
         if let value=try? String(contentsOf:Paths.root.appendingPathComponent("connection-mode"),encoding:.utf8){fullProtection=value != "local"}
         if let data=try? Data(contentsOf:Paths.root.appendingPathComponent("speed-measurement.json")),let saved=try? JSONDecoder().decode(SpeedMeasurement.self,from:data),saved.valid{speedMeasurement=saved}
+        if let data=try? Data(contentsOf:Paths.root.appendingPathComponent("speed-history.json")),let saved=try? JSONDecoder().decode([SpeedMeasurement].self,from:data){speedHistory=Array(saved.filter{$0.valid}.suffix(100))}else if let sample=speedMeasurement{speedHistory=[sample]}
         if let data=try? Data(contentsOf:Paths.root.appendingPathComponent("doctor-reports.json")),let reports=try? JSONDecoder().decode([DoctorReport].self,from:data){doctorReports=reports;if let report=reports.first{diagnostics=report.items;currentReportID=report.id}}
         guard startBackgroundTasks else{return}
         Task {if FileManager.default.fileExists(atPath:Paths.root.appendingPathComponent("business-device-id").path),Bundle.main.object(forInfoDictionaryKey:"ChengluRecovery") as? Bool != true{await BusinessRuntime.shared.start()};await refreshGuardState(attach:true)}
@@ -375,13 +381,14 @@ final class AppModel: ObservableObject {
         } else { actualNode = selectedNode }
     }
     func selectNode(_ name: String) async {
-        guard phase.isConnected, let api = client else { return }
+        guard canSelectLine, !lineSwitchBusy, let api = client, name==ConfigFactory.automatic || nodes.contains(where:{$0.name==name}) else { return }
+        lineSwitchBusy=true;defer{lineSwitchBusy=false}
         cancelSpeedMeasurement(reason:"正在切换线路，测速已取消。")
         do {
             _ = try await api.request("/proxies/" + APIClient.segment(ConfigFactory.choice), method: "PUT", body: ["name": name])
             _ = try? await api.request("/connections", method: "DELETE")
-            try await refreshNodes(); exitIP = "尚未检测"; log("已切换线路", name)
-        } catch { errorMessage = "线路切换未完成，请重试。" }
+            try await refreshNodes();rememberLine(name);await refreshGuardState(); exitIP = "尚未检测"; log("已切换线路", name)
+        } catch {try? await refreshNodes();if selectedNode==name{rememberLine(name)};await refreshGuardState();errorMessage = "线路切换未完成："+friendly(error) }
     }
     func testNodes() async {
         guard phase.isConnected, let api = client, !testingNodes else { return }
@@ -404,27 +411,37 @@ final class AppModel: ObservableObject {
         }
         return SpeedContext(profileID:id,node:actualNode,generation:"local:"+generation.uuidString,port:preferences.mixedPort)
     }
-    func startSpeedMeasurement(){
+    var canSelectLine:Bool {phase.isConnected || (systemProtectionActive && guardStatus.phase=="blocked" && !preactivationActive && !nodes.isEmpty)}
+    private func rememberLine(_ name:String){if let id=selectedProfile?.id,let index=profiles.firstIndex(where:{$0.id==id}){profiles[index].selectedLine=name;save()}}
+    func latestSpeed(node:String,direction:SpeedDirection)->SpeedMeasurement?{speedHistory.last{$0.context?.profileID==selectedProfile?.id && $0.node==node && $0.transferDirection==direction}}
+    func speedLabel(node:String,direction:SpeedDirection)->String{
+        guard let sample=latestSpeed(node:node,direction:direction) else{return direction.title+" 未测速"}
+        let prefix=SpeedTestPolicy.current(sample,context:speedContext) ? "" : "历史 "
+        return prefix+direction.title+String(format:" %.1f Mbps",sample.megabitsPerSecond)+" · "+sample.measuredAt.formatted(date:.abbreviated,time:.shortened)
+    }
+    func startSpeedMeasurement(direction:SpeedDirection = .download){
         guard let context=speedContext,!speedBusy else{return}
-        speedBusy=true;speedAttemptSucceeded=false;speedDetail="正在下载测试数据…"
-        speedTask=Task{await measureSpeed(context)}
+        speedBusy=true;if direction == .download{speedAttemptSucceeded=false};speedDetail="正在"+direction.title+"测试数据…"
+        speedTask=Task{await measureSpeed(context,direction:direction)}
     }
     func cancelSpeedMeasurement(reason:String="测速已取消，未保存本次结果。"){
         guard speedBusy else{return};speedDetail=reason;speedTask?.cancel()
     }
-    private func measureSpeed(_ context:SpeedContext) async {
+    private func measureSpeed(_ context:SpeedContext,direction:SpeedDirection) async {
         defer{speedBusy=false;speedTask=nil}
         do {
-            let output=try await SpeedDownload.run(port:context.port)
-            let sample=try SpeedTestPolicy.sample(status:output.status,output:output.output,context:context)
+            let output=try await direction == .download ? SpeedDownload.run(port:context.port) : SpeedUpload.run(port:context.port)
+            let sample=try SpeedTestPolicy.sample(status:output.status,output:output.output,context:context,direction:direction)
             if systemProtectionActive{await refreshGuardState()}
             try await refreshNodes()
             try Task.checkCancellation()
             guard speedContext==context else{throw ChengluError.message("测速期间线路或连接会话发生变化，本次结果已丢弃。")}
-            try PrivateFiles.write(JSONEncoder().encode(sample),to:Paths.root.appendingPathComponent("speed-measurement.json"))
-            speedMeasurement=sample;speedAttemptSucceeded=true;speedDetail="本次测速完成。"
-            log("下载测速完成",String(format:"%.1f Mbps，5 MB测试数据。",sample.megabitsPerSecond))
-        }catch is CancellationError {if speedDetail=="正在下载测试数据…"{speedDetail="测速已取消，未保存本次结果。"}}
+            var history=speedHistory;history.append(sample);history=Array(history.suffix(100))
+            try PrivateFiles.write(JSONEncoder().encode(history),to:Paths.root.appendingPathComponent("speed-history.json"));speedHistory=history
+            if direction == .download{try PrivateFiles.write(JSONEncoder().encode(sample),to:Paths.root.appendingPathComponent("speed-measurement.json"));speedMeasurement=sample;speedAttemptSucceeded=true}
+            speedDetail=direction.title+"测速完成；结果仅代表本次样本。"
+            log(direction.title+"测速完成",String(format:"%.1f Mbps，5 MB测试数据。",sample.megabitsPerSecond))
+        }catch is CancellationError {if speedDetail.hasPrefix("正在"){speedDetail="测速已取消，未保存本次结果。"}}
         catch{speedDetail=friendly(error);errorMessage=speedDetail}
     }
     private var feedbackURL: URL { Paths.root.appendingPathComponent("line-feedback-history.json") }
@@ -442,9 +459,6 @@ final class AppModel: ObservableObject {
             guard saved.filter({$0.ticketID==nil}).count<100 else{throw ChengluError.message("已有100条待处理的本地反馈，请先重试同步。")}
             await testNodes()
             guard selectedProfile?.id==profileID else{throw ChengluError.message("测试期间出口已变化，请在当前出口重新反馈。")}
-            if phase.isConnected,let replacement=nodes.filter({$0.name != previous && $0.alive && $0.delay != nil}).min(by:{($0.delay ?? Int.max)<($1.delay ?? Int.max)}) {
-                await selectNode(replacement.name)
-            }
             let changed=phase.isConnected && actualNode != previous
             saved.append(LocalLineFeedback(sampleCount:nodes.count,switched:changed,exitID:exitID,deviceID:deviceID))
             if saved.count>200{saved.removeAll{$0.ticketID != nil && $0.created<Date().addingTimeInterval(-30*86400)}}
@@ -728,6 +742,9 @@ final class AppModel: ObservableObject {
             guardOptions.reputationExpiresAt=nil
             if let ip=screenedIP,let report=try? JSONDecoder().decode(NodeScreeningReport.self,from:Data(contentsOf:screeningFile(profile.id))),let receipt=reputationReceipt(report,ip:ip){guardOptions.reputationExpiresAt=Date(timeIntervalSince1970:receipt.expiresAt/1000)}
             if let screenedIP{guardOptions.expectedExitIPv4=screenedIP}
+            let admitted=try NodePolicy.sanitize(provider).compactMap{($0["name"] as? String).map{"节点 / "+$0}}
+            guardOptions.selectedLine=try LinePolicy.selection(profile.selectedLine,names:admitted)
+            if let selected=guardOptions.selectedLine{rememberLine(selected)}
             guardOptions.allowLAN=preferences.allowLAN;guardOptions.mixedPort=preferences.mixedPort;guardOptions.controllerPort=preferences.controllerPort;guardOptions.label=profile.name
             try guardOptions.validate();save()
             guard preferenceStorage.writable && profileStorage.writable else {throw ChengluError.message(localStorageNotice)}
@@ -755,7 +772,7 @@ final class AppModel: ObservableObject {
                 extra["business"]=try JSONSerialization.jsonObject(with:JSONEncoder().encode(binding))
             }
             try await ProtectionBridge.control(action,provider:provider,options:guardOptions,extra:extra)
-            await refreshGuardState(attach:true);try await refreshNodes()
+            await refreshGuardState(attach:true);try await refreshNodes();rememberLine(selectedNode)
             log("系统防护已启动","IPv4出口、系统IPv6阻断与TUN/DNS接管。")
         } catch {refreshStorageNotice();await refreshGuardState(attach:true);if !systemProtectionActive{phase = .failed(friendly(error))};errorMessage=friendly(error)}
     }
@@ -954,7 +971,7 @@ final class AppModel: ObservableObject {
                 guard let provider=verified.providers[exit.id] else{continue}
                 try await validateProvider(provider)
                 let old=profiles.first{$0.managedExitID==exit.id}
-                var profile=Profile(id:old?.id ?? UUID(),name:exit.name,source:exit.testOnly ? "本机测试后台 · 已验签" : "后台出口 · 已验签",updatedAt:Date(),isSubscription:false);profile.managedExitID=exit.id
+                var profile=Profile(id:old?.id ?? UUID(),name:exit.name,source:exit.testOnly ? "本机测试后台 · 已验签" : "后台出口 · 已验签",updatedAt:Date(),isSubscription:false);profile.managedExitID=exit.id;profile.selectedLine=old?.selectedLine
                 try PrivateFiles.write(provider,to:Paths.profiles.appendingPathComponent(profile.fileName));next.append(profile)
             }
             try PrivateFiles.write(JSONEncoder().encode(envelope),to:Paths.root.appendingPathComponent("business-config-envelope.json"))

@@ -1110,7 +1110,7 @@ struct MainView: View {
 
     private var nodes: some View {
         VStack(alignment: .leading, spacing: 20) {
-            sectionHeading("线路与同出口调度", subtitle: "仅在当前已锁定的同一出口 IP 池内自动优选或手动固定线路，整组不可用时自动阻断不跨出口漂移。") {
+            sectionHeading("线路与同出口调度", subtitle: "默认固定线路，故障时阻断并提示；仅手动开启自动优选后，才会在同一已锁定出口 IP 内换线。") {
                 Button {
                     Task { await model.testNodes() }
                 } label: {
@@ -1181,17 +1181,11 @@ struct MainView: View {
                                 .foregroundStyle(.secondary)
                         }
                         Spacer()
-                        if let sample = model.speedMeasurement {
-                            VStack(alignment: .trailing, spacing: 2) {
-                                Text(String(format: "%.1f Mbps", sample.megabitsPerSecond))
-                                    .font(.system(size: 20, weight: .bold, design: .monospaced))
-                                    .monospacedDigit()
-                                    .foregroundStyle(Style.accent)
-                                Text("\(sample.node.replacingOccurrences(of: "节点 / ", with: "")) · \(sample.measuredAt.formatted(date: .omitted, time: .shortened))")
-                                    .font(.system(size: 11))
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
+                        VStack(alignment:.trailing,spacing:5) {
+                            Text(model.speedLabel(node:model.actualNode,direction:.download))
+                            Text(model.speedLabel(node:model.actualNode,direction:.upload))
+                        }.font(.system(size:12,design:.monospaced)).foregroundStyle(.secondary)
+
                     }
 
                     HStack(spacing: 10) {
@@ -1202,6 +1196,9 @@ struct MainView: View {
                         }
                         .buttonStyle(.bordered)
                         .disabled(model.speedContext == nil || model.speedBusy)
+
+                        Button("5 MB 上传测速") {model.startSpeedMeasurement(direction:.upload)}
+                            .buttonStyle(.bordered).disabled(model.speedContext == nil || model.speedBusy)
 
                         if model.speedBusy {
                             Button("取消测速") { model.cancelSpeedMeasurement() }
@@ -1222,15 +1219,17 @@ struct MainView: View {
                         .disabled(model.feedbackBusy)
                     }
 
-                    Text("测速经当前回环代理下载固定 Cloudflare 5 MB 样本（上限 20 秒）。点击“不好用”将自动探测切换并在本机业务中心生成脱敏工单。")
+                    Text("每次经当前线路传输 5 MB Cloudflare 测试样本，上限 20 秒。上传仅使用生成的测试数据。测速或反馈不会替你换线；切换后需重新测速，历史结果保留供比较。")
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                 }
             }
 
-            if !model.phase.isConnected {
+            if let profile=model.selectedProfile {SubscriptionLinesView(profile:profile)}
+
+            if !model.canSelectLine {
                 emptyState(
-                    "连接后查看与切换同出口线路",
+                    "检测通过后连接与选择线路",
                     detail: "筛选通过后的节点组由连接内核加载。请先在概览页启动连接，即可在此查看各条线路延迟与手动固定线路。",
                     symbol: "arrow.triangle.branch"
                 ) {
@@ -1238,12 +1237,13 @@ struct MainView: View {
                         .buttonStyle(.borderedProminent)
                 }
             } else {
+                if model.guardStatus.phase=="blocked" {Text(model.selectedNode==ConfigFactory.automatic ? "当前出口池不可用，系统保持阻断。可改为固定线路后手动重试。" : "固定线路当前不可用。可手动选择下方其他已准入线路；系统不会自行切换。").foregroundStyle(Style.caution)}
                 // 模式双卡选择
                 HStack(spacing: 12) {
                     modeChoiceCard(
                         selected: model.selectedNode == ConfigFactory.automatic,
                         icon: "sparkles",
-                        title: "自动优选（推荐）",
+                        title: "自动优选（可选）",
                         subtitle: "当前实际承载：" + (model.actualNode.isEmpty ? "自动选择中" : model.actualNode.replacingOccurrences(of: "节点 / ", with: ""))
                     ) {
                         Task { await model.selectNode(ConfigFactory.automatic) }
@@ -1252,11 +1252,11 @@ struct MainView: View {
                     modeChoiceCard(
                         selected: model.selectedNode != ConfigFactory.automatic,
                         icon: "pin.fill",
-                        title: "手动固定线路",
+                        title: "固定线路（默认）",
                         subtitle: model.selectedNode == ConfigFactory.automatic ? "在下方列表点选任意线路即可固定" : "已固定：" + model.selectedNode.replacingOccurrences(of: "节点 / ", with: "")
                     ) {
-                        if model.selectedNode == ConfigFactory.automatic, let first = model.nodes.first {
-                            Task { await model.selectNode(first.name) }
+                        if model.selectedNode == ConfigFactory.automatic, model.nodes.contains(where:{$0.name==model.actualNode}) {
+                            Task { await model.selectNode(model.actualNode) }
                         }
                     }
                 }
@@ -1281,6 +1281,8 @@ struct MainView: View {
                                                 StatusPill(text: "当前承载", tone: .accent)
                                             }
                                         }
+                                        Text(model.speedLabel(node:node.name,direction:.download)).font(.system(size:11)).foregroundStyle(.secondary)
+                                        Text(model.speedLabel(node:node.name,direction:.upload)).font(.system(size:11)).foregroundStyle(.secondary)
                                         Text(node.type.uppercased())
                                             .font(.system(size: 10.5, weight: .medium, design: .monospaced))
                                             .foregroundStyle(.secondary)
@@ -1312,6 +1314,7 @@ struct MainView: View {
                 }
             }
         }
+        .disabled(model.lineSwitchBusy)
     }
 
     private func modeChoiceCard(selected: Bool, icon: String, title: String, subtitle: String, action: @escaping () -> Void) -> some View {

@@ -135,7 +135,7 @@ extension AppModel {
     }
     func selectScreenedExit(_ ip:String,profile:Profile) {
         guard screeningSelectionAllowed,screeningReportCurrent(profile),let report=screeningReport,reputationExits(report).contains(ip),let index=profiles.firstIndex(where:{$0.id==profile.id}) else{return}
-        profiles[index].screenedExitIPv4=ip;save()
+        profiles[index].screenedExitIPv4=ip;save();let current=profiles[index];Task{await loadCatalog(current)}
     }
     func screenedProvider(_ profile:Profile)async throws->(Data,String?) {
         let source=try Data(contentsOf:Paths.profiles.appendingPathComponent(profile.fileName))
@@ -199,6 +199,7 @@ struct NodeScreeningView: View {
     }
 
     var body: some View {
+        ScrollView {
         VStack(alignment: .leading, spacing: 18) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 6) {
@@ -298,11 +299,13 @@ struct NodeScreeningView: View {
                 }
             }
 
+            SubscriptionLinesView(profile:profile)
+
             if let report {
                 let eligibleExits = model.reputationExits(report)
-                let passedCount = report.results.filter { $0.verdict == .passed }.count
-                let unknownCount = report.results.filter { $0.verdict == .unknown }.count
-                let excludedCount = report.results.filter { $0.verdict == .excluded }.count
+                let passedCount = report.results.filter { model.admission($0,report:report) == .passed }.count
+                let unknownCount = report.results.filter { model.admission($0,report:report) == .unknown }.count
+                let excludedCount = report.results.filter { model.admission($0,report:report) == .excluded }.count
                 let selectedIP = model.profiles.first(where: { $0.id == profile.id })?.screenedExitIPv4 ?? ""
 
                 SurfaceCard(padding: 16, borderTone: eligibleExits.isEmpty ? Style.caution.opacity(0.35) : Style.accent.opacity(0.28)) {
@@ -349,7 +352,7 @@ struct NodeScreeningView: View {
                             }
 
                             HStack {
-                                Text("切换连接时仅在所选 IP 组内自动选线；整组不可用时保持断网阻断，绝不跨出口漂移。")
+                                Text("默认固定线路，故障时保持阻断；仅手动开启自动优选后，才在所选 IP 组内切换。")
                                     .font(.system(size: 11.5))
                                     .foregroundStyle(.secondary)
                                 Spacer()
@@ -375,7 +378,7 @@ struct NodeScreeningView: View {
                 HStack {
                     Picker("筛选结果", selection: $verdictFilter) {
                         Text("全部 (\(report.results.count))").tag("all")
-                        Text("通过 (\(passedCount))").tag("passed")
+                        Text("可用 (\(passedCount))").tag("passed")
                         Text("待复检 (\(unknownCount))").tag("unknown")
                         Text("已隔离 (\(excludedCount))").tag("excluded")
                     }
@@ -390,9 +393,9 @@ struct NodeScreeningView: View {
 
                 let filteredRows = report.results.filter { row in
                     switch verdictFilter {
-                    case "passed": return row.verdict == .passed
-                    case "unknown": return row.verdict == .unknown
-                    case "excluded": return row.verdict == .excluded
+                    case "passed": return model.admission(row,report:report) == .passed
+                    case "unknown": return model.admission(row,report:report) == .unknown
+                    case "excluded": return model.admission(row,report:report) == .excluded
                     default: return true
                     }
                 }
@@ -400,9 +403,10 @@ struct NodeScreeningView: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 8) {
                         ForEach(Array(filteredRows.enumerated()), id: \.offset) { _, row in
+                            let verdict=model.admission(row,report:report)
                             HStack(alignment: .top, spacing: 12) {
-                                Image(systemName: row.verdict == .passed ? "checkmark.circle.fill" : row.verdict == .unknown ? "clock.badge.questionmark" : "xmark.octagon.fill")
-                                    .foregroundStyle(row.verdict == .passed ? Style.accent : row.verdict == .unknown ? Style.caution : Style.danger)
+                                Image(systemName: verdict == .passed ? "checkmark.circle.fill" : verdict == .unknown ? "clock.badge.questionmark" : "xmark.octagon.fill")
+                                    .foregroundStyle(verdict == .passed ? Style.accent : verdict == .unknown ? Style.caution : Style.danger)
                                     .padding(.top, 2)
 
                                 VStack(alignment: .leading, spacing: 4) {
@@ -438,8 +442,8 @@ struct NodeScreeningView: View {
                                 }
                                 Spacer()
                                 StatusPill(
-                                    text: row.title,
-                                    tone: row.verdict == .passed ? .accent : row.verdict == .unknown ? .caution : .danger
+                                    text: verdict == .passed ? "可用" : verdict == .excluded ? "已筛除" : "待复检／待信誉",
+                                    tone: verdict == .passed ? .accent : verdict == .unknown ? .caution : .danger
                                 )
                             }
                             .padding(12)
@@ -448,7 +452,7 @@ struct NodeScreeningView: View {
                         }
                     }
                 }
-                .frame(maxHeight: .infinity)
+                .frame(height: 260)
             } else {
                 Spacer()
                 VStack(spacing: 12) {
@@ -468,7 +472,8 @@ struct NodeScreeningView: View {
             }
         }
         .padding(24)
-        .frame(width: 820, height: 680)
+        }
+        .frame(width: 900, height: 680)
         .background(Style.background)
         .tint(Style.accent)
         .onAppear { model.loadScreening(profile) }
