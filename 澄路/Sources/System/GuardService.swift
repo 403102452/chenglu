@@ -227,8 +227,9 @@ final class GuardService {
             // Blocked screening has stopped the DNS core. Bootstrap only through the
             // fixed, identity-restricted resolver while ordinary applications stay blocked.
             let (nodes,endpoints)=try journal.status.phase=="protected" && coreIsAlive() ? NetworkSystem.resolveNodes(input) : resolveWhileBlocked(input)
+            let selected=try LinePolicy.selection(options.selectedLine,names:nodes.compactMap{($0["name"] as? String).map{"节点 / "+$0}})
             try NetworkSystem.loadFirewall(&journal,tunnel:nil);try NetworkSystem.clearExistingStates();try stopCore()
-            journal.business=binding;journal.reputation=reputation;journal.reputationExcludedIP=nil;journal.options=options;journal.endpoints=endpoints;journal.nodesJSON=try JSONSerialization.data(withJSONObject:["proxies":nodes],options:.withoutEscapingSlashes);journal.selectedNode=ConfigFactory.automatic;journal.preferredNode=nil;journal.automaticNode=nil;journal.lastAutomaticSwitch=nil;journal.status.generation=UUID().uuidString;journal.status.exitIPv4=nil;journal.status.label=options.label;journal.desired="protected";try journal.save()
+            journal.business=binding;journal.reputation=reputation;journal.reputationExcludedIP=nil;journal.options=options;journal.endpoints=endpoints;journal.nodesJSON=try JSONSerialization.data(withJSONObject:["proxies":nodes],options:.withoutEscapingSlashes);journal.selectedNode=selected;journal.preferredNode=journal.selectedNode==ConfigFactory.automatic ? nil : journal.selectedNode;journal.automaticNode=nil;journal.lastAutomaticSwitch=nil;journal.status.generation=UUID().uuidString;journal.status.exitIPv4=nil;journal.status.label=options.label;journal.desired="protected";try journal.save()
             try NetworkSystem.loadFirewall(&journal,tunnel:nil);try startCore();try NetworkSystem.captureAndApplyDNS(&journal);try checkHealth()
         case "wifi-login": try beginCaptive()
         case "pause":
@@ -456,7 +457,7 @@ final class GuardService {
         if data != old || expected != journal.options.expectedExitIPv4 {
             try NetworkSystem.loadFirewall(&journal,tunnel:nil);try closeConnections();try NetworkSystem.clearExistingStates();try stopCore()
             journal.business=binding;journal.nodesJSON=data;journal.endpoints=endpoints;journal.options.expectedExitIPv4=expected
-            if !([ConfigFactory.automatic]+nodeNames()).contains(journal.selectedNode){journal.selectedNode=ConfigFactory.automatic}
+            journal.selectedNode=try LinePolicy.restoredSelection(selected:journal.selectedNode,preferred:journal.preferredNode,recorded:journal.options.selectedLine,names:nodeNames());journal.options.selectedLine=journal.selectedNode;journal.preferredNode=journal.selectedNode==ConfigFactory.automatic ? nil : journal.selectedNode
             try journal.save();try NetworkSystem.loadFirewall(&journal,tunnel:nil);try startCore()
         }
         journal.business=binding
@@ -521,10 +522,12 @@ final class GuardService {
         guard !NetworkSystem.interfaceAddresses().contains(where:{$0.0==GuardConfig.tunnel}) else{throw ChengluError.message("防护TUN接口已被占用，请先处理其他客户端或恢复残留。")}
         try inspectNetworkConflicts();let interface=try NetworkSystem.physicalInterface();try NetworkSystem.firewallPreflight(ownActive:fromPreactivation)
         let (resolved,endpoints)=try fromPreactivation ? resolveFromPreactivation(nodes,interface:interface) : NetworkSystem.resolveNodes(nodes)
+        let selected=try LinePolicy.selection(options.selectedLine,names:resolved.compactMap{($0["name"] as? String).map{"节点 / "+$0}})
         let savedOriginalTimezone=journal.originalTimezone,savedAppliedTimezone=journal.appliedTimezone
         let savedToken=journal.pfToken,savedBootSession=journal.pfBootSession
         journal.migrateTraffic();let ledger=journal.trafficLedger
         journal=GuardJournal();journal.trafficLedger=ledger;if fromPreactivation{journal.pfToken=savedToken;journal.pfBootSession=savedBootSession};journal.originalTimezone=savedOriginalTimezone;journal.appliedTimezone=savedAppliedTimezone;journal.ownerUID=uid;journal.business=business;journal.reputation=reputation;journal.options=options;journal.endpoints=endpoints;journal.nodesJSON=try JSONSerialization.data(withJSONObject:["proxies":resolved],options:.withoutEscapingSlashes)
+        journal.selectedNode=selected;journal.preferredNode=journal.selectedNode==ConfigFactory.automatic ? nil : journal.selectedNode
         journal.desired="protected";journal.status.installed=true;journal.status.owner=uid;journal.status.phase="starting";journal.status.physicalInterface=interface;journal.status.label=options.label;journal.status.since=Date();journal.status.mixedPort=options.mixedPort;journal.status.controllerPort=options.controllerPort;journal.status.endpointCount=endpoints.count
         try journal.save()
         do {try NetworkSystem.loadFirewall(&journal,tunnel:nil);try NetworkSystem.clearExistingStates();try startCore();try NetworkSystem.captureAndApplyDNS(&journal);journal.status.dnsApplied=true;try checkHealth()}
@@ -532,7 +535,8 @@ final class GuardService {
     }
     private func coreConfig(paused:Bool)throws->Data {
         guard let data=journal.nodesJSON,let root=try JSONSerialization.jsonObject(with:data) as? [String:Any],let nodes=root["proxies"] as? [[String:Any]],let interface=journal.status.physicalInterface else{throw ChengluError.message("持久连接配置缺失。")}
-        return try GuardConfig.make(nodes:nodes,endpoints:journal.endpoints,options:journal.options,secret:journal.secret,interface:interface,paused:paused,captiveResolvers:journal.desired=="captive" ? journal.captiveResolvers ?? [] : [],claudeIPv4:journal.claudeIPv4 ?? [],continuingSession:true)
+        var options=journal.options;options.selectedLine=journal.preferredNode ?? journal.selectedNode
+        return try GuardConfig.make(nodes:nodes,endpoints:journal.endpoints,options:options,secret:journal.secret,interface:interface,paused:paused,captiveResolvers:journal.desired=="captive" ? journal.captiveResolvers ?? [] : [],claudeIPv4:journal.claudeIPv4 ?? [],continuingSession:true)
     }
     private var configURL:URL {GuardPaths.runtime.appendingPathComponent("guard.json")}
     private func restartCore()throws {
@@ -548,6 +552,7 @@ final class GuardService {
     private func startCore()throws {
         // All launches, including automatic recovery and blocked exit switches,
         // resolve the physical interface afresh before writing the core config.
+        journal.selectedNode=try LinePolicy.restoredSelection(selected:journal.selectedNode,preferred:journal.preferredNode,recorded:journal.options.selectedLine,names:nodeNames());journal.options.selectedLine=journal.selectedNode;journal.preferredNode=journal.selectedNode==ConfigFactory.automatic ? nil : journal.selectedNode
         journal.status.physicalInterface=try NetworkSystem.physicalInterface();try journal.save()
 
         try GuardPaths.write(coreConfig(paused:["paused","captive"].contains(journal.desired)),to:configURL)
@@ -602,13 +607,14 @@ final class GuardService {
             journal.status.phase="transitioning";journal.status.exitIPv4=nil;journal.status.generation=UUID().uuidString;try journal.save()
             do {
                 try NetworkSystem.loadFirewall(&journal,tunnel:nil);try closeConnections();try NetworkSystem.clearExistingStates()
-                let result=try api(path,method:method,body:["name":name]);journal.selectedNode=name;journal.preferredNode=name==ConfigFactory.automatic ? nil : name;fallbackCursor=0;try journal.save();try checkHealth();return result
+                let result=try api(path,method:method,body:["name":name]);journal.selectedNode=name;journal.options.selectedLine=name;journal.preferredNode=name==ConfigFactory.automatic ? nil : name;fallbackCursor=0;try journal.save();try checkHealth();return result
             }catch{journal.status.phase="blocked";journal.status.detail=error.localizedDescription;try? journal.save();throw error}
         }
         if method=="GET",nodeNames().contains(where:{path=="/proxies/"+segment($0)+"/delay"}) {return try api(path,query:[URLQueryItem(name:"url",value:"https://www.gstatic.com/generate_204"),URLQueryItem(name:"timeout",value:"5000")])}
         throw ChengluError.message("该内核接口不向普通用户进程开放。")
     }
     private func reloadCore(paused:Bool)throws {
+        journal.selectedNode=try LinePolicy.restoredSelection(selected:journal.selectedNode,preferred:journal.preferredNode,recorded:journal.options.selectedLine,names:nodeNames());journal.options.selectedLine=journal.selectedNode;journal.preferredNode=journal.selectedNode==ConfigFactory.automatic ? nil : journal.selectedNode
         try GuardPaths.write(coreConfig(paused:paused),to:configURL)
         _ = try api("/configs",method:"PUT",body:["path":configURL.path],query:[URLQueryItem(name:"force",value:"true")])
         if let automatic=journal.automaticNode,nodeNames().contains(automatic){_ = try api("/proxies/"+segment(ConfigFactory.automatic),method:"PUT",body:["name":automatic])}
@@ -633,12 +639,12 @@ final class GuardService {
         return response.code==0 && ip.map(IPv4.isAddress)==true ? ip : nil
     }
     private func lineFallback()throws->String? {
-        let automatic=journal.selectedNode==ConfigFactory.automatic
-        let target=automatic ? ConfigFactory.automatic : ConfigFactory.choice
-        let original=automatic ? ((try api("/proxies/"+segment(ConfigFactory.automatic)))["now"] as? String ?? "") : journal.selectedNode
-        guard nodeNames().contains(original),automatic || journal.failures>=1 else{return nil}
+        guard LinePolicy.permitsAutomaticSwitch(journal.selectedNode) else{return nil}
+        let target=ConfigFactory.automatic
+        let original=(try api("/proxies/"+segment(target)))["now"] as? String ?? ""
+        guard nodeNames().contains(original) else{return nil}
         // A failed exit probe alone could be an IP-check service outage. Require
-        // the fixed node's independent health URL to fail before changing it.
+        // the automatic group's current node to fail independently before changing it.
         let query=[URLQueryItem(name:"url",value:"https://www.gstatic.com/generate_204"),URLQueryItem(name:"timeout",value:"1000")]
         if let check=try? api("/proxies/"+segment(original)+"/delay",query:query),(check["delay"] as? Int ?? 0)>0{return nil}
         let names=nodeNames().filter{$0 != original}
@@ -651,14 +657,14 @@ final class GuardService {
             guard let probe=try? api("/proxies/"+segment(name)+"/delay",query:query),(probe["delay"] as? Int ?? 0)>0 else{continue}
             _ = try api("/proxies/"+segment(target),method:"PUT",body:["name":name])
             if let ip=try observedExit(),LinePolicy.acceptsExit(expected:journal.options.expectedExitIPv4,observed:ip) {
-                if automatic{journal.automaticNode=name;journal.lastAutomaticSwitch=Date()}else{journal.preferredNode=journal.preferredNode ?? original;journal.selectedNode=name};journal.status.generation=UUID().uuidString;try journal.save();return ip
+                journal.automaticNode=name;journal.lastAutomaticSwitch=Date();journal.status.generation=UUID().uuidString;try journal.save();return ip
             }
             try closeConnections()
         }
         _ = try api("/proxies/"+segment(target),method:"PUT",body:["name":original]);return nil
     }
     private func optimizeAutomaticLine()throws {
-        guard journal.selectedNode==ConfigFactory.automatic,journal.status.phase=="protected",Date().timeIntervalSince(journal.lastAutomaticSwitch ?? journal.status.since ?? Date())>=180 else{return}
+        guard LinePolicy.permitsAutomaticSwitch(journal.selectedNode),journal.status.phase=="protected",Date().timeIntervalSince(journal.lastAutomaticSwitch ?? journal.status.since ?? Date())>=180 else{return}
         let original=(try api("/proxies/"+segment(ConfigFactory.automatic)))["now"] as? String ?? "",names=nodeNames().filter{$0 != original}
         guard !names.isEmpty else{return}
         let query=[URLQueryItem(name:"url",value:"https://www.gstatic.com/generate_204"),URLQueryItem(name:"timeout",value:"1000")]
@@ -688,7 +694,7 @@ final class GuardService {
         if let binding=journal.business {guard let expiry=binding.expiresAt,expiry>Date() else{throw ChengluError.message("设备签名配置已过期，保持阻断直到后台重新验证。")}}
         let observed=try observedExit()
         let ip=try observed ?? lineFallback()
-        guard let ip else{throw ChengluError.message("出口 IPv4 核验未完成，可能是线路或检测服务问题；保持阻断，仅尝试同一出口内的线路。")}
+        guard let ip else{throw ChengluError.message(LinePolicy.permitsAutomaticSwitch(journal.selectedNode) ? "出口 IPv4 核验未完成，保持阻断；自动模式仅尝试同一出口的已准入线路。" : "固定线路的出口 IPv4 核验未完成，保持阻断且不自动换线。请重试或手动选择其他已准入线路。")}
         if let expected=journal.options.expectedExitIPv4,!expected.isEmpty,expected != ip {throw ChengluError.message("实际IPv4出口与锁定出口不一致，保持阻断。")}
         if journal.options.expectedExitIPv4?.isEmpty != false{journal.options.expectedExitIPv4=ip}
         try renewReputation(observed:ip)
@@ -698,7 +704,7 @@ final class GuardService {
         journal.status.phase=paused ? "paused" : "protected";journal.status.mode=paused ? "selective-pause" : "protected"
         journal.status.detail=paused ? "普通IPv4流量暂停代理；Claude规则仍经代理，IPv6继续阻断。" : "系统防护规则和IPv4代理出口已就绪。"
         if reputationPending{journal.status.detail += " IP 信誉续期暂未确认；固定出口未变，后台继续重试。"}
-        if let preferred=journal.preferredNode,preferred != journal.selectedNode{journal.status.detail += " 固定线路不可用，已临时切换同一出口内的备用线路。"}
+        if !LinePolicy.permitsAutomaticSwitch(journal.selectedNode){journal.status.detail += " 当前线路已固定，不自动切换。"}
         journal.status.exitIPv4=ip;journal.status.checkedAt=Date();journal.failures=0;try journal.save();lastHealth=Date()
     }
     private func cancelCaptiveIntent() {
