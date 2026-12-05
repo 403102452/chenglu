@@ -34,6 +34,8 @@ final class AppModel: ObservableObject {
     @Published var testingNodes = false
     @Published var screeningBusy=false
     @Published var screeningProgress=""
+    @Published var screeningFailure:String?
+    @Published var requestedScreeningProfile:Profile?
     @Published var screeningReport:NodeScreeningReport?
     var screeningTask:Task<Void,Never>?
     @Published var feedbackBusy = false
@@ -89,7 +91,9 @@ final class AppModel: ObservableObject {
 
     var selectedProfile: Profile? { profiles.first { $0.id == preferences.selectedProfileID } }
     var trayStatus:TrayStatus {TrayStatus(guardStatus,reachable:guardStatusReadable,busy:guardBusy || phase.isBusy || importBusy || working,owner:getuid())}
-    var canConnect: Bool { preferenceStorage.writable && profileStorage.writable && selectedProfile != nil && !phase.isBusy && !importBusy && !needsRecovery && engine?.isRunning != true && (!systemProtectionActive || preactivationActive) && !guardBusy }
+    var canRequestConnection: Bool { preferenceStorage.writable && profileStorage.writable && selectedProfile != nil && !phase.isBusy && !importBusy && !needsRecovery && engine?.isRunning != true && (!systemProtectionActive || preactivationActive) && !guardBusy && !screeningBusy }
+    var canConnect:Bool {canRequestConnection && selectedProfile.map {profileScreeningSummary($0).ready} == true}
+    var connectionActionTitle:String {selectedProfile.map {profileScreeningSummary($0).ready} == true ? "连接已选出口" : "检测并锁定出口"}
     var hasActiveSession: Bool { engine?.isRunning == true || systemApplied || needsRecovery || systemProtectionActive }
     var statusDetail: String {
         if systemProtectionActive {return guardStatus.detail}
@@ -104,7 +108,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    init() {
+    init(startBackgroundTasks:Bool=true) {
         if Bundle.main.object(forInfoDictionaryKey:"ChengluUninstaller") as? Bool == true{return}
         if Bundle.main.object(forInfoDictionaryKey:"ChengluValidation") as? Bool == true {preferences.mixedPort=19890;preferences.controllerPort=19891}
         do {
@@ -121,6 +125,7 @@ final class AppModel: ObservableObject {
         if let value=try? String(contentsOf:Paths.root.appendingPathComponent("connection-mode"),encoding:.utf8){fullProtection=value != "local"}
         if let data=try? Data(contentsOf:Paths.root.appendingPathComponent("speed-measurement.json")),let saved=try? JSONDecoder().decode(SpeedMeasurement.self,from:data),saved.valid{speedMeasurement=saved}
         if let data=try? Data(contentsOf:Paths.root.appendingPathComponent("doctor-reports.json")),let reports=try? JSONDecoder().decode([DoctorReport].self,from:data){doctorReports=reports;if let report=reports.first{diagnostics=report.items;currentReportID=report.id}}
+        guard startBackgroundTasks else{return}
         Task {if FileManager.default.fileExists(atPath:Paths.root.appendingPathComponent("business-device-id").path),Bundle.main.object(forInfoDictionaryKey:"ChengluRecovery") as? Bool != true{await BusinessRuntime.shared.start()};await refreshGuardState(attach:true)}
         Task { if let result = try? await Runner.run(Paths.engine.path, ["-v"]) { engineVersion = result.output.components(separatedBy: .newlines).first ?? "Mihomo" } }
     }
@@ -700,8 +705,14 @@ final class AppModel: ObservableObject {
     }
     private func connectProtected() async {
         guard preferenceStorage.writable && profileStorage.writable else {errorMessage=localStorageNotice;return}
-        guard !phase.isBusy,!importBusy,!guardBusy,engine?.isRunning != true,let profile=selectedProfile else{return}
+        guard !phase.isBusy,!importBusy,!screeningBusy,!guardBusy,engine?.isRunning != true,let profile=selectedProfile else{return}
         guard !needsRecovery else{errorMessage="请先恢复上一版的系统代理，再开启系统防护。";return}
+        // Preparation is navigation, not a failed connection. Keep any existing
+        // blocking rules/session intact, before phase changes or privileged work.
+        guard profileScreeningSummary(profile).ready else {
+            requestedScreeningProfile=profile
+            return
+        }
         guardBusy=true;phase = .connecting;defer{guardBusy=false}
         do {
             try requireProfileStorage()

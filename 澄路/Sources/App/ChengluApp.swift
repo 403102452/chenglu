@@ -100,9 +100,12 @@ struct TrayView:View {
             guard model.trayStatus.canResume else{return}
             Task{await model.guardAction("resume");if model.errorMessage != nil{showMain()}}
         }.disabled(!model.trayStatus.canResume)
+        if model.preactivationActive {
+            Button(model.connectionActionTitle){Task{await model.connect();if model.errorMessage != nil || model.requestedScreeningProfile != nil{showMain()}}}.disabled(!model.canRequestConnection)
+        }
         if model.trayStatus.canStop {
             Button("断开并恢复网络"){showMain();model.networkRiskAction = .disconnect}
-        }else{Button("开始连接"){Task{await model.connect();if model.errorMessage != nil{showMain()}}}.disabled(!model.canConnect || model.needsRecovery)}
+        }else{Button(model.connectionActionTitle){Task{await model.connect();if model.errorMessage != nil || model.requestedScreeningProfile != nil{showMain()}}}.disabled(!model.canRequestConnection)}
         Divider()
         Toggle("菜单栏显示实时网速",isOn:Binding(get:{model.preferences.menuBarShowsSpeed ?? true},set:{model.preferences.menuBarShowsSpeed=$0;model.save();if model.errorMessage != nil{showMain()}}))
         Button(notices.unreadMessages.map{"绑定账户消息（\($0) 条未读）"} ?? "消息（未读数待同步）") {

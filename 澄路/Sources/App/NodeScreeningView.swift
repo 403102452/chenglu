@@ -4,7 +4,7 @@ extension AppModel {
     func screeningFile(_ id:UUID)->URL{Paths.root.appendingPathComponent("node-screening/\(id.uuidString).json")}
     func loadScreening(_ profile:Profile) {
         screeningReport=(try? Data(contentsOf:screeningFile(profile.id))).flatMap{try? JSONDecoder().decode(NodeScreeningReport.self,from:$0)}
-        screeningProgress=""
+        screeningProgress="";screeningFailure=nil
     }
     func profileScreeningSummary(_ profile: Profile) -> (badge: String, detail: String, tone: Tone, ready: Bool) {
         if profile.managedExitID != nil && BusinessRuntime.shared.websiteManaged {
@@ -28,13 +28,22 @@ extension AppModel {
         }
         return ("无准入出口", "上次检测未发现同时通过基础与信誉检查的出口", .danger, false)
     }
+    var screeningBindingMissing:Bool {
+        (try? ScreeningBinding.deviceID(at:Paths.root.appendingPathComponent("business-device-id"))) == nil
+    }
     private func screeningDeviceToken(_ device:UUID)throws->String {
         do{return try KeychainStore.get(device,allowInteraction:false)}
         catch{throw ChengluError.message("本机设备凭据不可读取，请到业务中心重新绑定设备；无需重新导入订阅。")}
     }
     func scanProfile(_ profile:Profile,target:ScreeningTarget,diagnosticOnly:Bool=false) {
-        guard !diagnosticOnly || !systemProtectionActive else{errorMessage="系统防护开启时请使用完整检测与筛选。";return}
-        guard !screeningBusy,!importBusy,!phase.isBusy,!phase.isConnected,(!systemProtectionActive || preactivationActive || guardStatus.phase=="blocked"),!guardBusy else{errorMessage="请先进入开通前阻断或手动阻断，再检测节点。系统防护将保持开启。";return}
+        guard !diagnosticOnly || !systemProtectionActive else{screeningFailure="系统防护开启时请使用完整检测与筛选。";return}
+        guard !screeningBusy,!importBusy,!phase.isBusy,!phase.isConnected,(!systemProtectionActive || preactivationActive || guardStatus.phase=="blocked"),!guardBusy else{screeningFailure="请先进入开通前阻断或手动阻断，再检测节点。系统防护将保持开启。";return}
+        screeningFailure=nil
+        if !diagnosticOnly && screeningBindingMissing {
+            screeningProgress=""
+            screeningFailure=ScreeningBinding.guidance
+            return
+        }
         importBusy=true;screeningBusy=true;screeningProgress="正在准备独立检测…"
         screeningTask=Task { [weak self] in
             guard let self else{return}
@@ -113,7 +122,7 @@ extension AppModel {
                 self.save();self.screeningProgress=eligible.isEmpty ? "检测已结束，暂时没有同时通过基础检查和真实信誉检测的出口。请检查免费检测数据状态与设备绑定。" : "检测完成。未通过或待复检的线路已排除，原始订阅保留。"
                 self.log("节点筛选完成","基础检测通过 \(report.results.filter{$0.verdict == .passed}.count)/\(report.results.count) 条，信誉准入出口 \(eligible.count) 个。")
             } catch is CancellationError {self.screeningProgress="已取消，本次未应用；之前的报告保留。"}
-            catch {self.screeningProgress="检测未完成，原报告保留。";self.errorMessage=error.localizedDescription}
+            catch {self.screeningProgress="";self.screeningFailure="检测未完成，原报告保留。\n" + error.localizedDescription}
         }
     }
     func screeningReportCurrent(_ profile:Profile)->Bool {
@@ -186,7 +195,7 @@ struct NodeScreeningView: View {
     }
 
     private var canStartScan: Bool {
-        !model.screeningBusy && (!model.systemProtectionActive || model.preactivationActive || model.guardStatus.phase == "blocked") && !model.phase.isConnected && !model.phase.isBusy
+        !model.screeningBusy && !model.importBusy && !model.guardBusy && (!model.systemProtectionActive || model.preactivationActive || model.guardStatus.phase == "blocked") && !model.phase.isConnected && !model.phase.isBusy
     }
 
     var body: some View {
@@ -259,6 +268,22 @@ struct NodeScreeningView: View {
                         Text("最多 6 组并发探测，订阅地址与节点凭据绝不发往外部检测站；报告 24 小时内有效，需已绑定本机设备。")
                             .font(.system(size: 11.5))
                             .foregroundStyle(.secondary)
+                    }
+
+                    if model.screeningBindingMissing {
+                        VStack(alignment:.leading,spacing:8) {
+                            Text(model.systemProtectionActive ? "尚未绑定本机设备。请先完成设备绑定，再运行完整筛选；当前阻断继续保持。" : "尚未绑定本机设备。可先检测线路连通性；完整筛选和连接需完成设备绑定。")
+                                .font(.system(size:12.5)).foregroundStyle(Style.caution)
+                            Button("前往设备绑定") {
+                                dismiss()
+                                model.businessSection="account";model.businessNavigationID=UUID()
+                            }.disabled(model.screeningBusy)
+                        }
+                    }
+                    if let failure=model.screeningFailure {
+                        Label(failure,systemImage:"exclamationmark.circle")
+                            .font(.system(size:12.5)).foregroundStyle(Style.caution)
+                            .fixedSize(horizontal:false,vertical:true).textSelection(.enabled)
                     }
 
                     if !model.screeningProgress.isEmpty {
