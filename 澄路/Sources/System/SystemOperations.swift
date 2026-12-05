@@ -26,7 +26,7 @@ enum SystemCommand {
 enum GuardPaths {
     static let root=URL(fileURLWithPath:"/Library/Application Support/Chenglu/System")
     static let versions=root.appendingPathComponent("versions")
-    static let version="0.2.0"
+    static let version="0.3.0"
     static var installed:URL {versions.appendingPathComponent(version)}
     static var engine:URL {installed.appendingPathComponent("mihomo")}
     static var helper:URL {installed.appendingPathComponent("ChengluHelper")}

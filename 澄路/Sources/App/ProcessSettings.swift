@@ -70,17 +70,34 @@ struct NetworkRiskConfirmation:View {
     @StateObject private var confirmation=NetworkRiskConfirmationModel()
     var body:some View {
         VStack(alignment:.leading,spacing:16){
-            Text(action.title).font(.title2)
-            Text("此操作将撤除或暂停防护并暴露真实 IP。请先保存正在进行的工作。").foregroundStyle(.red)
-            Text("暂停/认证期间仍保留已知 Claude 地址与公网 IPv6 阻断，但普通 IPv4 可以直连。")
-            Text(confirmation.detail).font(.caption).foregroundStyle(.secondary)
-            ScrollView {VStack(alignment:.leading){ForEach(["Claude 桌面端","Claude Cowork","Claude Code","Claude Code (Node)"],id:\.self){kind in
-                let group=confirmation.processes.filter{$0.kind==kind}
-                if !group.isEmpty {Toggle("优雅关闭 \(kind)（\(group.count) 个）",isOn:Binding(get:{group.allSatisfy{confirmation.selected.contains($0.id)}},set:{value in for p in group{if value{confirmation.selected.insert(p.id)}else{confirmation.selected.remove(p.id)}}}));ForEach(group){p in Text("PID \(p.pid) · \(p.executable)").font(.caption).textSelection(.enabled)}}}}}
-            .frame(maxHeight:180).disabled(confirmation.busy)
-            Text("Claude Code 默认不关闭；不关闭终端、不强制杀死进程。所选进程未确认退出时不会继续撤除防护。").font(.caption)
-            HStack{Button("刷新进程"){Task{await confirmation.refresh()}}.disabled(confirmation.busy);Spacer();Button("取消"){model.requestedPauseMinutes=nil;dismiss()}.disabled(confirmation.busy);Button(confirmation.busy ? "处理中…":"确认"+action.title,role:.destructive){perform()}.disabled(confirmation.busy || !confirmation.ready)}
-        }.padding(24).frame(width:600)
+            HStack(spacing:12){
+                Image(systemName:"exclamationmark.shield.fill").font(.system(size:26)).foregroundStyle(Style.danger)
+                VStack(alignment:.leading,spacing:4){
+                    Text(action.title).font(.system(size:20,weight:.semibold))
+                    Text("此操作将撤除或临时暂停全机防护，期间普通应用真实 IP 可能暴露。").font(.system(size:12.5)).foregroundStyle(Style.danger)
+                }
+            }
+            Text("暂停或认证 Wi-Fi 期间仍保留已知 Claude 域名/网段受控与公网 IPv6 阻断；请先保存正在进行的工作。").font(.system(size:12.5)).foregroundStyle(.secondary)
+            SurfaceCard(padding:14){
+                VStack(alignment:.leading,spacing:10){
+                    Text(confirmation.detail).font(.system(size:12,weight:.medium)).foregroundStyle(.secondary)
+                    ScrollView {
+                        VStack(alignment:.leading,spacing:8){
+                            ForEach(["Claude 桌面端","Claude Cowork","Claude Code","Claude Code (Node)"],id:\.self){kind in
+                                let group=confirmation.processes.filter{$0.kind==kind}
+                                if !group.isEmpty {
+                                    Toggle("先优雅关闭 \(kind)（\(group.count) 个）",isOn:Binding(get:{group.allSatisfy{confirmation.selected.contains($0.id)}},set:{value in for p in group{if value{confirmation.selected.insert(p.id)}else{confirmation.selected.remove(p.id)}}}))
+                                        .font(.system(size:13,weight:.medium))
+                                    ForEach(group){p in Text("PID \(p.pid) · \(p.executable)").font(.system(size:11,design:.monospaced)).foregroundStyle(.secondary).textSelection(.enabled).padding(.leading,20)}
+                                }
+                            }
+                        }
+                    }.frame(maxHeight:160).disabled(confirmation.busy)
+                    Text("Claude Code 默认不勾选关闭；绝不强杀终端或其他 Node 进程。所选进程确认退出后才会继续执行防护切换。").font(.system(size:11)).foregroundStyle(.secondary)
+                }
+            }
+            HStack{Button("刷新进程"){Task{await confirmation.refresh()}}.disabled(confirmation.busy);Spacer();Button("取消"){model.requestedPauseMinutes=nil;dismiss()}.disabled(confirmation.busy);Button(confirmation.busy ? "处理中…":"确认"+action.title,role:.destructive){perform()}.buttonStyle(.borderedProminent).tint(Style.danger).disabled(confirmation.busy || !confirmation.ready)}
+        }.padding(26).frame(width:620).background(Style.background)
         .interactiveDismissDisabled(confirmation.busy)
         .task{await confirmation.refresh()}
     }

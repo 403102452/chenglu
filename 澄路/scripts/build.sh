@@ -8,6 +8,7 @@ RECOVERY="$OUTPUT/澄路网络恢复.app"
 UNINSTALLER="$OUTPUT/澄路卸载.app"
 mkdir -p "$BUILD/module-cache" "$APP/Contents/MacOS" "$APP/Contents/Resources"
 "$ROOT/Resources/node" "$ROOT/scripts/release.mjs" init-key
+python3 "$ROOT/scripts/build-provenance.py" capture "$APP/Contents/Resources/build-provenance.json"
 CORE=("$ROOT"/Sources/Core/*.swift)
 swiftc -swift-version 5 -O -target arm64-apple-macos14.0 -module-cache-path "$BUILD/module-cache" \
   "${CORE[@]}" "$ROOT/Sources/Updater/main.swift" -o "$APP/Contents/MacOS/ChengluUpdater"
@@ -31,14 +32,20 @@ cp "$ROOT/Resources/mihomo" "$APP/Contents/Resources/mihomo"
 cp "$ROOT/Resources/update-public-key.b64" "$APP/Contents/Resources/update-public-key.b64"
 if [ -f "$ROOT/Resources/AppIcon.icns" ]; then cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"; fi
 if [ -f "$ROOT/Resources/Mihomo-LICENSE.txt" ]; then cp "$ROOT/Resources/Mihomo-LICENSE.txt" "$APP/Contents/Resources/Mihomo-LICENSE.txt"; fi
-python3 - "$APP" "$RECOVERY" "$UNINSTALLER" <<'PY'
-import sys,plistlib,pathlib,shutil,os,re
+python3 "$ROOT/scripts/build-provenance.py" check "$APP/Contents/Resources/build-provenance.json"
+python3 - "$APP" "$RECOVERY" "$UNINSTALLER" "$ROOT/release.json" <<'PY'
+import sys,plistlib,pathlib,shutil,os,re,json
 app=pathlib.Path(sys.argv[1]);recovery=pathlib.Path(sys.argv[2])
 uninstaller=pathlib.Path(sys.argv[3])
-version=os.environ.get('CHENGLU_VERSION','0.2.0');build=os.environ.get('CHENGLU_BUILD','2')
+release=json.loads(pathlib.Path(sys.argv[4]).read_text())
+version=os.environ.get('CHENGLU_VERSION',release['version']);build=os.environ.get('CHENGLU_BUILD',str(release['build']))
 if not re.fullmatch(r'(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})',version) or not build.isdigit() or not 0<int(build)<=2000000000: raise SystemExit('Invalid release version/build')
-info={'CFBundleIdentifier':'com.fengyu.chenglu','CFBundleName':'澄路','CFBundleDisplayName':'澄路','CFBundleExecutable':'Chenglu','CFBundlePackageType':'APPL','CFBundleShortVersionString':'0.2.0','CFBundleVersion':'2','LSMinimumSystemVersion':'14.0','NSHighResolutionCapable':True,'CFBundleIconFile':'AppIcon','NSAppTransportSecurity':{'NSAllowsLocalNetworking':True},'NSHumanReadableCopyright':'© 2026 冯钰. Built with Mihomo.'}
+info={'CFBundleIdentifier':'com.fengyu.chenglu','CFBundleName':'澄路','CFBundleDisplayName':'澄路','CFBundleExecutable':'Chenglu','CFBundlePackageType':'APPL','CFBundleShortVersionString':'0.3.0','CFBundleVersion':'3','LSMinimumSystemVersion':'14.0','NSHighResolutionCapable':True,'CFBundleIconFile':'AppIcon','NSAppTransportSecurity':{'NSAllowsLocalNetworking':True},'NSHumanReadableCopyright':'© 2026 冯钰. Built with Mihomo.'}
 info.update(CFBundleShortVersionString=version,CFBundleVersion=str(int(build)))
+provenance=json.loads((app/'Contents/Resources/build-provenance.json').read_text())
+provenance.update(version=version,build=int(build))
+(app/'Contents/Resources/build-provenance.json').write_text(json.dumps(provenance,ensure_ascii=False,indent=2)+'\n')
+info['ChengluSourceSHA256']=provenance['sourceSHA256']
 info['ChengluSupportsUninstall']=True
 (app/'Contents/Info.plist').write_bytes(plistlib.dumps(info))
 shutil.copytree(app,recovery,dirs_exist_ok=True)
