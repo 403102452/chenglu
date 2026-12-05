@@ -1,0 +1,67 @@
+{
+  "date": "2026-12-05",
+  "status": "local-build-and-isolated-regression-passed-real-Mac-pending",
+  "commands": {
+    "bash scripts/build.sh": 0,
+    "bash scripts/test.sh": 0,
+    "bash scripts/build-qa.sh": 0,
+    "Resources/node --test Ingress/tests/*.test.mjs": 0
+  },
+  "nativeIntegrationPassLines": 1257,
+  "securityUpgradeChecksIncluded": 91,
+  "nodeTestGroups": [
+    29,
+    353
+  ],
+  "nodeFailures": [
+    0,
+    0
+  ],
+  "nodeSkipped": [
+    0,
+    0
+  ],
+  "ingressTests": [
+    50
+  ],
+  "ingressFailures": [
+    0
+  ],
+  "ingressSkipped": [
+    0
+  ],
+  "websiteRegression": {
+    "tests": 749,
+    "rerunThisObjective": false,
+    "sourceFilesUnchanged": 147,
+    "priorLog": "test-output/multi-entry-website-all.txt"
+  },
+  "compilerWarnings": 0,
+  "artifactVerification": "test-output/network-evidence-artifacts.json",
+  "hostNetworkModified": false,
+  "rootGuardInstalledOrStarted": false,
+  "realMailPaymentIPQSUsed": false,
+  "productionDeployed": false,
+  "realMacNetworkAcceptance": false,
+  "windowsStarted": false,
+  "report": "docs/network-evidence-review-20261205.md",
+  "runtimeNotes": [
+    "Full test script completed with exit 0; previous user-interrupted multi-entry run is not counted.",
+    "Final app-only preparation/timezone copy was rebuilt after the full suite; no Core/test source changes during that suite.",
+    "PF checks used mandatory pfctl -n syntax-only parsing; its generic -f notice does not indicate loading rules.",
+    "Node SQLite ExperimentalWarning is not a compiler warning.",
+    "Loopback tests use bundled Mihomo with TLS fixtures and a controlled target; no system trust-store, PF, TUN or DNS modification.",
+    "No-response is unknown, a complete capture window is informational, and timezone is informational rather than account-risk evidence."
+  ],
+  "pending": [
+    "Real Mac: core crash, daemon failure, sleep/wake, network changes, DNS failures, stale connections, restoration",
+    "Physical-interface/PF/controlled-public-server correlated evidence",
+    "Cross-host topology, capacity and stable public exit acceptance",
+    "UDP/QUIC support is not implemented for this managed chain; TCP session migration is not seamless",
+    "Actual third-party account/mail/payment/IPQS acceptance"
+  ],
+  "developmentRoughEstimateHours": [
+    7.5,
+    12.5
+  ]
+}
