@@ -4,7 +4,7 @@ import ServiceManagement
 import UserNotifications
 
 let usage="""
-澄路 0.2.0 macOS 命令行
+澄路 0.3.0 macOS 命令行
   ChengluCLI status                  查看防护后台状态
   ChengluCLI doctor                  读取系统检查事实
   ChengluCLI deep-check-status       查看一分钟观察结果
