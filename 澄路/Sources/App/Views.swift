@@ -1781,7 +1781,18 @@ struct MainView: View {
                     Section("开通前先断网（等待出口期间防直连泄漏）") {
                         Toggle("只允许局域网，等待出口开通", isOn: Binding(get: { model.preactivationActive }, set: { enabled in Task { await model.setPreactivation(enabled) } }))
                             .disabled(model.guardBusy || model.working || model.phase.isBusy || (model.hasActiveSession && !model.preactivationActive))
-                        Text("开启和关闭都需要管理员授权；关闭窗口仍保持阻断。开始连接时后台通过固定加密解析器解析节点，普通应用继续阻断。")
+                        if !model.preactivationAuthorized {
+                            Button("安装／更新开关授权") {Task{await model.preparePreactivation()}}
+                                .disabled(model.guardBusy || model.hasActiveSession || model.working || model.importBusy || model.screeningBusy)
+                                .help("仅安装并授权本版本的后台，不开启断网开关。")
+                        }
+                        if !model.preactivationProgress.isEmpty {
+                            HStack(spacing:8) {
+                                if model.guardBusy {ProgressView().controlSize(.small)}
+                                Text(model.preactivationProgress).font(.system(size:12)).textSelection(.enabled)
+                            }
+                        }
+                        Text("首次安装或更新防护后台需授权一次，此后本版本的日常开关无需重复输入密码。关闭窗口仍保持阻断；关闭此开关会恢复普通网络。")
                             .font(.system(size: 12))
                             .foregroundStyle(.secondary)
                     }

@@ -37,6 +37,9 @@ enum ProtectionBridge {
         defer{try? FileManager.default.removeItem(at:request)}
         try await authorize(["guard-control",String(getuid()),request.path])
     }
+    static func setPreactivation(_ enabled:Bool,progress:@escaping(String)->Void)async throws->GuardStatus {
+        try await PreactivationClient.set(enabled,request:{try await request($0)},install:{try await install()},legacyStop:{try await control("stop");return try await status()},progress:progress)
+    }
     static func canonicalProvider(_ data:Data)async throws->Data {
         let normalized=try await rawProvider(data)
         let nodes=try NodePolicy.sanitize(normalized)
