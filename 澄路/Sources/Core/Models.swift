@@ -33,6 +33,7 @@ struct NodeInfo: Identifiable, Equatable {
 }
 
 struct Diagnostic: Identifiable, Codable {
+    enum Execution:String,Codable {case measured,blocked,requiresConnection,separateTest,unavailable}
     enum Verdict: String, Codable { case pass = "通过", warning = "提醒", unknown = "未检测", fail = "异常", info = "信息" }
     let id: String
     var title: String
@@ -43,6 +44,17 @@ struct Diagnostic: Identifiable, Codable {
     var evidence: [String] = []
     var limitations: String = ""
     var measuredAt: Date = Date()
+    var execution:Execution? = nil
+    var statusTitle:String {
+        switch execution {
+        case .blocked:return "检查受阻"
+        case .requiresConnection:return "待连接"
+        case .separateTest:return "需单独实测"
+        case .unavailable:return "缺少检测条件"
+        case .measured:return verdict == .unknown ? "结果待确认" : verdict.rawValue
+        case nil:return verdict.rawValue
+        }
+    }
 }
 
 struct Preferences: Codable {
