@@ -6,6 +6,28 @@ extension AppModel {
         screeningReport=(try? Data(contentsOf:screeningFile(profile.id))).flatMap{try? JSONDecoder().decode(NodeScreeningReport.self,from:$0)}
         screeningProgress=""
     }
+    func profileScreeningSummary(_ profile: Profile) -> (badge: String, detail: String, tone: Tone, ready: Bool) {
+        if profile.managedExitID != nil && BusinessRuntime.shared.websiteManaged {
+            return ("官网托管出口", "服务端签名下发，无需手动筛选", .accent, true)
+        }
+        guard let source = try? Data(contentsOf: Paths.profiles.appendingPathComponent(profile.fileName)),
+              let data = try? Data(contentsOf: screeningFile(profile.id)),
+              let report = try? JSONDecoder().decode(NodeScreeningReport.self, from: data) else {
+            return ("待检测筛选", "首次连接前需检测节点并锁定固定出口 IP", .caution, false)
+        }
+        guard report.current(source: source, profileID: profile.id) else {
+            return ("报告已过期", "订阅已变更或超过 24 小时有效期，请复检", .caution, false)
+        }
+        let eligible = reputationExits(report)
+        if let ip = profile.screenedExitIPv4, eligible.contains(ip) {
+            let count = report.results.filter { $0.verdict == .passed && $0.ipv4 == ip }.count
+            return ("已锁定 \(ip)", "\(report.target.title) 准入 · 同出口 \(count) 条线路可用", .accent, true)
+        }
+        if !eligible.isEmpty {
+            return ("待选出口 IP", "已有 \(eligible.count) 个候选出口通过，请打开筛选确认", .caution, false)
+        }
+        return ("无准入出口", "上次检测未发现同时通过基础与信誉检查的出口", .danger, false)
+    }
     func scanProfile(_ profile:Profile,target:ScreeningTarget) {
         guard !screeningBusy,!importBusy,!phase.isBusy,!phase.isConnected,(!systemProtectionActive || preactivationActive || guardStatus.phase=="blocked"),!guardBusy else{errorMessage="请先进入开通前阻断或手动阻断，再检测节点。系统防护将保持开启。";return}
         importBusy=true;screeningBusy=true;screeningProgress="正在准备独立检测…"
@@ -138,51 +160,273 @@ extension AppModel {
     }
 }
 
-struct NodeScreeningView:View {
-    @EnvironmentObject var model:AppModel
+struct NodeScreeningView: View {
+    @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
-    let profile:Profile
-    @LocalState private var target=ScreeningTarget.claude
-    var report:NodeScreeningReport?{model.screeningReport?.profileID==profile.id ? model.screeningReport : nil}
-    var body:some View {
-        VStack(alignment:.leading,spacing:16) {
-            HStack{Text("检测与筛选节点").font(.title2.bold());Spacer();Button("关闭"){dismiss()}.disabled(model.screeningBusy)}
-            Text(profile.name).foregroundStyle(.secondary)
-            Text("逐条检测IPv4出口和HTTPS入口。结果只代表本次样本，不证明IP纯净、可登录或不会封号。订阅地址与节点凭据不会发送给检测站点；探测站点会看到所用节点的出口IP。").font(.callout)
-            HStack {
-                Text("目标：Claude").frame(width:140)
-                Button("开始检测并筛选"){model.scanProfile(profile,target:target)}.buttonStyle(.borderedProminent).disabled(model.screeningBusy || (model.systemProtectionActive && !model.preactivationActive && model.guardStatus.phase != "blocked") || model.phase.isConnected || model.phase.isBusy)
-                if model.screeningBusy{Button("取消检测"){model.screeningTask?.cancel()}}
+    let profile: Profile
+    @LocalState private var target = ScreeningTarget.claude
+    @LocalState private var verdictFilter = "all"
+
+    var report: NodeScreeningReport? {
+        model.screeningReport?.profileID == profile.id ? model.screeningReport : nil
+    }
+
+    private var canStartScan: Bool {
+        !model.screeningBusy && (!model.systemProtectionActive || model.preactivationActive || model.guardStatus.phase == "blocked") && !model.phase.isConnected && !model.phase.isBusy
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 10) {
+                        Text("检测与筛选节点")
+                            .font(.system(size: 24, weight: .semibold))
+                        StatusPill(text: profile.name, icon: profile.isSubscription ? "link" : "doc.text", tone: .accent)
+                    }
+                    Text("使用独立回环内核并发探测各节点的公网 IPv4 一致性、目标 HTTPS 可达性与服务端签名 IP 信誉，仅将同一固定出口组内通过的线路载入连接池。")
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 12)
+                Button("关闭") { dismiss() }
+                    .disabled(model.screeningBusy)
             }
-            Text("最多 6 组并发探测。可在开通前阻断或手动阻断中检测，无需撤除防护。新连接需要 24 小时内的基础报告和签名信誉；已连接且出口未变时后台续期，明确高风险或出口漂移会阻断。").font(.caption).foregroundStyle(.secondary)
-            if !model.screeningProgress.isEmpty{Text(model.screeningProgress).font(.callout)}
-            if let report {
-                Text("报告 \(report.id.uuidString.prefix(8)) · \(report.target.title) · \(report.measuredAt.formatted())").font(.caption).foregroundStyle(.secondary)
-                Text("默认免费基础筛查：ASN 网络归属与公开风险名单，不是住宅 IP 认证。IPQS 阈值属于本产品策略，不是 Claude 平台规则。需要绑定本机设备；数据不足或过期会待复检。结果不保证可用或不封号，也不自动授予保障。").font(.callout).foregroundStyle(.secondary)
-                if !model.reputationExits(report).isEmpty {
-                    Picker("使用固定出口",selection:Binding(get:{model.profiles.first(where:{$0.id==profile.id})?.screenedExitIPv4 ?? ""},set:{model.selectScreenedExit($0,profile:profile)})) {
-                        ForEach(model.reputationExits(report),id:\.self){ip in Text(ip+"（\(report.results.filter{$0.verdict == .passed && $0.ipv4==ip}.count) 条线路）").tag(ip)}
-                    }.disabled(!model.screeningSelectionAllowed || !model.screeningReportCurrent(profile))
-                    Button("连接所选出口"){Task{await model.connectScreenedProfile(profile)}}.disabled(!model.screeningSelectionAllowed || !model.screeningReportCurrent(profile))
-                    Text("选择仅保存候选出口；点击“连接所选出口”才加载该 IP 组内通过的线路。系统防护核对实际出口，失效时不自动切到其他出口。").font(.caption).foregroundStyle(.secondary)
-                }else{Text("没有符合当前检测条件的出口，连接将保持停止。可以检查网络后重新检测。").foregroundStyle(.orange)}
-                ScrollView {
-                    LazyVStack(alignment:.leading,spacing:14) {
-                        ForEach(Array(report.results.enumerated()),id:\.offset) {_,row in
-                            VStack(alignment:.leading,spacing:4) {
-                                HStack {
-                                    Text(row.name).fontWeight(.semibold)
-                                    Spacer()
-                                    Text(row.title).foregroundStyle(row.verdict == .passed ? Color.green : Color.orange)
+
+            SurfaceCard(padding: 16) {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 16) {
+                        HStack(spacing: 8) {
+                            Text("目标入口")
+                                .font(.system(size: 12.5, weight: .medium))
+                                .foregroundStyle(.secondary)
+                            Picker("目标入口", selection: $target) {
+                                ForEach(ScreeningTarget.allCases) { item in
+                                    Text(item.title).tag(item)
                                 }
-                                Text(row.reason).font(.caption)
-                                if let ip=row.ipv4{Text(ip+" · "+(row.country ?? "地区未确认")).font(.caption).foregroundStyle(.secondary)}
-                                if row.verdict == .passed,let ip=row.ipv4{Text(model.reputationReceipt(report,ip:ip).map{"IP 信誉："+$0.reason} ?? "IP 信誉未确认或已过期，暂不使用。").font(.caption).foregroundStyle(.orange)}
                             }
+                            .pickerStyle(.segmented)
+                            .labelsHidden()
+                            .frame(width: 170)
+                            .disabled(model.systemProtectionActive)
+                        }
+
+                        Spacer()
+
+                        if model.screeningBusy {
+                            Button("取消检测") { model.screeningTask?.cancel() }
+                        }
+
+                        Button {
+                            model.scanProfile(profile, target: model.systemProtectionActive ? .claude : target)
+                        } label: {
+                            Label(model.screeningBusy ? "正在探测…" : "开始检测并筛选", systemImage: "dot.radiowaves.left.and.right")
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(!canStartScan)
+                    }
+
+                    if !canStartScan && !model.screeningBusy {
+                        Label("请先断开当前活动连接（或保持在开通前阻断 / 故障阻断态）再启动节点检测。", systemImage: "info.circle")
+                            .font(.system(size: 12))
+                            .foregroundStyle(Style.caution)
+                    } else if model.systemProtectionActive {
+                        Text("当前处于系统阻断保护态，并发探测期间普通应用仍保持阻断（保护态仅固定检测 Claude 入口）。")
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Text("最多 6 组并发探测，订阅地址与节点凭据绝不发往外部检测站；报告 24 小时内有效，需已绑定本机设备。")
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(.secondary)
+                    }
+
+                    if !model.screeningProgress.isEmpty {
+                        HStack(spacing: 8) {
+                            if model.screeningBusy { ProgressView().controlSize(.small) }
+                            Text(model.screeningProgress)
+                                .font(.system(size: 12.5, weight: .medium))
+                                .foregroundStyle(Style.accent)
+                        }
+                        .padding(.top, 2)
+                    }
+                }
+            }
+
+            if let report {
+                let eligibleExits = model.reputationExits(report)
+                let passedCount = report.results.filter { $0.verdict == .passed }.count
+                let unknownCount = report.results.filter { $0.verdict == .unknown }.count
+                let excludedCount = report.results.filter { $0.verdict == .excluded }.count
+                let selectedIP = model.profiles.first(where: { $0.id == profile.id })?.screenedExitIPv4 ?? ""
+
+                SurfaceCard(padding: 16, borderTone: eligibleExits.isEmpty ? Style.caution.opacity(0.35) : Style.accent.opacity(0.28)) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack {
+                            Text("可选固定出口组（\(eligibleExits.count) 个通过信誉准入）")
+                                .font(.system(size: 14, weight: .semibold))
+                            Spacer()
+                            Text("报告 \(report.id.uuidString.prefix(8)) · \(report.target.title) · \(report.measuredAt.formatted(date: .abbreviated, time: .shortened))")
+                                .font(.system(size: 11, design: .monospaced))
+                                .foregroundStyle(.secondary)
+                        }
+
+                        if !eligibleExits.isEmpty {
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 10) {
+                                    ForEach(eligibleExits, id: \.self) { ip in
+                                        let lineCount = report.results.filter { $0.verdict == .passed && $0.ipv4 == ip }.count
+                                        let region = report.results.first { $0.ipv4 == ip }?.country ?? "地区待确认"
+                                        let isPicked = selectedIP == ip
+                                        Button {
+                                            model.selectScreenedExit(ip, profile: profile)
+                                        } label: {
+                                            VStack(alignment: .leading, spacing: 5) {
+                                                HStack(spacing: 6) {
+                                                    Image(systemName: isPicked ? "checkmark.circle.fill" : "circle")
+                                                        .foregroundStyle(isPicked ? Style.accent : .secondary)
+                                                    Text(ip)
+                                                        .font(.system(size: 13.5, weight: .semibold, design: .monospaced))
+                                                }
+                                                Text("\(region) · \(lineCount) 条同出口线路")
+                                                    .font(.system(size: 11))
+                                                    .foregroundStyle(.secondary)
+                                            }
+                                            .padding(.horizontal, 14)
+                                            .padding(.vertical, 10)
+                                            .background(isPicked ? Style.accent.opacity(0.12) : Style.surfaceMuted, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                                            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).stroke(isPicked ? Style.accent : Style.separator, lineWidth: 1))
+                                        }
+                                        .buttonStyle(.plain)
+                                        .disabled(!model.screeningSelectionAllowed || !model.screeningReportCurrent(profile))
+                                    }
+                                }
+                            }
+
+                            HStack {
+                                Text("切换连接时仅在所选 IP 组内自动选线；整组不可用时保持断网阻断，绝不跨出口漂移。")
+                                    .font(.system(size: 11.5))
+                                    .foregroundStyle(.secondary)
+                                Spacer()
+                                Button {
+                                    Task {
+                                        await model.connectScreenedProfile(profile)
+                                        if model.errorMessage == nil { dismiss() }
+                                    }
+                                } label: {
+                                    Label("连接所选出口", systemImage: "power")
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .disabled(!model.screeningSelectionAllowed || !model.screeningReportCurrent(profile) || selectedIP.isEmpty)
+                            }
+                        } else {
+                            Label("当前没有同时通过三次出口一致性、入口可达性与签名 IP 信誉核验的出口。请检查设备绑定状态或更换节点后复检。", systemImage: "exclamationmark.triangle.fill")
+                                .font(.system(size: 12.5))
+                                .foregroundStyle(Style.caution)
                         }
                     }
-                }.frame(maxHeight:.infinity)
-            } else {Spacer();Text("尚无检测报告。自带节点需先完成筛选；官网分配且通过服务端签名验证的托管出口可直接连接。").foregroundStyle(.secondary);Spacer()}
-        }.padding(24).frame(width:760,height:660).onAppear{model.loadScreening(profile)}.interactiveDismissDisabled(model.screeningBusy)
+                }
+
+                HStack {
+                    Picker("筛选结果", selection: $verdictFilter) {
+                        Text("全部 (\(report.results.count))").tag("all")
+                        Text("通过 (\(passedCount))").tag("passed")
+                        Text("待复检 (\(unknownCount))").tag("unknown")
+                        Text("已隔离 (\(excludedCount))").tag("excluded")
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .frame(maxWidth: 420)
+                    Spacer()
+                    Text("原始订阅保留未删改")
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(.secondary)
+                }
+
+                let filteredRows = report.results.filter { row in
+                    switch verdictFilter {
+                    case "passed": return row.verdict == .passed
+                    case "unknown": return row.verdict == .unknown
+                    case "excluded": return row.verdict == .excluded
+                    default: return true
+                    }
+                }
+
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 8) {
+                        ForEach(Array(filteredRows.enumerated()), id: \.offset) { _, row in
+                            HStack(alignment: .top, spacing: 12) {
+                                Image(systemName: row.verdict == .passed ? "checkmark.circle.fill" : row.verdict == .unknown ? "clock.badge.questionmark" : "xmark.octagon.fill")
+                                    .foregroundStyle(row.verdict == .passed ? Style.accent : row.verdict == .unknown ? Style.caution : Style.danger)
+                                    .padding(.top, 2)
+
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack(spacing: 8) {
+                                        Text(row.name)
+                                            .font(.system(size: 13.5, weight: .semibold))
+                                        if let ip = row.ipv4 {
+                                            Text(ip + " · " + (row.country ?? "地区待确认"))
+                                                .font(.system(size: 11.5, design: .monospaced))
+                                                .foregroundStyle(.secondary)
+                                        }
+                                        if !row.latencies.isEmpty {
+                                            let avg = Int((row.latencies.reduce(0, +) / Double(row.latencies.count)) * 1000)
+                                            Text("均值 \(avg) ms")
+                                                .font(.system(size: 11, design: .monospaced))
+                                                .foregroundStyle(.secondary)
+                                        }
+                                        if let code = row.httpStatus {
+                                            Text("HTTP \(code)")
+                                                .font(.system(size: 10.5, design: .monospaced))
+                                                .foregroundStyle(.secondary)
+                                        }
+                                    }
+                                    Text(row.reason)
+                                        .font(.system(size: 12))
+                                        .foregroundStyle(.secondary)
+                                    if row.verdict == .passed, let ip = row.ipv4 {
+                                        let receipt = model.reputationReceipt(report, ip: ip)
+                                        Text(receipt.map { "签名信誉回执：" + $0.reason } ?? "IP 信誉未确认或已过期，暂不纳入可用出口。")
+                                            .font(.system(size: 11.5))
+                                            .foregroundStyle(receipt?.eligibleForConnection == true ? Style.accent : Style.caution)
+                                    }
+                                }
+                                Spacer()
+                                StatusPill(
+                                    text: row.title,
+                                    tone: row.verdict == .passed ? .accent : row.verdict == .unknown ? .caution : .danger
+                                )
+                            }
+                            .padding(12)
+                            .background(Style.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Style.separator, lineWidth: 1))
+                        }
+                    }
+                }
+                .frame(maxHeight: .infinity)
+            } else {
+                Spacer()
+                VStack(spacing: 12) {
+                    Image(systemName: "waveform.and.magnifyingglass")
+                        .font(.system(size: 38, weight: .light))
+                        .foregroundStyle(Style.accent)
+                    Text("尚无当前配置的筛选报告")
+                        .font(.system(size: 17, weight: .semibold))
+                    Text("自带节点首次连接前必须完成检测与固定出口锁定；官网分配并经服务端签名核验的托管出口可直接连接。")
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 440)
+                }
+                .frame(maxWidth: .infinity)
+                Spacer()
+            }
+        }
+        .padding(24)
+        .frame(width: 820, height: 680)
+        .background(Style.background)
+        .tint(Style.accent)
+        .onAppear { model.loadScreening(profile) }
+        .interactiveDismissDisabled(model.screeningBusy)
     }
 }

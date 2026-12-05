@@ -622,7 +622,7 @@ final class AppModel: ObservableObject {
     }
 
     func exportDiagnostics() -> String {
-        let body="澄路 0.2.0 安全检查\n报告：\(currentReportID ?? "未生成")\n时间：\(Date().formatted())\n" + diagnostics.map {"[\($0.verdict.rawValue)] \($0.id) \($0.title)：\($0.detail)\n方法：\($0.method)\n范围限制：\($0.limitations)"}.joined(separator:"\n")
+        let body="澄路 0.3.0 安全检查\n报告：\(currentReportID ?? "未生成")\n时间：\(Date().formatted())\n" + diagnostics.map {"[\($0.verdict.rawValue)] \($0.id) \($0.title)：\($0.detail)\n方法：\($0.method)\n范围限制：\($0.limitations)"}.joined(separator:"\n")
         return DiagnosticRedactor.redact(body)
     }
 

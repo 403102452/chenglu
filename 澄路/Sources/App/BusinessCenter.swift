@@ -19,7 +19,7 @@ final class BusinessRuntime:ObservableObject {
 
     var websiteManaged:Bool {FileManager.default.fileExists(atPath:folder.appendingPathComponent("website-authority.json").path) || FileManager.default.fileExists(atPath:Bundle.main.resourceURL!.appendingPathComponent("Business/require-website-authority").path)}
     private func ours(_ data:Data)->Bool {
-        if websiteManaged {guard let authority=try? WebsiteAuthority.read(folder),let health=try? JSONSerialization.jsonObject(with:data) as? [String:Any] else{return false};return health["mode"] as? String=="website-managed" && health["instanceId"] as? String==authority.instanceId}
+        if websiteManaged {guard let authority=try? WebsiteAuthority.read(folder),let health=try? JSONSerialization.jsonObject(with:data) as? [String:Any] else{return false};return health["mode"] as? String=="website-managed" && health["mode"] != nil && health["instanceId"] as? String==authority.instanceId}
         guard let health=try? JSONSerialization.jsonObject(with:data) as? [String:Any],health["mode"] as? String=="local-sandbox",let own=try? Data(contentsOf:folder.appendingPathComponent("secrets.json")),let secrets=try? JSONSerialization.jsonObject(with:own) as? [String:Any],let instance=secrets["instanceId"] as? String else{return false}
         return health["instanceId"] as? String==instance
     }
@@ -99,15 +99,98 @@ struct BusinessCenterView:View {
     @LocalState private var showManagedNetwork=false
     @LocalState private var showCoverage=false
     var body:some View {
-        VStack(alignment:.leading,spacing:12){
-            HStack{Text("购买后的账号与登录入口").font(.headline);Spacer();Button("保障登记"){showCoverage=true}.accessibilityIdentifier("business-coverage");Button("自营网络"){showManagedNetwork=true}.accessibilityIdentifier("business-network");Button("我的账号"){showWebsiteAccounts=true}.buttonStyle(.borderedProminent)}
-            if runtime.ready {
-                HStack{Text(runtime.websiteManaged ? "官网统一授权" : "本机测试环境").font(.system(size:12)).foregroundStyle(.secondary);Spacer();Button("同步已绑定设备的出口"){Task{await model.syncBusinessConfiguration()}}.disabled(!model.businessSyncAllowed);if !runtime.websiteManaged {Button("首次管理员登录信息"){NSWorkspace.shared.open(runtime.folder.appendingPathComponent("首次管理员登录.txt"))}}}
-                BusinessWebView(section:section=="network" ? "account" : section,protectionGeneration:PreparationPolicy.connection(model.guardStatus,reachable:model.guardStatusReadable,now:Date()) == .ready ? model.guardStatus.generation : nil,canActivate:{model.businessSyncAllowed},onActivation:{value in if runtime.websiteManaged{return "官网设备只能通过原生验签激活入口绑定。"};return await model.acceptBusinessActivation(value)},onWebsiteActivation:{value in await model.activateWebsiteDevice(value)}).frame(minHeight:700)
-            }else{
-                VStack(alignment:.leading,spacing:18){Text(runtime.websiteManaged ? "官网统一授权" : "本机业务中心").font(.system(size:25,weight:.semibold));Text(runtime.detail).foregroundStyle(.secondary);Button("启动本机服务"){Task{await runtime.start()}}.buttonStyle(.borderedProminent);Text(runtime.websiteManaged ? "由官网核实订单与授权。请先完成官网接入，再领取激活码绑定这台电脑。" : "包含账户、套餐、测试支付、设备、账号库存、工单和管理端。仅在本机提供服务。").font(.system(size:13)).foregroundStyle(.secondary)}.padding(30)
+        VStack(alignment:.leading,spacing:0){
+            HStack(spacing:10){
+                StatusPill(
+                    text: runtime.websiteManaged ? "官网统一授权" : "本机业务沙箱",
+                    icon: runtime.ready ? "checkmark.circle.fill" : "circle.dashed",
+                    tone: runtime.ready ? .accent : .caution
+                )
+                if runtime.ready {
+                    Button {
+                        Task { await model.syncBusinessConfiguration() }
+                    } label: {
+                        Label("同步已绑定设备的出口", systemImage: "arrow.triangle.2.circlepath")
+                            .font(.system(size: 12))
+                    }
+                    .controlSize(.small)
+                    .disabled(!model.businessSyncAllowed)
+
+                    if !runtime.websiteManaged {
+                        Button {
+                            NSWorkspace.shared.open(runtime.folder.appendingPathComponent("首次管理员登录.txt"))
+                        } label: {
+                            Label("管理员初始凭据", systemImage: "key.horizontal")
+                                .font(.system(size: 12))
+                        }
+                        .controlSize(.small)
+                    }
+                }
+                Spacer()
+                HStack(spacing:8) {
+                    Button("保障登记"){showCoverage=true}
+                        .controlSize(.small)
+                        .accessibilityIdentifier("business-coverage")
+                    Button("自营网络"){showManagedNetwork=true}
+                        .controlSize(.small)
+                        .accessibilityIdentifier("business-network")
+                    Button("我的账号"){showWebsiteAccounts=true}
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.small)
+                }
             }
-        }.task{if section=="network"{showManagedNetwork=true};await runtime.start()}.onChange(of:model.businessNavigationID){_,_ in if model.businessSection=="network"{showManagedNetwork=true}}.sheet(isPresented:$showWebsiteAccounts){WebsiteAccountsView(canOpenPlatform:PreparationPolicy.connection(model.guardStatus,reachable:model.guardStatusReadable,now:Date()) == .ready,guardStatus:model.guardStatus,guardStatusReadable:model.guardStatusReadable,dependencies:.live)}.sheet(isPresented:$showManagedNetwork){ManagedNetworkView(dependencies:.live)}.sheet(isPresented:$showCoverage){ClaudeCoverageView(model:model.coverage)}
+            .padding(.horizontal, 24)
+            .padding(.vertical, 10)
+            .background(Style.surface)
+            Divider().opacity(0.6)
+
+            if runtime.ready {
+                BusinessWebView(
+                    section:section=="network" ? "account" : section,
+                    protectionGeneration:PreparationPolicy.connection(model.guardStatus,reachable:model.guardStatusReadable,now:Date()) == .ready ? model.guardStatus.generation : nil,
+                    canActivate:{model.businessSyncAllowed},
+                    onActivation:{value in if runtime.websiteManaged{return "官网设备只能通过原生验签激活入口绑定。"};return await model.acceptBusinessActivation(value)},
+                    onWebsiteActivation:{value in await model.activateWebsiteDevice(value)}
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                VStack(spacing: 18) {
+                    Spacer()
+                    Image(systemName: runtime.busy ? "gearshape.2" : "building.columns")
+                        .font(.system(size: 42, weight: .light))
+                        .foregroundStyle(Style.accent)
+                    Text(runtime.websiteManaged ? "官网统一授权网关" : "本机业务中心尚未运行")
+                        .font(.system(size: 22, weight: .semibold))
+                    Text(runtime.detail)
+                        .font(.system(size: 13))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 460)
+                    Button {
+                        Task { await runtime.start() }
+                    } label: {
+                        Label(runtime.busy ? "正在启动服务…" : "启动本机业务服务", systemImage: "play.fill")
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .disabled(runtime.busy)
+                    Text(runtime.websiteManaged ? "由官网核实订单与授权。请先完成官网接入，再领取激活码绑定这台电脑。" : "涵盖账户权益、套餐订单、测试余额、设备绑定、Claude 账号交付、服务工单与运营管理端，仅监听 127.0.0.1:19443。")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 480)
+                    Spacer()
+                }
+                .padding(32)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .task{if section=="network"{showManagedNetwork=true};await runtime.start()}
+        .onChange(of:model.businessNavigationID){_,_ in if model.businessSection=="network"{showManagedNetwork=true}}
+        .sheet(isPresented:$showWebsiteAccounts){WebsiteAccountsView(canOpenPlatform:PreparationPolicy.connection(model.guardStatus,reachable:model.guardStatusReadable,now:Date()) == .ready,guardStatus:model.guardStatus,guardStatusReadable:model.guardStatusReadable,dependencies:.live)}
+        .sheet(isPresented:$showManagedNetwork){ManagedNetworkView(dependencies:.live)}
+        .sheet(isPresented:$showCoverage){ClaudeCoverageView(model:model.coverage)}
     }
 }
 struct BusinessWebView:NSViewRepresentable {
@@ -120,6 +203,7 @@ struct BusinessWebView:NSViewRepresentable {
     func makeNSView(context:Context)->WKWebView {
         let config=WKWebViewConfiguration();config.userContentController.add(context.coordinator,name:"chengluBusiness")
         let web=WKWebView(frame:.zero,configuration:config);web.navigationDelegate=context.coordinator;web.uiDelegate=context.coordinator
+        web.setValue(false, forKey: "drawsBackground")
         context.coordinator.observe(web)
         context.coordinator.section=section;web.load(URLRequest(url:URL(string:BusinessRuntime.origin.absoluteString+"/#"+section)!));return web
     }
@@ -202,11 +286,17 @@ struct BusinessServiceSettings:View {
     @ObservedObject private var runtime=BusinessRuntime.shared
     var body:some View {
         VStack(alignment:.leading,spacing:12) {
-            Label(runtime.ready ? "本机业务服务已连接" : "本机业务服务未就绪",systemImage:runtime.ready ? "checkmark.circle" : "circle.dashed")
+            HStack {
+                Label(runtime.ready ? "本机业务服务已连接" : "本机业务服务未就绪",systemImage:runtime.ready ? "checkmark.circle.fill" : "circle.dashed")
+                    .foregroundStyle(runtime.ready ? Style.accent : .secondary)
+                    .font(.system(size: 13.5, weight: .semibold))
+                Spacer()
+                StatusPill(text: "127.0.0.1:19443", tone: runtime.ready ? .accent : .neutral)
+            }
             Text(runtime.detail).font(.system(size:12)).foregroundStyle(.secondary)
             Toggle("注册业务后台登录启动",isOn:Binding(get:{runtime.autostart},set:{enabled in Task{await runtime.setAutostart(enabled)}})).disabled(runtime.busy)
             Text("关闭客户端窗口后，业务后台由系统继续维护；异常退出会尝试重启。登录启动为单独设置，数据库仅保存在本机。验证副本与普通版不能同时占用业务端口。").font(.system(size:12)).foregroundStyle(.secondary)
-            HStack {
+            HStack(spacing: 8) {
                 Button("启动 / 检查"){Task{await runtime.start()}}
                 Button("重启后台"){Task{if await runtime.stop(){await runtime.start()}}}.disabled(model.guardBusy || model.screeningBusy || (model.hasActiveSession && !model.preactivationActive && model.guardStatus.phase != "blocked"))
                 Button("停止后台"){Task{_ = await runtime.stop()}}.disabled(model.hasActiveSession)
