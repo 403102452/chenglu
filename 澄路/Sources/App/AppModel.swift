@@ -513,31 +513,40 @@ final class AppModel: ObservableObject {
         var rows=DoctorCatalog.initial()
         func record(_ id:String,_ verdict:Diagnostic.Verdict,_ detail:String,_ evidence:[String]=[],_ limitations:String="") {
             guard let i=rows.firstIndex(where:{$0.id==id}) else{return}
-            rows[i].verdict=verdict;rows[i].detail=detail;rows[i].evidence=evidence;rows[i].limitations=limitations;rows[i].measuredAt=Date()
+            rows[i].verdict=verdict;rows[i].detail=detail;rows[i].evidence=evidence;rows[i].limitations=limitations;rows[i].measuredAt=Date();rows[i].execution = .measured
         }
+        var backendIssue=""
+        do{let fresh=try await ProtectionBridge.status();guardStatus=fresh;guardStatusReadable=true;report.guardGeneration=fresh.generation}
+        catch{guardStatusReadable=false;backendIssue=error.localizedDescription}
+        let connected=guardStatusReadable && guardStatus.phase=="protected"
         let os=ProcessInfo.processInfo.operatingSystemVersion
         record("E1",os.majorVersion>=14 ? .pass : .fail,"macOS \(os.majorVersion).\(os.minorVersion).\(os.patchVersion)，当前构建支持macOS 14及以上。",[ProcessInfo.processInfo.operatingSystemVersionString])
-        if guardStatus.phase=="protected" {
+        if connected {
             do {
                 let reference=try await readTimeReference();timeReference=reference;timeCheckDetail=clockDescription(reference)
                 record("E3",abs(reference.offset)+reference.uncertainty<=5 ? .pass : .warning,timeCheckDetail,reference.sources.map{"HTTPS Date: "+$0},"两个来源交叉参考，误差含请求往返与秒级精度；不等于专业授时认证。")
             }catch{timeReference=nil;timeCheckDetail=error.localizedDescription;record("E3",.unknown,timeCheckDetail,[],"缺少两个有效独立来源，不判正常，也不自动改时钟。")}
         }
         if let fs=try? FileManager.default.attributesOfFileSystem(forPath:Paths.root.path),let free=(fs[.systemFreeSize] as? NSNumber)?.int64Value {record("E8",free>500*1024*1024 ? .pass : .warning,"当前可用磁盘空间：\(ByteCountFormatter.string(fromByteCount:free,countStyle:.file))。",["FileManager.systemFreeSize=\(free)"])}
+        if !rows.contains(where:{$0.id=="E8" && $0.execution != nil}){record("E8",.unknown,"未能读取应用数据目录所在磁盘的可用空间，请检查目录访问权限。");if let i=rows.firstIndex(where:{$0.id=="E8"}){rows[i].execution = .blocked}}
         if let status=try? await ProtectionBridge.status(),let checked=status.networkConflictCheckedAt,Date().timeIntervalSince(checked)>=(-5),Date().timeIntervalSince(checked)<=10,let conflicts=status.networkConflicts {
             record("E4",conflicts.isEmpty ? .pass : .fail,conflicts.isEmpty ? "当前未发现活动VPN、其他隧道路由、系统代理或已识别网络客户端进程。" : conflicts.joined(separator:"；"),["系统代理、scutil VPN状态、IPv4/IPv6路由、进程名称"],"非穷尽检测；未知或改名的软件仍需结合系统防火墙与实际泄漏检测。")
         }else{record("E4",.unknown,"网络冲突检查未就绪，Claude登录保持禁止。",[],"需要新版后台服务与新鲜检查结果。")}
         if let ext=try? await Runner.run("/usr/bin/systemextensionsctl",["list"],timeout:5),ext.status==0 {record("E6",.unknown,"已读取系统扩展清单，不能据此确认所有第三方网络过滤均兼容。",["systemextensionsctl读取成功"],"需要结合实际过滤规则与冲突测试。")}
-        let facts=try? await ProtectionBridge.request(["action":"doctor"])
+        var facts:[String:Any]?
+        do{facts=try await ProtectionBridge.request(["action":"doctor"])}
+        catch{backendIssue=error.localizedDescription;for id in ["E2","E5","P1","P2","P3","P4","P6","P8"]{record(id,.unknown,"防护后台未返回本项证据："+backendIssue);if let i=rows.firstIndex(where:{$0.id==id}){rows[i].execution = .blocked}}}
+        record("E10",guardStatusReadable ? .pass : .unknown,guardStatusReadable ? "已收到 launchd 防护服务的实时 IPC 响应。" : "后台服务未就绪："+backendIssue,["本次 status 请求"],"仅证明当前服务可响应，不代表所有系统后台权限或网络防护均正常。")
+        if !guardStatusReadable,let i=rows.firstIndex(where:{$0.id=="E10"}){rows[i].execution = .blocked}
         if let f=facts {
             record("E2",(f["uid"] as? Int)==0 ? .pass : .fail,"已读取后台实际运行身份。",["euid=\(f["uid"] ?? "unknown")"])
             record("E5",f["pfReadable"] as? Bool==true ? .pass : .unknown,"后台已执行PF状态读取。",["本机特权IPC响应成功"],"PF可读取不等于外发流量已经阻断。")
-            record("P2",f["pfEnabled"] as? Bool==true ? .pass : .fail,"PF实际状态：\(f["pfEnabled"] as? Bool==true ? "已启用" : "未启用")。",["pfctl -s info"])
+            record("P2",f["pfEnabled"] as? Bool==true ? .pass : (connected ? .fail : .info),"PF实际状态：\(f["pfEnabled"] as? Bool==true ? "已启用" : "未启用")。",["pfctl -s info"])
             let core=f["coreAlive"] as? Bool==true
-            record("P3",core ? .pass : .fail,core ? "运行进程路径与本实例内核一致。" : "未确认本实例内核运行。",["PID与proc_pidpath核对"])
-            record("P4",f["tunnelPresent"] as? Bool==true && core ? .pass : .fail,"本实例TUN接口：\(f["tunnelPresent"] as? Bool==true ? "存在" : "不存在")。",["getifaddrs + 内核身份"],"接口存在本身不证明全部流量已接管。")
+            record("P3",core ? .pass : (connected ? .fail : .info),core ? "运行进程路径与本实例内核一致。" : "未确认本实例内核运行。",["PID与proc_pidpath核对"])
+            record("P4",f["tunnelPresent"] as? Bool==true && core ? .pass : (connected ? .fail : .info),"本实例TUN接口：\(f["tunnelPresent"] as? Bool==true ? "存在" : "不存在")。",["getifaddrs + 内核身份"],"接口存在本身不证明全部流量已接管。")
             record("P1",.unknown,"已读取规则入口、IPv6规则与失效阻断规则；完整规则一致性及实际执行路径仍需实测。",["入口=\(f["anchorReachable"] ?? false)","IPv6规则=\(f["ipv6RulePresent"] ?? false)","失效阻断=\(f["failClosedRulePresent"] ?? false)"])
-            record("P6",f["dnsLoopback"] as? Bool==true ? .warning : .fail,"系统DNS\(f["dnsLoopback"] as? Bool==true ? "指向本机防护解析器，仍需外部观察验证" : "尚未全部指向本机解析器")。",["SCNetworkService DNS配置读取"],"本机DNS设置不证明解析器位置或不存在旁路。")
+            record("P6",f["dnsLoopback"] as? Bool==true ? .warning : (connected ? .fail : .info),"系统DNS\(f["dnsLoopback"] as? Bool==true ? "指向本机防护解析器，仍需外部观察验证" : "尚未全部指向本机解析器")。",["SCNetworkService DNS配置读取"],"本机DNS设置不证明解析器位置或不存在旁路。")
             record("P8",guardStatus.phase=="paused" ? .warning : .pass,guardStatus.phase=="paused" ? "正在选择性暂停，普通IPv4可由内核直连；IPv6仍按系统规则阻断。" : "后台未报告选择性暂停。",["后台状态="+guardStatus.phase])
             if guardStatus.mode=="wifi-login" {
                 record("P6",.warning,"认证Wi-Fi期间，普通域名可通过当前网络DNS解析；Claude域名仍使用代理解析。",["认证暂停状态"],"当前DNS不具备完整防护模式的保密范围。")
@@ -553,7 +562,12 @@ final class AppModel: ObservableObject {
             record("E7",.pass,"最近一次代理出口健康请求成功。",["HTTPS经本机代理访问固定IPv4检测地址"],"仅证明该时刻所选线路可用。")
             record("L1",facts?["expectedExitConfigured"] as? Bool==true ? .pass : .warning,"最近检测出口IPv4：\(ip)。",["后台checkedAt="+(guardStatus.checkedAt?.description ?? "unknown")],facts?["expectedExitConfigured"] as? Bool==true ? "仅出口请求，不代表所有进程流量。" : "未配置预期出口IPv4，不能断言与预期一致。")
         }
+        if let routes=try? await Runner.run("/usr/sbin/netstat",["-rn","-f","inet"],timeout:5),routes.status==0 {
+            let interfaces=Set(routes.output.components(separatedBy:.newlines).flatMap{$0.split(whereSeparator:{$0.isWhitespace}).map(String.init)}.filter{$0.range(of:#"^(en|utun|ppp|bridge|lo)[0-9]+$"#,options:.regularExpression) != nil}).sorted()
+            record("P5",.unknown,"已读取 IPv4 路由表，涉及接口："+interfaces.joined(separator:"、")+"。请继续运行深度检查核实物理接口绕行。",["netstat -rn -f inet"],"路由表不代表全部进程的实际流量路径；常规检查不自动执行抓包。")
+        }else{record("P5",.unknown,"IPv4 路由表读取失败或超时，请重试。仍需连接后进行深度检查。");if let i=rows.firstIndex(where:{$0.id=="P5"}){rows[i].execution = .blocked}}
         let businessHealthData=try? await BusinessRuntime.shared.request("/health")
+        if businessHealthData==nil{record("E9",.unknown,"本机业务服务未响应，请到业务中心启动后台后重试。");if let i=rows.firstIndex(where:{$0.id=="E9"}){rows[i].execution = .blocked}}
         let businessHealth=businessHealthData.flatMap{(try? JSONSerialization.jsonObject(with:$0)) as? [String:Any]}
         if businessHealth?["mode"] as? String=="local-sandbox" {record("E9",.warning,"本机业务服务可访问。",["127.0.0.1:19443健康响应"],"此检查未验证设备身份；公网管理服务未配置。")}
         else if businessHealth?["mode"] as? String=="website-managed" {record("E9",.warning,"官网授权网关在本机响应。",["127.0.0.1:19443健康响应"],"网关响应不等于官网连通、设备授权有效或真实线路验收通过。")}
@@ -562,10 +576,35 @@ final class AppModel: ObservableObject {
         record("C1",DiagnosticEvidencePolicy.timezone(currentExitTimezone.flatMap{ExitTimezone.matches($0)}),timezoneDetail,["TimeZone.autoupdatingCurrent + 当前签名出口检测回执"],"仅作信息提示；IP 地理信息可能不准，不要求更改用户真实时区或语言，不推定账号风险。")
         if !nodes.isEmpty {let tested=nodes.filter{$0.delay != nil};record("S3",tested.isEmpty ? .unknown : .warning,"\(tested.count)/\(nodes.count)条线路有延迟样本；单次样本不代表长期成功率。",tested.map{"\($0.delay ?? 0)ms"})}
         if let sample=speedMeasurement {let current=speedAttemptSucceeded && SpeedTestPolicy.current(sample,context:speedContext);record("S4",current ? .pass : .unknown,String(format:"上次成功下载测试 %.1f Mbps，%lld字节，%.2f秒。",sample.megabitsPerSecond,sample.bytes,sample.seconds),[sample.measuredAt.description,"线路="+sample.node],current ? "仅当前出口、线路和连接会话15分钟内的历史测量，不代表持续吞吐。" : "本次未测成功、结果过期或归属无法确认，未作为当前线路测速通过。")}
+        if !rows.contains(where:{$0.id=="E6" && $0.execution != nil}){record("E6",.unknown,"系统扩展清单读取失败或超时；检查没有跳过，请重试并核对系统权限。");if let i=rows.firstIndex(where:{$0.id=="E6"}){rows[i].execution = .blocked}}
+        if let profile=selectedProfile {
+            record("S2",.info,"本地配置“\(profile.name)”更新于 \(profile.updatedAt.formatted())。",["读取当前配置元数据"],"未自动重新下载订阅；本地更新时间不证明远端没有新版本。")
+            if let source=try? Data(contentsOf:Paths.profiles.appendingPathComponent(profile.fileName)),let normalized=try? await ProtectionBridge.rawProvider(source),let candidates=try? NodeScreeningPolicy.rawNodes(normalized){
+                record("S3",.info,"已解析当前配置，共 \(candidates.count) 条节点。",["本次安全解析配置"],"解析成功不代表节点可连通；请在配置中运行线路检测。")
+                for url in [screeningFile(profile.id),Paths.root.appendingPathComponent("node-screening/\(profile.id.uuidString)-diagnosis.json")] {
+                    if let data=try? Data(contentsOf:url),let result=try? JSONDecoder().decode(NodeScreeningReport.self,from:data),result.current(source:source,profileID:profile.id){
+                        record("S3",.info,"已有 \(result.results.count) 条线路的有效检测记录，其中 \(result.results.filter{$0.ipv4 != nil}.count) 条取得出口地址。",["检测时间："+result.measuredAt.formatted()],"引用24小时内、绑定当前订阅的历史样本；不表示本次重新测量或目标准入通过。");break
+                    }
+                }
+            }else{record("S3",.warning,"当前节点配置无法安全解析，请重新检查配置内容。")}
+        }else{for id in ["S2","S3"]{record(id,.warning,"尚未选择线路配置，请先在配置页导入并选择订阅。");if let i=rows.firstIndex(where:{$0.id==id}){rows[i].execution = .blocked}}}
+        if let device=try? ScreeningBinding.deviceID(at:Paths.root.appendingPathComponent("business-device-id")) {
+            do {
+                let runtime=BusinessRuntime.shared;await runtime.refresh()
+                guard runtime.ready else{throw ChengluError.message(runtime.detail)}
+                let token=try KeychainStore.get(device,allowInteraction:false)
+                let raw=try await runtime.request("/device/config",token:token)
+                let envelope=try JSONDecoder().decode(SignedEnvelope.self,from:raw)
+                let config=try ManagedConfig.verify(envelope,publicKeyPEM:runtime.publicKey(),deviceID:device.uuidString,minimumRevision:businessConfigRevision(deviceID:device.uuidString))
+                record("S1",.pass,"本次设备请求与配置签名验证成功；回执有效至 \(config.expiresAt.formatted())。",[config.mode],"回执有效期不等于套餐到期日；本机测试权益不代表第三方账号权益。")
+                record("S6",.info,"本次只读查询已取得服务端配置版本 \(config.revision)，未修改本地线路。",["设备身份、签名、版本下限及有效期验证"])
+            }catch{for id in ["S1","S6"]{record(id,.unknown,"设备授权检查未完成："+error.localizedDescription);if let i=rows.firstIndex(where:{$0.id==id}){rows[i].execution = .blocked}}}
+        }else{for id in ["S1","S6"]{record(id,.unknown,"已检查本机绑定记录，当前没有有效设备绑定。请到业务中心完成绑定后重试。");if let i=rows.firstIndex(where:{$0.id==id}){rows[i].execution = .blocked}}}
+        rows=DoctorExecutionPolicy.finish(rows,connected:connected,backendIssue:backendIssue)
         report.items=rows;report.completedAt=Date();doctorReports.insert(report,at:0);if doctorReports.count>100{doctorReports.removeLast(doctorReports.count-100)}
         diagnostics=rows;currentReportID=report.id
         do{try PrivateFiles.write(JSONEncoder().encode(doctorReports),to:Paths.root.appendingPathComponent("doctor-reports.json"))}catch{errorMessage="检查已完成，但检查历史未能写入磁盘。"}
-        log(automatic ? "后台安全检查完成" : "安全检查完成","\(report.passed)项通过，\(report.problems)项需关注，\(report.unknown)项未检测，\(report.informational)项信息。")
+        log(automatic ? "后台安全检查完成" : "安全检查完成","\(report.passed)项通过，\(report.problems)项需关注，\(report.unknown)项待完成或待确认，\(report.informational)项信息。")
     }
     func showDoctorReport(_ id:String){if let report=doctorReports.first(where:{$0.id==id}){diagnostics=report.items;currentReportID=id}}
 
@@ -589,6 +628,7 @@ final class AppModel: ObservableObject {
                 let success=keys.contains{probes[$0]?["succeeded"] as? Bool==true},complete=keys.allSatisfy{probes[$0]?["completed"] as? Bool==true}
                 report.items.append(Diagnostic(id:id,title:title,verdict:DiagnosticEvidencePolicy.directProbe(contextUnchanged:unchanged,succeeded:success),detail:!unchanged ? "检查期间连接发生变化，请稳定后重测。" : success ? "绑定物理接口的外连探针成功，需要处理绕行风险。" : complete ? "外连探针未成功；不能仅凭失败判断为防护有效。" : "探针未完整执行。",group:"深度检查",method:"绑定物理接口或物理IPv4，独立HTTP与TCP/UDP DNS请求",limitations:"环境无IPv6、网络故障、目标不可用也会失败；需已知可用的基线与外部观察交叉验收。"))
             }
+            report.items=report.items.map{var row=$0;row.execution = .measured;return row}
             report.completedAt=Date();doctorReports.insert(report,at:0);if doctorReports.count>100{doctorReports.removeLast(doctorReports.count-100)};diagnostics=report.items;currentReportID=report.id
             try PrivateFiles.write(JSONEncoder().encode(doctorReports),to:Paths.root.appendingPathComponent("doctor-reports.json"));log("深度检查完成","一分钟探针与物理接口计数已保存在本机。")
         }catch{errorMessage=friendly(error)}
@@ -616,6 +656,7 @@ final class AppModel: ObservableObject {
             let exposed=candidates.compactMap{line->String? in let p=line.split(separator:" ");guard p.count>7,p[7]=="srflx" else{return nil};return String(p[4])}.filter{IPv4.isPublicAddress($0) && !expected.isEmpty && $0 != expected}
             report.items.append(Diagnostic(id:"L6",title:"浏览器WebRTC绕行",verdict:exposed.isEmpty ? .unknown : .fail,detail:exposed.isEmpty ? "采集到\(candidates.count)条候选，未发现可明确判为不同出口的公网反射候选。" : "发现与已知代理出口不一致的公网反射地址。",group:"浏览器",method:"WebRTC数据通道 + STUN候选采集",limitations:"TURN中继地址不与出口作等同比较；无候选也需结合物理接口观察，不能据此保证所有WebRTC流量受控。"))
             report.items.append(Diagnostic(id:"L7",title:"浏览器IPv6",verdict:IPv6.isAddress(v6) ? .fail : .unknown,detail:!IPv6.isAddress(v6) ? "IPv6地址查询未完成；无法区分环境不支持与系统阻断。" : "IPv4-only策略下浏览器仍取得IPv6出口："+v6,group:"浏览器",method:"浏览器访问IPv6-only地址查询端点",limitations:"需在已知可用的IPv6环境复测。"))
+            report.items=report.items.map{var row=$0;row.execution = .measured;return row}
             report.completedAt=Date();doctorReports.insert(report,at:0);if doctorReports.count>100{doctorReports.removeLast(doctorReports.count-100)};diagnostics=report.items;currentReportID=report.id
             try PrivateFiles.write(JSONEncoder().encode(doctorReports),to:Paths.root.appendingPathComponent("doctor-reports.json"));log("浏览器实测完成","结果仅保存在本机。")
         }catch{errorMessage=friendly(error)}

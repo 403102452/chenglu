@@ -1400,11 +1400,13 @@ struct MainView: View {
         let passCount = model.diagnostics.filter { $0.verdict == .pass }.count
         let warnCount = model.diagnostics.filter { $0.verdict == .warning }.count
         let failCount = model.diagnostics.filter { $0.verdict == .fail }.count
-        let unknownCount = model.diagnostics.filter { $0.verdict == .unknown || $0.verdict == .info }.count
+        let unknownCount = model.diagnostics.filter { $0.verdict == .unknown }.count
+        let infoCount = model.diagnostics.filter { $0.verdict == .info }.count
+        let executedCount = model.diagnostics.filter { $0.execution == .measured }.count
         let totalCount = max(1, model.diagnostics.count)
 
         return VStack(alignment: .leading, spacing: 20) {
-            sectionHeading("安全检查与防泄漏实测", subtitle: "涵盖 34 项常规系统诊断、1 分钟物理网卡抓包观察与独立浏览器 WebRTC 实测。未实测项如实标记为“未检测”，绝不伪造绿灯。") {
+            sectionHeading("安全检查与防泄漏实测", subtitle: "逐项核查 34 个检查项目。常规检查执行当前可用的系统与服务检查；需要连接、抓包、浏览器或测速的项目会显示条件和操作入口。") {
                 HStack(spacing: 8) {
                     if !model.doctorReports.isEmpty {
                         Menu {
@@ -1431,8 +1433,8 @@ struct MainView: View {
             HStack(alignment: .top, spacing: 14) {
                 diagnosticEngineCard(
                     icon: "stethoscope",
-                    title: "常规安全检查（34 项）",
-                    detail: "逐项核查系统环境、PF 规则、TUN 路由、受控 DNS、出口一致性与服务状态。",
+                    title: "常规检查与条件核查（34 项）",
+                    detail: "读取系统环境、防护组件、当前网络状态与业务服务；逐项报告结果或无法继续的具体原因。",
                     primaryTitle: model.working && model.deepCheckProgress.isEmpty ? "正在检查…" : "开始常规检查",
                     disabled: model.working || model.phase.isBusy
                 ) {
@@ -1515,7 +1517,8 @@ struct MainView: View {
                                 summaryCounter(count: passCount, label: "通过", color: Style.accent)
                                 summaryCounter(count: warnCount, label: "提醒", color: Style.caution)
                                 summaryCounter(count: failCount, label: "异常", color: Style.danger)
-                                summaryCounter(count: unknownCount, label: "未检测 / 信息", color: .secondary)
+                                summaryCounter(count: infoCount, label: "信息", color: .secondary)
+                                summaryCounter(count: unknownCount, label: "待完成 / 待确认", color: .secondary)
                             }
                             Spacer()
                             if let id = model.currentReportID {
@@ -1523,6 +1526,10 @@ struct MainView: View {
                             }
                         }
 
+                        if let report=model.doctorReports.first(where:{$0.id==model.currentReportID}) {
+                            Text("\(report.kind) · \(report.startedAt.formatted()) · " + (model.diagnostics.contains{$0.execution != nil} ? "已执行 \(executedCount)/\(model.diagnostics.count) 项；其余项目的条件见各项说明。" : "此报告未记录分项执行状态，请重新检查或查看各项证据。"))
+                                .font(.system(size:12)).foregroundStyle(.secondary)
+                        }
                         GeometryReader { geo in
                             HStack(spacing: 2) {
                                 if passCount > 0 {
@@ -1537,7 +1544,7 @@ struct MainView: View {
                                     RoundedRectangle(cornerRadius: 3).fill(Style.danger)
                                         .frame(width: max(6, geo.size.width * CGFloat(failCount) / CGFloat(totalCount)))
                                 }
-                                if unknownCount > 0 {
+                                if unknownCount + infoCount > 0 {
                                     RoundedRectangle(cornerRadius: 3).fill(Color.primary.opacity(0.16))
                                         .frame(maxWidth: .infinity)
                                 }
@@ -1550,11 +1557,12 @@ struct MainView: View {
                                 Text("全部 (\(model.diagnostics.count))").tag("all")
                                 Text("需关注 (\(failCount + warnCount))").tag("issues")
                                 Text("已通过 (\(passCount))").tag("pass")
-                                Text("未检测 (\(unknownCount))").tag("unknown")
+                                Text("待完成 (\(unknownCount))").tag("unknown")
+                                Text("信息 (\(infoCount))").tag("info")
                             }
                             .pickerStyle(.segmented)
                             .labelsHidden()
-                            .frame(maxWidth: 420)
+                            .frame(maxWidth: 540)
 
                             Spacer()
 
@@ -1594,7 +1602,8 @@ struct MainView: View {
             switch diagnosticFilter {
             case "issues": return item.verdict == .fail || item.verdict == .warning
             case "pass": return item.verdict == .pass
-            case "unknown": return item.verdict == .unknown || item.verdict == .info
+            case "unknown": return item.verdict == .unknown
+            case "info": return item.verdict == .info
             default: return true
             }
         }
@@ -1631,6 +1640,13 @@ struct MainView: View {
             page = .nodes
         case "L10", "L5", "L6":
             Task { await model.browserSecurityCheck() }
+        case "L2", "L3", "L7", "L9", "P5":
+            if model.guardStatus.phase=="protected" {Task {await model.deepSecurityCheck()}}
+            else{page = .overview}
+        case "S1", "S6", "E9":
+            model.businessSection="account";page = .business
+        case "S2", "S3":
+            page = .profiles
         default:
             page = .settings
         }
@@ -2036,7 +2052,7 @@ struct DiagnosticGroupSection: View {
                                         Button {
                                             if detailOpen { expandedIDs.remove(item.id) } else { expandedIDs.insert(item.id) }
                                         } label: {
-                                            StatusPill(text: item.verdict.rawValue, tone: verdictTone(item.verdict))
+                                            StatusPill(text: item.statusTitle, tone: verdictTone(item.verdict))
                                         }
                                         .buttonStyle(.plain)
                                         .help("点击展开或收起检测方法与证据范围")
@@ -2084,6 +2100,9 @@ struct DiagnosticGroupSection: View {
         case "C1": return "时区设置"
         case "S4": return "前往测速"
         case "L5", "L6": return "浏览器实测"
+        case "L2", "L3", "L7", "L9", "P5": return "连接 / 深度检查"
+        case "S1", "S6", "E9": return "业务中心"
+        case "S2", "S3": return "检查配置"
         default: return nil
         }
     }
