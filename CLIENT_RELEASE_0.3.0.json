@@ -1,0 +1,103 @@
+{
+  "version": "0.3.0",
+  "build": 3,
+  "baseCommit": "0c4237e24f53960d062df61de444b947e8b77904",
+  "files": [
+    {
+      "path": "澄路/.gitignore",
+      "sha256": "e26dfbaad5471edb4ada09310cc354e538e47bb8876cc6b9e99c8ef3c30e7fa8"
+    },
+    {
+      "path": "澄路/AGENTS.md",
+      "sha256": "f1bdd66cdfe889c4eb945e62ca5dc098befa817feb17ac9c597c4ec6d711501b"
+    },
+    {
+      "path": "澄路/Business/public/style.css",
+      "sha256": "8fb9bc290c11af6566ba5bbf20e95ef2f1a3d48cbba1db1915974306529e6d8a"
+    },
+    {
+      "path": "澄路/Business/src/server.mjs",
+      "sha256": "f782b4c66281a705c2ef5c74d4c277a99f989568ddf468d6a210548b807afef5"
+    },
+    {
+      "path": "澄路/Sources/App/AppModel.swift",
+      "sha256": "2f302251b2d8aa380cd525a146722f2df491abac9b208674ce4f1d5c246defb3"
+    },
+    {
+      "path": "澄路/Sources/App/BusinessCenter.swift",
+      "sha256": "7d682a6d9dae7ef8471e56cc602d3ad8018462371ba4989eeee76245cbcd593e"
+    },
+    {
+      "path": "澄路/Sources/App/ClaudeCoverageView.swift",
+      "sha256": "403b035f332a43c8c90016d1f4226eb379d2b65d4617620df2effe3ed295cec3"
+    },
+    {
+      "path": "澄路/Sources/App/DesignSystem.swift",
+      "sha256": "e71d090e9ef99bc382c0ddf7a9ad8f84ff512ab3f5194f24f5ef0491ed02c52a"
+    },
+    {
+      "path": "澄路/Sources/App/FirstUseView.swift",
+      "sha256": "ff05d8b53986ccffc826647f0c6bf295c5de89cd8501bbbaeb477586a835d7d7"
+    },
+    {
+      "path": "澄路/Sources/App/HelpView.swift",
+      "sha256": "6ea18dece814ad74a0a3c4d030970c898a3ab98023e5a6a1caae04a20b7f4c9e"
+    },
+    {
+      "path": "澄路/Sources/App/ManagedNetworkView.swift",
+      "sha256": "a4e2a87d3997bcd151e8a196a8ed01ab2a17bf22a5a9e74fbafe72cb8fff5f34"
+    },
+    {
+      "path": "澄路/Sources/App/NodeScreeningView.swift",
+      "sha256": "a7fed45a1c20356aee096261d992d02ed99c64f7d14c3af01307bc2935b3c384"
+    },
+    {
+      "path": "澄路/Sources/App/ProcessSettings.swift",
+      "sha256": "64e68db71ecda2af941bc3209c15da82b564ac70ca412330688d2e7382e66954"
+    },
+    {
+      "path": "澄路/Sources/App/Views.swift",
+      "sha256": "c37d81a0f36d7ee28470dbc0acfbb6bbdf4bf653629b833aec90e05a5ba068ea"
+    },
+    {
+      "path": "澄路/Sources/App/WebsiteAccountsView.swift",
+      "sha256": "2075a6f82d0e40d0bd85c849b62e6f589397935ba60a0054e0125ab16de272a7"
+    },
+    {
+      "path": "澄路/Sources/CLI/main.swift",
+      "sha256": "5f8ce617f6af9980cdbbec0239be7bf9da7841c4223d1720e7e3780ca07eea71"
+    },
+    {
+      "path": "澄路/Sources/Core/DoctorCatalog.swift",
+      "sha256": "db3367cc01491f1f696d110ad82191cd283dc6d55e4ec1ac4d7019769e4c8082"
+    },
+    {
+      "path": "澄路/Sources/System/SystemOperations.swift",
+      "sha256": "adc39c8ba48c7b5722d3cfc5ac69fe1d7d8cad187859e3bcf4ad1ea29d544c7f"
+    },
+    {
+      "path": "澄路/docs/feature-roadmap-and-prompts-20261205.md",
+      "sha256": "c80c1bb2b09a1e1fb72ec0639a6fdcfe0f29c7f7efc85450ba6903db8ec2063c"
+    },
+    {
+      "path": "澄路/release.json",
+      "sha256": "62842fae8f2c9a71add8bbeecfd41238e361528b6249f4c4118456e54b943ca7"
+    },
+    {
+      "path": "澄路/scripts/build-provenance.py",
+      "sha256": "ac312925556c44cb380aadc9f994e04ceed89aaf53aa8d2c0392da844ee9c8a3"
+    },
+    {
+      "path": "澄路/scripts/build.sh",
+      "sha256": "77438df1786584f481a9ed60658cd86bb3c49aa613f5bbbd18b1bbf900666b47"
+    },
+    {
+      "path": "澄路/scripts/package.sh",
+      "sha256": "3f1adf983cb5008861a282d6e88e516b9606ac5db4b5bc6dcf6c03888b462e27"
+    },
+    {
+      "path": "澄路/scripts/verify-package.py",
+      "sha256": "7a76719646da0fa1a01b3ffdcc7f50c52112780cb167c57dd73a36f09d3d3dd5"
+    }
+  ]
+}
