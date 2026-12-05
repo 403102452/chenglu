@@ -1,0 +1,5 @@
+.build/
+dist/
+Resources/mihomo
+test-output/
+.DS_Store

@@ -1,0 +1,31 @@
+# Private configuration, live state, credentials and generated outputs
+**/.DS_Store
+**/__pycache__/
+**/*.pyc
+**/.venv/
+**/node_modules/
+**/.data/
+**/.test-data/
+**/.ops-test-data/
+**/.secrets/
+**/.local-release/
+**/.registration-profiles/
+**/.supply-journal/
+**/.supply-runtime/
+**/*.local.json
+**/.env
+**/*.sqlite3*
+**/*.db
+**/*.key
+**/*private*.pem
+澄路/.build/
+澄路/dist/
+澄路/test-output/
+澄路/Resources/node
+澄路/Resources/mihomo
+澄路/Business/data/free-ip-snapshot.json
+澄路/交付/
+澄路/交付总控/
+澄路官网/test-output/
+澄路官网/artifacts/
+# 澄路官网/dist contains source page assets and MUST remain tracked.

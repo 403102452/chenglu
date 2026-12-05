@@ -1,0 +1,17 @@
+.data/
+__pycache__/
+*.pyc
+.test-data/
+test-output/
+
+.ops-test-data/
+.venv/
+.secrets/
+integrations.local.json
+.registration-profiles/
+registration-results/
+artifacts/chenglu-release-*/runtime/
+artifacts/chenglu-release-*/.env
+
+.supply-journal/
+.supply-runtime/

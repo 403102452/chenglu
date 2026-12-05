@@ -1,0 +1,11 @@
+# Initial HTTP-only site for certificate validation. Does not expose the application.
+server {
+    listen 80;
+    server_name __DOMAIN__;
+    access_log off;
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/lib/letsencrypt;
+        try_files $uri =404;
+    }
+    location / { return 404; }
+}

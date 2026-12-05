@@ -1,0 +1,6 @@
+// Operational login states are visible only in the admin workspace.
+let accountLoginAttempts=[];
+const refreshBeforeAccountLogin=refresh;
+refresh=async function(){await refreshBeforeAccountLogin();if(user&&adminMode){try{accountLoginAttempts=(await api('/api/admin/account-login-attempts')).attempts||[];}catch{accountLoginAttempts=[];}if(view==='supply')render();}};
+const supplyBeforeAccountLogin=supplyView;
+supplyView=function(){const names={waiting_client:'等待客户端',connecting:'自动登录中',waiting_mail:'自动处理邮件验证',ready:'客户端报告已登录',needs_operator:'需要后台处理',cancelled:'已结束'};return supplyBeforeAccountLogin()+`<section class="panel"><h2>客户一键登录任务</h2><p class="panel-subtitle">系统自动执行登录与取件。客户不接触验证码；异常在这里核对。登录成功不等于会员权益已开通。</p>${accountLoginAttempts.length?`<div class="table-wrap"><table class="portal-table"><thead><tr><th>账号</th><th>进度</th><th>说明</th><th>更新时间</th><th>处理</th></tr></thead><tbody>${accountLoginAttempts.map(a=>`<tr><td>${esc(a.email)}<small>${esc(a.product_id)}</small></td><td>${esc(names[a.state]||a.state)}</td><td>${esc(a.reason||'—')}</td><td>${date(a.updated_at)}</td><td>${button('更新登录资料',`data-vault-edit="${esc(a.account_id)}"`)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="portal-empty">暂无客户登录任务。</p>'}</section>`;};

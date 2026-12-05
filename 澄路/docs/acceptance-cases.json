@@ -1,0 +1,3259 @@
+{
+  "schema_version": 1,
+  "created_date": "2026-12-03",
+  "purpose": "功能基本一致、UI独立；客户端+本机商业后台全流程验收",
+  "scope_confirmed": {
+    "ipv4_egress": true,
+    "os_level_ipv6_bypass_block": true,
+    "commercial_backend": true,
+    "local_full_flow_first": true,
+    "production_deployment": false
+  },
+  "evidence_legend": {
+    "U": "发货UI/桥接调用，非运行成功",
+    "C": "安装脚本或配置直接证据，非运行结果",
+    "S": "原生静态线索，需进一步实现/运行核实",
+    "W": "官网宣称，未独立验证"
+  },
+  "baseline_warning": "这是扩展开发前的0.1.0源码检查快照；不代表新实现状态。所有验收初始pending，后续只能凭真实证据更新。",
+  "reference_inventory_sha256": "c4e94213085b159a896760af47e497a493f1debb2bfdd163d9096abda1fb1602",
+  "cases": [
+    {
+      "id": "AC-F01",
+      "feature_id": "F01",
+      "module": "激活与首次使用",
+      "name": "协议版本确认",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:353"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "首次启动，未记录当前协议版本",
+      "actions": [
+        "查看协议并同意",
+        "另测拒绝"
+      ],
+      "expected_evidence": [
+        "同意版本、时间和主体落库，客户端可进入激活",
+        "拒绝不激活"
+      ],
+      "failure_recovery": [
+        "升级新协议重新确认",
+        "请求失败保留待确认"
+      ],
+      "dependency": "需要后台保存同意版本",
+      "proposed_interfaces": [
+        "server:consent.create,consent.current"
+      ],
+      "verification_status": "pending",
+      "verification_artifacts": []
+    },
+    {
+      "id": "AC-F02",
+      "feature_id": "F02",
+      "module": "激活与首次使用",
+      "name": "授权码激活",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:1042"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "未激活设备和有效测试授权码",
+      "actions": [
+        "提交授权码、联系方式、可选订单号"
+      ],
+      "expected_evidence": [
+        "服务端事务绑定唯一设备并返回权益",
+        "无效、过期、已绑定有不同错误"
+      ],
+      "failure_recovery": [
+        "重复请求幂等",
+        "不因HTTP成功就激活",
+        "撤销授权后失效"
+      ],
+      "dependency": "授权与设备绑定服务",
+      "proposed_interfaces": [
+        "server:license.activate,device.register"
+      ],
+      "verification_status": "partial",
+      "verification_artifacts": [
+        "Sources/Core/WebsiteActivation.swift",
+        "Sources/Core/WebsiteActivationHTTP.swift",
+        "Sources/System/WebsiteBootstrapWorker.swift",
+        "Tests/website_activation/main.swift",
+        "Business/tests/website-activation.test.mjs",
+        "docs/native-device-activation-20261205.md",
+        "../澄路官网/tests/test_client_activation_receipt.py"
+      ],
+      "latest_implementation_note": "2026-12-05：首次激活由原生层直连官网，阻断态使用固定用途管理 POST；签名回执绑定设备、Token、请求及授权，原生保存后确认，并具备五分钟幂等重试。回环 TLS、原生 URLSession、实际 Python API、验签及网页事件已隔离验证；真实管理员提示、钥匙串和 PF 下的激活尚待隔离 Mac 验收。"
+    },
+    {
+      "id": "AC-F03",
+      "feature_id": "F03",
+      "module": "激活与首次使用",
+      "name": "重装恢复与换码",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:1076",
+          "bridge:1536"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "同机重装、不同设备、已激活设备",
+      "actions": [
+        "原码恢复、更新接入码、切换授权码"
+      ],
+      "expected_evidence": [
+        "同机可恢复原权益",
+        "换码有明确解绑/绑定规则且旧会话失效"
+      ],
+      "failure_recovery": [
+        "恢复失败不覆盖旧本地材料",
+        "设备上限拒绝"
+      ],
+      "dependency": "设备身份与授权服务",
+      "proposed_interfaces": [
+        "server:license.restore,license.switch,device.rotate"
+      ],
+      "verification_status": "partial",
+      "verification_artifacts": [
+        "Business/tests/device-recovery.test.mjs",
+        "Business/public/device-binding.js",
+        "Sources/App/BusinessCenter.swift",
+        "Sources/App/AppModel.swift",
+        "test-output/business-final.tap",
+        "test-output/device-recovery-ui.json"
+      ],
+      "latest_implementation_note": "2026-12-04: Account-authenticated device recovery without the previous installation ID, license switching, short-lived encrypted retry receipts, old-token invalidation and native save acknowledgement implemented. 13 added tests passed and browser restore/switch flow verified; actual Keychain, native WKWebView and reinstall remain unverified. Recovery proves account ownership, not physical hardware identity."
+    },
+    {
+      "id": "AC-F04",
+      "feature_id": "F04",
+      "module": "激活与首次使用",
+      "name": "开通准备与首次向导",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:181",
+          "bridge:722",
+          "bridge:854"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "激活后，线路或账号尚未准备",
+      "actions": [
+        "完成出口、时区、浏览器和首次检查步骤"
+      ],
+      "expected_evidence": [
+        "每步有实际状态",
+        "准备中不会冒充已交付",
+        "可返回补齐"
+      ],
+      "failure_recovery": [
+        "缺订阅、库存不足、后台离线有可恢复提示"
+      ],
+      "dependency": "配置与开通进度服务",
+      "proposed_interfaces": [
+        "server:provisioning.status,account.entitlements",
+        "daemon:preflight"
+      ],
+      "verification_status": "partial",
+      "verification_artifacts": [
+        "Sources/Core/PreparationPolicy.swift",
+        "Sources/App/PreparationModel.swift",
+        "Sources/App/FirstUseView.swift",
+        "Business/tests/preparation.test.mjs",
+        "test-output/core-final.txt",
+        "test-output/business-final.tap",
+        "test-output/native-preflight-edge-fix-20261204.json"
+      ],
+      "latest_implementation_note": "2026-12-04：原生准备清单、返回路径已打开验证；缺配置、系统后台未就绪、时区未知和浏览器策略未确认均未误报通过。Edge实际识别问题已修正并在重编译应用验证。完整激活与特权网络仍待验收。"
+    },
+    {
+      "id": "AC-F05",
+      "feature_id": "F05",
+      "module": "激活与首次使用",
+      "name": "开通前阻断开关",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:1116"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "无有效出口的准备状态",
+      "actions": [
+        "开启开通前阻断",
+        "本机身份验证后关闭"
+      ],
+      "expected_evidence": [
+        "IPv4公网及IPv6旁路被系统阻断，允许范围明确",
+        "开关重启仍一致"
+      ],
+      "failure_recovery": [
+        "规则失败保持故障状态",
+        "独立恢复可撤销仅本应用规则"
+      ],
+      "dependency": "特权守护程序",
+      "proposed_interfaces": [
+        "daemon:block-before-ready,authorize-owner,recover"
+      ],
+      "verification_status": "pending",
+      "verification_artifacts": []
+    },
+    {
+      "id": "AC-F06",
+      "feature_id": "F06",
+      "module": "概览与状态",
+      "name": "连接状态面板",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:159",
+          "bridge:181"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "partial_not_equivalent",
+      "baseline_source": "Sources/App/AppModel.swift:38; Sources/App/Views.swift:111",
+      "start": "未激活、准备、连接、暂停、阻断各状态",
+      "actions": [
+        "触发各状态转换并重开界面"
+      ],
+      "expected_evidence": [
+        "展示来自同一后台状态机",
+        "原因、出口、时长、恢复入口一致"
+      ],
+      "failure_recovery": [
+        "通信断开显示不确定，不能继续显示已保护"
+      ],
+      "dependency": "守护程序状态机",
+      "proposed_interfaces": [
+        "daemon:status,event-stream"
+      ],
+      "verification_status": "pending",
+      "verification_artifacts": []
+    },
+    {
+      "id": "AC-F07",
+      "feature_id": "F07",
+      "module": "概览与状态",
+      "name": "实时速率和用量",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:92",
+          "bridge:264",
+          "bridge:854"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "partial_not_equivalent",
+      "baseline_source": "Sources/App/AppModel.swift:240; Sources/App/Views.swift:111",
+      "start": "活动会话和至少跨日/跨月测试数据",
+      "actions": [
+        "产生可计数流量，重启和切换出口"
+      ],
+      "expected_evidence": [
+        "速率来自累计差值",
+        "每日/月度账本不丢、不重复，周期重置可追溯"
+      ],
+      "failure_recovery": [
+        "计数器重置不产生负值",
+        "离线缓存后幂等补报"
+      ],
+      "dependency": "内核统计与计费数据",
+      "proposed_interfaces": [
+        "daemon:traffic,usage",
+        "server:usage.ingest,usage.summary"
+      ],
+      "verification_status": "partial",
+      "verification_artifacts": [
+        "test-output/traffic-core-final.txt",
+        "test-output/traffic-business-final.tap",
+        "test-output/business-final.tap"
+      ],
+      "latest_implementation_note": "2026-12-04: Durable sampled-counter ledger, UTC day/license attribution, signed cumulative acknowledgements, offline retry after stop, legacy migration and visible pending sync implemented. 20 Swift/file/journal checks and 10 business/cross-language/HTTP checks passed; full business regression 126 and core 228. Actual privileged daemon traffic, crash/wake and native display remain unverified. Sampling is not packet-exact, unobserved crash tails and legacy missing dates cannot be reconstructed."
+    },
+    {
+      "id": "AC-F08",
+      "feature_id": "F08",
+      "module": "概览与状态",
+      "name": "事件和线路历史",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:405"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "partial_not_equivalent",
+      "baseline_source": "Sources/App/AppModel.swift:70",
+      "start": "已有线路探测和状态转换",
+      "actions": [
+        "查看近五分钟延迟、多线路与事件记录"
+      ],
+      "expected_evidence": [
+        "历史按时间、出口、线路归属",
+        "真实样本而非随机曲线"
+      ],
+      "failure_recovery": [
+        "空数据明确空态",
+        "重启保留有限历史并可清理"
+      ],
+      "dependency": "本地历史记录",
+      "proposed_interfaces": [
+        "daemon:history,events"
+      ],
+      "verification_status": "pending",
+      "verification_artifacts": []
+    },
+    {
+      "id": "AC-F09",
+      "feature_id": "F09",
+      "module": "概览与状态",
+      "name": "通信故障区分",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:451",
+          "bridge:494"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "partial_not_equivalent",
+      "baseline_source": "Sources/App/AppModel.swift:222",
+      "start": "后台停止、IPC超时、身份拒绝",
+      "actions": [
+        "分别制造三类故障，点击启动后台"
+      ],
+      "expected_evidence": [
+        "错误类别准确",
+        "后台重启后UI恢复同一状态"
+      ],
+      "failure_recovery": [
+        "不能把认证拒绝当无服务并重复提权",
+        "保留恢复入口"
+      ],
+      "dependency": "本机 IPC 与系统服务",
+      "proposed_interfaces": [
+        "daemon:health,start-service,authenticate"
+      ],
+      "verification_status": "pending",
+      "verification_artifacts": []
+    },
+    {
+      "id": "AC-F10",
+      "feature_id": "F10",
+      "module": "线路与出口",
+      "name": "自动选择与手动固定",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:159",
+          "bridge:577"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "partial_not_equivalent",
+      "baseline_source": "Sources/App/AppModel.swift:260,277; Sources/Core/Models.swift:91",
+      "start": "同一出口至少两条测试线路",
+      "actions": [
+        "选择自动、手动固定",
+        "使固定线路失效"
+      ],
+      "expected_evidence": [
+        "自动有容差/迟滞",
+        "固定不可达才在同出口临时替代",
+        "显示真实延迟和成功率"
+      ],
+      "failure_recovery": [
+        "当前出口全失效进入阻断，不能擅自切别的出口或直连"
+      ],
+      "dependency": "内核与选线策略",
+      "proposed_interfaces": [
+        "daemon:pick-line,auto-line,quality"
+      ],
+      "verification_status": "pending",
+      "verification_artifacts": []
+    },
+    {
+      "id": "AC-F11",
+      "feature_id": "F11",
+      "module": "线路与出口",
+      "name": "刷新和差线路反馈",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:587"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "partial_not_equivalent",
+      "baseline_source": "Sources/App/AppModel.swift:285",
+      "start": "当前线路质量不佳",
+      "actions": [
+        "刷新探测",
+        "标记不好用"
+      ],
+      "expected_evidence": [
+        "同出口重新评估并切换",
+        "反馈记录线路、时间、结果，可查看"
+      ],
+      "failure_recovery": [
+        "无替代线明确告知并保持阻断",
+        "反馈重试不重复"
+      ],
+      "dependency": "后台调度与质量上报",
+      "proposed_interfaces": [
+        "daemon:refresh,report-bad-line",
+        "server:line-feedback.create"
+      ],
+      "verification_status": "pending",
+      "verification_artifacts": []
+    },
+    {
+      "id": "AC-F12",
+      "feature_id": "F12",
+      "module": "线路与出口",
+      "name": "测速",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:589"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "有真实连接且用户主动测速",
+      "actions": [
+        "下载限定字节，显示速度与测量时间"
+      ],
+      "expected_evidence": [
+        "Mbps按实际字节和耗时计算",
+        "可取消",
+        "区分延迟测试"
+      ],
+      "failure_recovery": [
+        "超时/失败不显示0或旧值为新结果",
+        "标明耗流量"
+      ],
+      "dependency": "测速地址与流量控制",
+      "proposed_interfaces": [
+        "daemon:speed-test.start,speed-test.cancel,speed-test.result"
+      ],
+      "verification_status": "partial",
+      "verification_artifacts": [
+        "Sources/Core/SpeedTest.swift",
+        "Sources/App/AppModel.swift",
+        "Sources/App/Views.swift",
+        "test-output/speed-core-final.txt",
+        "test-output/speed-integration-final.txt"
+      ],
+      "latest_implementation_note": "2026-12-04: Cancellable bounded download, child reaping, actual guard proxy port, route/session-bound results, explicit historical labels and current-only S4 classification implemented. 18 policy/real child tests and 2 actual curl loopback refusal/cancel tests passed. Real public throughput, native controls and privileged route-switch integration remain unverified; curl >= 8.4 is required for streaming size limits."
+    },
+    {
+      "id": "AC-F13",
+      "feature_id": "F13",
+      "module": "线路与出口",
+      "name": "多个出口管理",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:950"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "partial_not_equivalent",
+      "baseline_source": "Sources/App/AppModel.swift:76,103,114",
+      "start": "账户有出口额度",
+      "actions": [
+        "新增、换链接、选择、删除出口"
+      ],
+      "expected_evidence": [
+        "出口与内部线路分层",
+        "截图示例最多5个但额度由权益控制",
+        "切换不撤掉防护"
+      ],
+      "failure_recovery": [
+        "配置无效保留旧出口",
+        "删除当前出口先选择替代或进入阻断"
+      ],
+      "dependency": "出口管理与配置下发",
+      "proposed_interfaces": [
+        "server:exits.list,exits.create,exits.update,exits.delete",
+        "daemon:select-exit"
+      ],
+      "verification_status": "pending",
+      "verification_artifacts": []
+    },
+    {
+      "id": "AC-F14",
+      "feature_id": "F14",
+      "module": "线路与出口",
+      "name": "自带节点或订阅",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:1003",
+          "bridge:1093"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "partial_not_equivalent",
+      "baseline_source": "Sources/Core/ProfileImporter.swift:6; Sources/App/Services.swift:125",
+      "start": "节点链接/订阅文件及URL",
+      "actions": [
+        "导入、刷新、无效订阅回滚"
+      ],
+      "expected_evidence": [
+        "合法节点进入指定出口",
+        "凭据不进日志",
+        "外部规则不扩大系统权限"
+      ],
+      "failure_recovery": [
+        "下载失败不清空旧配置",
+        "不支持协议有明确错误"
+      ],
+      "dependency": "原产品依赖服务端解析与登记",
+      "proposed_interfaces": [
+        "server:subscriptions.validate,subscriptions.sync",
+        "daemon:profile.stage,profile.commit"
+      ],
+      "verification_status": "partial",
+      "verification_artifacts": [
+        "test-output/node-screening-core.txt",
+        "test-output/node-screening-integration.txt",
+        "docs/node-screening.md",
+        "test-output/native-node-screening-20261204.json"
+      ],
+      "latest_implementation_note": "2026-12-04: Claude IPQS adapter/encrypted settings, signed native screening receipts, self-airport coverage leases, occurrence-time prorated refund, appeal and atomic settlement implemented. 17 business/HTTP plus 12 Swift checks and simulated browser enrollment/claim/reject/appeal/refund passed. No real IPQS credentials, real airport/account or native privileged end-to-end validation; remains partial.",
+      "native_verification_note": "2026-12-04: QA native UI imported a loopback-only SOCKS5 node, rejected connect before screening and after unknown results; slow loopback scan cancelled with no report published and no temporary scan folder. No real subscription/usable exit/IPQS/privileged networking tested; remains partial."
+    },
+    {
+      "id": "AC-F15",
+      "feature_id": "F15",
+      "module": "线路与出口",
+      "name": "独立管理通道",
+      "reference_evidence": {
+        "type": "S/W",
+        "sources": [
+          "daemon:358457"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "业务流量因线路故障被阻断",
+      "actions": [
+        "访问管理服务并尝试任意公网"
+      ],
+      "expected_evidence": [
+        "仅已声明管理目的地址/身份仍可用",
+        "普通应用不能借管理豁免绕行"
+      ],
+      "failure_recovery": [
+        "后台本身不可达时保留本地恢复",
+        "无宽泛root/443豁免"
+      ],
+      "dependency": "独立控制服务与放行范围",
+      "proposed_interfaces": [
+        "daemon:management-channel",
+        "server:device.sync"
+      ],
+      "verification_status": "partial",
+      "verification_artifacts": [
+        "Sources/Core/WebsiteBootstrapPolicy.swift",
+        "Sources/System/WebsiteBootstrapWorker.swift",
+        "Tests/website_bootstrap/main.swift",
+        "Tests/website_bootstrap_integration.py",
+        "test-output/website-bootstrap-integration.json",
+        "docs/website-bootstrap-20261205.md",
+        "test-output/website-bootstrap-summary.json",
+        "Sources/Core/WebsiteActivation.swift",
+        "Tests/website_activation/main.swift",
+        "docs/native-device-activation-20261205.md"
+      ],
+      "latest_implementation_note": "2026-12-05：固定配置 GET 与首次设备激活 POST 已实现，限定 root/GID、单一 IPv4/443、物理接口、TLS 与签名，且完成清理后才交付结果；隔离策略及回环传输通过。其他管理业务和真实 PF 身份隔离、重启/强杀恢复待验收，不能据此标记整个独立管理通道完成。"
+    },
+    {
+      "id": "AC-F16",
+      "feature_id": "F16",
+      "module": "防护控制",
+      "name": "系统级流量接管",
+      "reference_evidence": {
+        "type": "S",
+        "sources": [
+          "daemon:358457"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "有效IPv4出口、已安装特权服务",
+      "actions": [
+        "启用全机接管，测试不遵循系统代理的TCP/UDP应用"
+      ],
+      "expected_evidence": [
+        "TUN/路由覆盖来自实际系统证据",
+        "DNS接管",
+        "IPv6在系统层阻断"
+      ],
+      "failure_recovery": [
+        "启动顺序先阻断后放行",
+        "内核退出/网络切换不产生直连窗口"
+      ],
+      "dependency": "内核与操作系统适配",
+      "proposed_interfaces": [
+        "daemon:protect.start,protect.status,network-snapshot"
+      ],
+      "verification_status": "pending",
+      "verification_artifacts": []
+    },
+    {
+      "id": "AC-F17",
+      "feature_id": "F17",
+      "module": "防护控制",
+      "name": "失效断网保护",
+      "reference_evidence": {
+        "type": "U/S",
+        "sources": [
+          "bridge:138",
+          "daemon:358457"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "防护已启用",
+      "actions": [
+        "杀死测试内核、禁用节点、破坏配置或规则"
+      ],
+      "expected_evidence": [
+        "公网探针失败且本机管理可恢复",
+        "PF确实被引用并生效",
+        "已有连接也处理"
+      ],
+      "failure_recovery": [
+        "恢复规则/内核后按策略重连",
+        "恢复工具保留原系统设置"
+      ],
+      "dependency": "系统防火墙与故障状态机",
+      "proposed_interfaces": [
+        "daemon:fail-closed,reconcile,recover"
+      ],
+      "verification_status": "partial",
+      "verification_artifacts": [
+        "test-output/core-final.txt",
+        "test-output/pf-syntax-final.txt",
+        "docs/protection-review.md"
+      ],
+      "latest_implementation_note": "2026-12-04：已补独立连续时钟PF巡检、加载后主入口确认、DNS快照严格校验及写入读回；27项新增策略检查通过。未执行真实特权接管、IPv6绕行和网络恢复，不能判定本功能验收通过。"
+    },
+    {
+      "id": "AC-F18",
+      "feature_id": "F18",
+      "module": "防护控制",
+      "name": "定时暂停和恢复",
+      "reference_evidence": {
+        "type": "U/S/W",
+        "sources": [
+          "bridge:531",
+          "daemon:358457"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "partial_not_equivalent",
+      "baseline_source": "Sources/App/AppModel.swift:201",
+      "start": "已保护状态",
+      "actions": [
+        "验证身份后暂停10/30/60分钟",
+        "到期和手动恢复"
+      ],
+      "expected_evidence": [
+        "暂停期间受保护Claude域/进程仍经出口，其他流量按明确规则直连",
+        "计时在后台存续"
+      ],
+      "failure_recovery": [
+        "退出UI不丢计时",
+        "睡眠跨到期唤醒立即核对",
+        "失败不伪装恢复"
+      ],
+      "dependency": "特权操作及选择性规则",
+      "proposed_interfaces": [
+        "daemon:pause,resume,authorize-owner,pause-status"
+      ],
+      "verification_status": "partial",
+      "verification_artifacts": [
+        "Sources/App/NetworkRiskConfirmationModel.swift",
+        "Tests/network_risk_confirmation/main.swift",
+        "docs/network-risk-confirmation-20261205.md",
+        "test-output/network-risk-confirmation-summary.json"
+      ],
+      "confirmation_verification_note": "2026-12-05：生产高危确认模型增加确认前和退出后进程复核；新进程需再次确认，扫描失败、退出未证实及取消任务均不放行网络操作。31 项合成进程专项通过；保留 Claude Code 默认不勾选。真实网络撤防和实际应用退出验收仍待隔离 Mac。"
+    },
+    {
+      "id": "AC-F19",
+      "feature_id": "F19",
+      "module": "防护控制",
+      "name": "认证 Wi-Fi 暂停",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:195",
+          "bridge:538"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "需要网页认证的测试网络",
+      "actions": [
+        "选择Wi-Fi登录暂停，完成认证"
+      ],
+      "expected_evidence": [
+        "默认10分钟",
+        "显示原因",
+        "网络可达且符合策略后自动恢复"
+      ],
+      "failure_recovery": [
+        "认证未完成到期应明确恢复保护/阻断",
+        "避免永久直连"
+      ],
+      "dependency": "网络可达性判断",
+      "proposed_interfaces": [
+        "daemon:pause(reason=wifi_login),captive-status"
+      ],
+      "verification_status": "partial",
+      "verification_artifacts": [
+        "Sources/App/NetworkRiskConfirmationModel.swift",
+        "Tests/network_risk_confirmation/main.swift",
+        "docs/network-risk-confirmation-20261205.md",
+        "test-output/network-risk-confirmation-summary.json"
+      ],
+      "confirmation_verification_note": "2026-12-05：生产高危确认模型增加确认前和退出后进程复核；新进程需再次确认，扫描失败、退出未证实及取消任务均不放行网络操作。31 项合成进程专项通过；保留 Claude Code 默认不勾选。真实网络撤防和实际应用退出验收仍待隔离 Mac。"
+    },
+    {
+      "id": "AC-F20",
+      "feature_id": "F20",
+      "module": "防护控制",
+      "name": "关闭界面与彻底退出",
+      "reference_evidence": {
+        "type": "U/C",
+        "sources": [
+          "bridge:195",
+          "bridge:554",
+          "installer:INST-07"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "partial_not_equivalent",
+      "baseline_source": "Sources/App/ChengluApp.swift:6; Sources/Helper/main.swift:7",
+      "start": "已保护且后台运行",
+      "actions": [
+        "关闭窗口",
+        "退出UI",
+        "验证后彻底退出"
+      ],
+      "expected_evidence": [
+        "关窗/GUI退出不停止常驻防护",
+        "彻底退出先完整恢复再停止服务"
+      ],
+      "failure_recovery": [
+        "恢复失败取消退出并保留备份",
+        "无需强杀其他代理"
+      ],
+      "dependency": "守护生命周期与退出标记",
+      "proposed_interfaces": [
+        "daemon:quit-all,recover",
+        "app:close-window"
+      ],
+      "verification_status": "partial",
+      "verification_artifacts": [
+        "Sources/App/NetworkRiskConfirmationModel.swift",
+        "Tests/network_risk_confirmation/main.swift",
+        "docs/network-risk-confirmation-20261205.md",
+        "test-output/network-risk-confirmation-summary.json"
+      ],
+      "confirmation_verification_note": "2026-12-05：生产高危确认模型增加确认前和退出后进程复核；新进程需再次确认，扫描失败、退出未证实及取消任务均不放行网络操作。31 项合成进程专项通过；保留 Claude Code 默认不勾选。真实网络撤防和实际应用退出验收仍待隔离 Mac。"
+    },
+    {
+      "id": "AC-F21",
+      "feature_id": "F21",
+      "module": "防护控制",
+      "name": "异常原因与到期处理",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:138",
+          "bridge:229"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "partial_not_equivalent",
+      "baseline_source": "Sources/App/AppModel.swift:222",
+      "start": "有效账户和后台测试控制",
+      "actions": [
+        "到期、耗尽、停用、解绑、维护、轮换、无效配置"
+      ],
+      "expected_evidence": [
+        "每种原因有独立状态与可行操作",
+        "权益撤销影响客户端"
+      ],
+      "failure_recovery": [
+        "恢复权益后重新同步",
+        "轮换无效旧凭据不能继续接受"
+      ],
+      "dependency": "授权、配置和计费状态",
+      "proposed_interfaces": [
+        "server:entitlements,device.sync",
+        "daemon:reason-state"
+      ],
+      "verification_status": "pending",
+      "verification_artifacts": []
+    },
+    {
+      "id": "AC-F22",
+      "feature_id": "F22",
+      "module": "防护控制",
+      "name": "持续巡检和自动修复",
+      "reference_evidence": {
+        "type": "S/W",
+        "sources": [
+          "daemon:3bf4ed",
+          "daemon:3bf5aa"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "partial_not_equivalent",
+      "baseline_source": "Sources/App/AppModel.swift:240",
+      "start": "防护持续运行",
+      "actions": [
+        "更改测试规则/DNS，睡眠唤醒，换测试网络"
+      ],
+      "expected_evidence": [
+        "定时与事件触发核对，发现漂移先安全降级/阻断后修复，有审计"
+      ],
+      "failure_recovery": [
+        "修复失败限流退避，避免死循环及覆盖无关设置"
+      ],
+      "dependency": "常驻守护与网络事件监听",
+      "proposed_interfaces": [
+        "daemon:reconcile,network-change,wake"
+      ],
+      "verification_status": "pending",
+      "verification_artifacts": []
+    },
+    {
+      "id": "AC-F23",
+      "feature_id": "F23",
+      "module": "检查与诊断",
+      "name": "常规安全检查",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:602",
+          "bridge:698"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "partial_not_equivalent",
+      "baseline_source": "Sources/App/AppModel.swift:298",
+      "start": "常规安全检查页面",
+      "actions": [
+        "运行doctor，逐项看证据"
+      ],
+      "expected_evidence": [
+        "E1–E10/P1–P8/L1–L9/C1/S1–S6共34项，各有测量时间、方法、范围、结果"
+      ],
+      "failure_recovery": [
+        "未配置探针、超时、无权限显示unknown/skipped，不计正常"
+      ],
+      "dependency": "逐项探针实现",
+      "proposed_interfaces": [
+        "daemon:doctor(deep=false)"
+      ],
+      "verification_status": "pending",
+      "verification_artifacts": []
+    },
+    {
+      "id": "AC-F24",
+      "feature_id": "F24",
+      "module": "检查与诊断",
+      "name": "深度检查",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:722"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "深度安全检查页面",
+      "actions": [
+        "运行深度检查并取消一次"
+      ],
+      "expected_evidence": [
+        "真实更长时窗/旁路探测",
+        "L9实测不少于声明时长",
+        "进度来自实际任务"
+      ],
+      "failure_recovery": [
+        "取消释放抓包/临时规则",
+        "保留部分结果并标未完成"
+      ],
+      "dependency": "探针、抓包权限与诊断服务",
+      "proposed_interfaces": [
+        "daemon:doctor(deep=true),doctor.cancel,doctor.progress"
+      ],
+      "verification_status": "pending",
+      "verification_artifacts": []
+    },
+    {
+      "id": "AC-F25",
+      "feature_id": "F25",
+      "module": "检查与诊断",
+      "name": "独立浏览器实测",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:643",
+          "bridge:703"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "安装的目标浏览器与测试端点",
+      "actions": [
+        "打开独立浏览器测试页，轮询结果"
+      ],
+      "expected_evidence": [
+        "L10独立报告浏览器所见HTTP IP/WebRTC候选，绑定一次性nonce和时间"
+      ],
+      "failure_recovery": [
+        "关闭测试页或超时不算通过",
+        "单浏览器结果不代表其他浏览器"
+      ],
+      "dependency": "浏览器测试页与回传服务",
+      "proposed_interfaces": [
+        "daemon:browser-test.start,browser-results",
+        "server:probe.browser-report"
+      ],
+      "verification_status": "pending",
+      "verification_artifacts": []
+    },
+    {
+      "id": "AC-F26",
+      "feature_id": "F26",
+      "module": "检查与诊断",
+      "name": "检查历史和报告编号",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:676"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "至少两次检查一通过一失败",
+      "actions": [
+        "查看历史、打开详情、导出"
+      ],
+      "expected_evidence": [
+        "报告ID唯一，保留当时结果而非重新计算覆盖",
+        "脱敏导出"
+      ],
+      "failure_recovery": [
+        "中途失败报告标partial",
+        "有数量上限和清理"
+      ],
+      "dependency": "本地报告与诊断记录",
+      "proposed_interfaces": [
+        "daemon:check-history,check-detail,check-export"
+      ],
+      "verification_status": "pending",
+      "verification_artifacts": []
+    },
+    {
+      "id": "AC-F27",
+      "feature_id": "F27",
+      "module": "检查与诊断",
+      "name": "DNS IPv6 WebRTC 检测",
+      "reference_evidence": {
+        "type": "U/S",
+        "sources": [
+          "bridge:602",
+          "daemon:38ee04"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "IPv4出口及可观察的IPv6/DNS/STUN测试环境",
+      "actions": [
+        "尝试公网IPv6、硬编码DNS、UDP/STUN和旁路连接"
+      ],
+      "expected_evidence": [
+        "IPv6在OS层不可外发",
+        "DNS按受控路径",
+        "WebRTC实测有范围声明"
+      ],
+      "failure_recovery": [
+        "无IPv6测试网络或无STUN响应属于未检测，不能由ipv6:false判通过"
+      ],
+      "dependency": "网络探针与浏览器策略",
+      "proposed_interfaces": [
+        "daemon:leak-probes",
+        "server:probe.dns,probe.stun,probe.ip"
+      ],
+      "verification_status": "pending",
+      "verification_artifacts": []
+    },
+    {
+      "id": "AC-F28",
+      "feature_id": "F28",
+      "module": "系统兼容与恢复",
+      "name": "浏览器保护设置",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:740"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "支持的浏览器已安装",
+      "actions": [
+        "生成并引导安装浏览器保护策略",
+        "复查",
+        "撤销"
+      ],
+      "expected_evidence": [
+        "用户在系统授权",
+        "检测实际生效策略",
+        "仅管理本应用配置"
+      ],
+      "failure_recovery": [
+        "不支持浏览器显示范围限制",
+        "安装取消不标成功",
+        "卸载还原"
+      ],
+      "dependency": "系统配置授权",
+      "proposed_interfaces": [
+        "daemon:browser-policy.status,browser-policy.prepare,browser-policy.remove"
+      ],
+      "verification_status": "pending",
+      "verification_artifacts": []
+    },
+    {
+      "id": "AC-F29",
+      "feature_id": "F29",
+      "module": "系统兼容与恢复",
+      "name": "时区一致性",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:1387"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "出口时区与系统时区不同",
+      "actions": [
+        "查看、暂不修改、修改、恢复"
+      ],
+      "expected_evidence": [
+        "显示可信来源/时效",
+        "修改需明确用户动作",
+        "保存原时区并恢复"
+      ],
+      "failure_recovery": [
+        "未知出口时区不猜",
+        "失败保留备份",
+        "不覆盖后续用户修改"
+      ],
+      "dependency": "系统时区权限和出口信息",
+      "proposed_interfaces": [
+        "daemon:timezone,set-timezone,dismiss-timezone,restore-timezone",
+        "server:geo"
+      ],
+      "verification_status": "pending",
+      "verification_artifacts": []
+    },
+    {
+      "id": "AC-F30",
+      "feature_id": "F30",
+      "module": "系统兼容与恢复",
+      "name": "系统时间校准",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:1478"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "检测时钟偏差",
+      "actions": [
+        "点击校准并授权",
+        "重新检查"
+      ],
+      "expected_evidence": [
+        "使用可信时间来源并展示偏差，系统时间确实改变到容差内"
+      ],
+      "failure_recovery": [
+        "网络不可达不宣告成功",
+        "防止任意命令或用户输入注入"
+      ],
+      "dependency": "特权时钟设置与可信时间",
+      "proposed_interfaces": [
+        "daemon:time-check,sync-time"
+      ],
+      "verification_status": "pending",
+      "verification_artifacts": []
+    },
+    {
+      "id": "AC-F31",
+      "feature_id": "F31",
+      "module": "系统兼容与恢复",
+      "name": "局域网与直连例外",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:1436"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "partial_not_equivalent",
+      "baseline_source": "Sources/Core/Models.swift:96",
+      "start": "已保护和默认局域网规则",
+      "actions": [
+        "添加私有CIDR、域名、公网例外与备注",
+        "删除"
+      ],
+      "expected_evidence": [
+        "校验规则范围，公网归属提示与确认",
+        "规则立即生效且优先级明确"
+      ],
+      "failure_recovery": [
+        "拒绝0.0.0.0/0等危险扩展",
+        "撤销保留旧策略",
+        "非法文本不能注入PF"
+      ],
+      "dependency": "规则校验与防火墙范围控制",
+      "proposed_interfaces": [
+        "daemon:direct-rules,add-direct-rule,remove-direct-rule,set-direct-note",
+        "server:geo"
+      ],
+      "verification_status": "pending",
+      "verification_artifacts": []
+    },
+    {
+      "id": "AC-F32",
+      "feature_id": "F32",
+      "module": "系统兼容与恢复",
+      "name": "冲突软件处理",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:630",
+          "bridge:1582"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "partial_not_equivalent",
+      "baseline_source": "Sources/App/Services.swift:115",
+      "start": "有其他代理/VPN或过滤扩展",
+      "actions": [
+        "查看冲突、用户选择正常退出并复查"
+      ],
+      "expected_evidence": [
+        "展示真实进程/扩展及证据",
+        "仅关闭用户指定且身份核对的进程"
+      ],
+      "failure_recovery": [
+        "未退出显示未解决",
+        "不能按模糊名称杀进程",
+        "本机OS保护不被关闭"
+      ],
+      "dependency": "进程检测与平台适配",
+      "proposed_interfaces": [
+        "daemon:check-conflicts,quit-conflict"
+      ],
+      "verification_status": "pending",
+      "verification_artifacts": []
+    },
+    {
+      "id": "AC-F33",
+      "feature_id": "F33",
+      "module": "系统兼容与恢复",
+      "name": "残留系统代理修复",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:1561"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "partial_not_equivalent",
+      "baseline_source": "Sources/Core/ProxyPlan.swift:29",
+      "start": "系统原代理与澄路残留",
+      "actions": [
+        "检查、修复、在撤销窗口内撤销"
+      ],
+      "expected_evidence": [
+        "修复前备份",
+        "撤销恢复正确版本",
+        "其他软件后续改动不被覆盖"
+      ],
+      "failure_recovery": [
+        "写入失败保留恢复入口和快照",
+        "无备份不猜原配置"
+      ],
+      "dependency": "系统代理状态保存与恢复",
+      "proposed_interfaces": [
+        "daemon:proxy-off,proxy-undo,proxy-snapshot"
+      ],
+      "verification_status": "pending",
+      "verification_artifacts": []
+    },
+    {
+      "id": "AC-F34",
+      "feature_id": "F34",
+      "module": "系统兼容与恢复",
+      "name": "独立网络恢复工具",
+      "reference_evidence": {
+        "type": "C/U",
+        "sources": [
+          "installer:INST-10",
+          "installer:INST-13",
+          "bridge:1625"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "partial_not_equivalent",
+      "baseline_source": "Sources/App/ChengluApp.swift:55; Sources/Helper/main.swift:43",
+      "start": "主GUI或后台不可用且有恢复快照",
+      "actions": [
+        "打开独立恢复工具并授权"
+      ],
+      "expected_evidence": [
+        "按停止/撤规则/恢复DNS代理IPv6时区/验证网络逐步报告"
+      ],
+      "failure_recovery": [
+        "某步失败停止破坏性清理，保留快照和重试",
+        "不全局关闭PF"
+      ],
+      "dependency": "独立恢复可执行文件",
+      "proposed_interfaces": [
+        "rescue:run,status"
+      ],
+      "verification_status": "partial",
+      "verification_artifacts": [
+        "test-output/core-final.txt",
+        "test-output/pf-syntax-final.txt",
+        "docs/protection-review.md",
+        "Sources/App/NetworkRiskConfirmationModel.swift",
+        "Tests/network_risk_confirmation/main.swift",
+        "docs/network-risk-confirmation-20261205.md",
+        "test-output/network-risk-confirmation-summary.json"
+      ],
+      "latest_implementation_note": "2026-12-04：已补独立连续时钟PF巡检、加载后主入口确认、DNS快照严格校验及写入读回；27项新增策略检查通过。未执行真实特权接管、IPv6绕行和网络恢复，不能判定本功能验收通过。",
+      "confirmation_verification_note": "2026-12-05：生产高危确认模型增加确认前和退出后进程复核；新进程需再次确认，扫描失败、退出未证实及取消任务均不放行网络操作。31 项合成进程专项通过；保留 Claude Code 默认不勾选。真实网络撤防和实际应用退出验收仍待隔离 Mac。"
+    },
+    {
+      "id": "AC-F35",
+      "feature_id": "F35",
+      "module": "账户与权益",
+      "name": "个人中心",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:854",
+          "bridge:1488"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "已激活测试账户",
+      "actions": [
+        "查看套餐、权益、流量、设备、余额",
+        "改联系方式"
+      ],
+      "expected_evidence": [
+        "全部由服务端授权数据和账本驱动",
+        "设备/联系方式能刷新"
+      ],
+      "failure_recovery": [
+        "跨账户请求拒绝",
+        "修改失败无假成功",
+        "测试余额显著标注"
+      ],
+      "dependency": "账户和计费后台",
+      "proposed_interfaces": [
+        "server:account.get,account.contact.update,usage.summary,wallet.ledger"
+      ],
+      "verification_status": "partial",
+      "verification_artifacts": [
+        "test-output/native-business-help-20261204.json",
+        "Business/tests/business.test.mjs"
+      ],
+      "latest_implementation_note": "2026-12-04：在0.2.0原生WKWebView中创建并登录QA本机测试账户，显示无权益、测试余额和用量空状态；修改测试联系方式并刷新后保留，退出恢复登录页。尚未用原生界面验证付费权益、真实设备用量及账本，不将接口测试当作完整原生验收。"
+    },
+    {
+      "id": "AC-F36",
+      "feature_id": "F36",
+      "module": "账户与权益",
+      "name": "免费试用生命周期",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:238",
+          "bridge:545"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "未试用、试用中、临期和到期账户",
+      "actions": [
+        "申请一次试用，推进测试时钟到到期"
+      ],
+      "expected_evidence": [
+        "发放限制、临期消息、到期状态和退出路径闭环"
+      ],
+      "failure_recovery": [
+        "禁止通过重装重复领用",
+        "服务端时钟决定有效期"
+      ],
+      "dependency": "试用授权服务",
+      "proposed_interfaces": [
+        "server:trial.start,entitlements",
+        "daemon:trial-quit"
+      ],
+      "verification_status": "pending",
+      "verification_artifacts": []
+    },
+    {
+      "id": "AC-F37",
+      "feature_id": "F37",
+      "module": "账户与权益",
+      "name": "官网购买续费升档",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:1517"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "购买、续费、升级或退款试算入口",
+      "actions": [
+        "选择套餐、生成订单、测试支付、查询权益"
+      ],
+      "expected_evidence": [
+        "金额由服务端计算",
+        "支付回调验签和幂等",
+        "权益只因有效结算更新"
+      ],
+      "failure_recovery": [
+        "失败/取消保持待付或取消",
+        "重复回调不重复充值/延长"
+      ],
+      "dependency": "网站订单与支付系统",
+      "proposed_interfaces": [
+        "server:catalog,orders.create,payment.checkout,payment.callback,orders.get,refund.quote"
+      ],
+      "verification_status": "partial",
+      "verification_artifacts": [
+        "Business/tests/commerce.test.mjs",
+        "test-output/business-final.tap",
+        "test-output/local-business-ui.json",
+        "docs/local-business-flows.md",
+        "docs/device-renewal-entry-20261205.md",
+        "../澄路官网/tests/test_device_renewal_entry.py",
+        "../澄路官网/tests/browser_device_renewal_check.py",
+        "../澄路官网/test-output/device-renewal-summary.json",
+        "Sources/Core/CustomerCenterURLPolicy.swift",
+        "Sources/App/WebsiteAccountsModel.swift",
+        "Tests/website_accounts/main.swift",
+        "test-output/customer-center-summary.json",
+        "Tests/account_window_ui/main.swift",
+        "scripts/test-account-window-ui.sh",
+        "docs/native-account-window-20261205.md",
+        "test-output/account-window-ui/summary.json",
+        "test-output/account-window-summary.json"
+      ],
+      "verification_scope": "本机购买续费及升档试算、付款迁移、退款复算和余额/撤销结果通过；原生WKWebView与真实支付未验收，未公开原产品计费规则不认定一致",
+      "website_renewal_entry_note": "2026-12-05：原生设备票据续费入口携带服务端绑定订单，官网自动打开对应续费需求表单；用户提交才生成未付款待审核订单。退款/停用分项在网页和两种下单 API 均校验。真实域名、付费及 Mac 网络场景仍待验收。",
+      "native_customer_center_entry": {
+        "date": "2026-12-05",
+        "implemented": "原生账号页续费、工单和订单与退款入口；免登请求去重、取消后丢弃迟到票据、票据形状及60秒期限校验；失效授权给出明确提示，并允许用户手动打开已配置官网客户中心登录。",
+        "verification": "119项原生账号模型检查；完整构建及隔离测试通过，验证包签名和编译产物对应。",
+        "limits": "未实际操作用户钥匙串、真实浏览器登录或宿主机网络；真实Mac网络验收仍待隔离环境。"
+      },
+      "native_account_window_verification": {
+        "date": "2026-12-05",
+        "scope": "生产 SwiftUI 账号弹窗在独立 AppKit 测试进程中接受真实按钮操作；13项交互检查通过，网络、钥匙串、浏览器和剪贴板均为替身。",
+        "checks": "取消及暂停/状态不可读/VPN冲突阻断登录，迟到链接丢弃，绑定撤销清空卡片，免登去重、手动入口、关闭弹窗后不再打开票据。",
+        "limits": "只验证窗口交互；PNG图层内容不完整，不算完整视觉验收。真实Mac网络、浏览器及收信仍待验收。"
+      }
+    },
+    {
+      "id": "AC-F38",
+      "feature_id": "F38",
+      "module": "账户与权益",
+      "name": "线下续费申请",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:1342"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "已线下付款但待人工审核",
+      "actions": [
+        "提交订单号与说明",
+        "管理员批准或驳回"
+      ],
+      "expected_evidence": [
+        "申请可查状态",
+        "审批带审计，只有批准才更新权益一次"
+      ],
+      "failure_recovery": [
+        "重复申请不重复结算",
+        "驳回可补材料",
+        "无真实收款证据不标实收"
+      ],
+      "dependency": "人工审核与订单系统",
+      "proposed_interfaces": [
+        "server:renewals.create,renewals.list",
+        "admin:renewals.review"
+      ],
+      "verification_status": "partial",
+      "verification_artifacts": [
+        "docs/device-renewal-entry-20261205.md",
+        "../澄路官网/tests/test_device_renewal_entry.py",
+        "../澄路官网/tests/browser_device_renewal_check.py",
+        "../澄路官网/test-output/device-renewal-summary.json",
+        "Sources/Core/CustomerCenterURLPolicy.swift",
+        "Sources/App/WebsiteAccountsModel.swift",
+        "Tests/website_accounts/main.swift",
+        "test-output/customer-center-summary.json",
+        "Tests/account_window_ui/main.swift",
+        "scripts/test-account-window-ui.sh",
+        "docs/native-account-window-20261205.md",
+        "test-output/account-window-ui/summary.json",
+        "test-output/account-window-summary.json"
+      ],
+      "website_renewal_entry_note": "2026-12-05：原生设备票据续费入口携带服务端绑定订单，官网自动打开对应续费需求表单；用户提交才生成未付款待审核订单。退款/停用分项在网页和两种下单 API 均校验。真实域名、付费及 Mac 网络场景仍待验收。",
+      "native_customer_center_entry": {
+        "date": "2026-12-05",
+        "implemented": "原生账号页续费、工单和订单与退款入口；免登请求去重、取消后丢弃迟到票据、票据形状及60秒期限校验；失效授权给出明确提示，并允许用户手动打开已配置官网客户中心登录。",
+        "verification": "119项原生账号模型检查；完整构建及隔离测试通过，验证包签名和编译产物对应。",
+        "limits": "未实际操作用户钥匙串、真实浏览器登录或宿主机网络；真实Mac网络验收仍待隔离环境。"
+      },
+      "native_account_window_verification": {
+        "date": "2026-12-05",
+        "scope": "生产 SwiftUI 账号弹窗在独立 AppKit 测试进程中接受真实按钮操作；13项交互检查通过，网络、钥匙串、浏览器和剪贴板均为替身。",
+        "checks": "取消及暂停/状态不可读/VPN冲突阻断登录，迟到链接丢弃，绑定撤销清空卡片，免登去重、手动入口、关闭弹窗后不再打开票据。",
+        "limits": "只验证窗口交互；PNG图层内容不完整，不算完整视觉验收。真实Mac网络、浏览器及收信仍待验收。"
+      }
+    },
+    {
+      "id": "AC-F39",
+      "feature_id": "F39",
+      "module": "Claude 账号业务",
+      "name": "账号交付与状态",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:1817"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "已购账号权益和后台库存",
+      "actions": [
+        "管理员录入测试库存并分配，查看准备/在用/收回/停用/退款"
+      ],
+      "expected_evidence": [
+        "独占分配事务、明确库存不足",
+        "状态同步到客户端"
+      ],
+      "failure_recovery": [
+        "无库存保持准备",
+        "收回撤销访问",
+        "测试账号不冒充真实Claude账号"
+      ],
+      "dependency": "账号库存与权益服务",
+      "proposed_interfaces": [
+        "admin:inventory,allocations",
+        "server:ai-accounts.list"
+      ],
+      "verification_status": "partial",
+      "verification_artifacts": [
+        "../澄路官网/client_login.py",
+        "../澄路官网/tests/test_client_account_history.py",
+        "docs/account-history-20261205.md",
+        "../澄路官网/test-output/account-history-summary.json",
+        "../澄路官网/account_replacement.py",
+        "../澄路官网/tests/test_account_replacement.py",
+        "../澄路官网/tests/browser_replacement_check.py",
+        "docs/account-replacement-20261205.md",
+        "../澄路官网/test-output/account-replacement-summary.json",
+        "Tests/account_window_ui/main.swift",
+        "scripts/test-account-window-ui.sh",
+        "docs/native-account-window-20261205.md",
+        "test-output/account-window-ui/summary.json",
+        "test-output/account-window-summary.json",
+        "Sources/Core/BusinessHTTP.swift",
+        "Tests/native_authority_chain/main.swift",
+        "Tests/native_authority_chain.py",
+        "docs/native-authority-chain-20261205.md",
+        "test-output/native-authority-chain-summary.json",
+        "test-output/authority-chain-summary.json"
+      ],
+      "verification_scope_note": "设备账号历史、正式换号与登录/续费/退款本地闭环已有隔离证据；真实账号交付、供应商撤权与 Mac 网络验收仍待完成。",
+      "latest_implementation_note": "2026-12-05：官网管理员正式换号事务和表单已实现；保留原订单/期限，迁移有效续费，旧登录等待失效。12 项隔离专项及后台浏览器实测通过；换号后续费与原订单退款不重复入账。真实上游回收、真实客户交付与 Mac 网络保护联动未验收。",
+      "native_account_window_verification": {
+        "date": "2026-12-05",
+        "scope": "生产 SwiftUI 账号弹窗在独立 AppKit 测试进程中接受真实按钮操作；13项交互检查通过，网络、钥匙串、浏览器和剪贴板均为替身。",
+        "checks": "取消及暂停/状态不可读/VPN冲突阻断登录，迟到链接丢弃，绑定撤销清空卡片，免登去重、手动入口、关闭弹窗后不再打开票据。",
+        "limits": "只验证窗口交互；PNG图层内容不完整，不算完整视觉验收。真实Mac网络、浏览器及收信仍待验收。"
+      },
+      "native_authority_chain_verification": {
+        "date": "2026-12-05",
+        "scope": "Swift生产账号模型/登录状态机/HTTP传输，经实际Node官网网关、Python设备API与邮件解析/一次消费事务；只替换IMAP套接字、防护状态及浏览器/剪贴板动作。",
+        "verified": "32项跨项目专项通过并加入全量回归；登录、邀请、取消、暂停/冲突、撤销/退款竞态、单次消费、等待记录秘密最小化，以及原生Bearer重定向拒绝。",
+        "limits": "合成订单与邮箱，不是真实付款或Claude登录结果；真实防护/邮箱/浏览器仍待验收。"
+      }
+    },
+    {
+      "id": "AC-F40",
+      "feature_id": "F40",
+      "module": "Claude 账号业务",
+      "name": "登录链接与团队邀请",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:1870"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "已分配链接或邀请类型账号",
+      "actions": [
+        "请求登录任务，打开链接，轮询，取消"
+      ],
+      "expected_evidence": [
+        "任务有过期/完成/取消",
+        "链接只按需授权给当前用户且允许域名校验"
+      ],
+      "failure_recovery": [
+        "暂停或无权益拒绝",
+        "本机模拟完成只叫测试登录流程完成"
+      ],
+      "dependency": "服务端登录流程与原生壳",
+      "proposed_interfaces": [
+        "server:ai-login.start,status,cancel"
+      ],
+      "verification_status": "partial",
+      "verification_artifacts": [
+        "Business/tests/account-login.test.mjs",
+        "test-output/business-final.tap",
+        "test-output/local-business-ui.json",
+        "Sources/App/WebsiteAccountsModel.swift",
+        "Sources/App/WebsiteAccountsView.swift",
+        "Sources/Core/ClaudeNativeLogin.swift",
+        "Tests/website_accounts/main.swift",
+        "docs/native-account-entry-20261205.md",
+        "test-output/native-account-entry-tests.txt",
+        "../澄路官网/client_forwarded_mail.py",
+        "../澄路官网/tests/test_native_gmail_login.py",
+        "docs/gmail-team-invite-20261205.md",
+        "Tests/account_window_ui/main.swift",
+        "scripts/test-account-window-ui.sh",
+        "docs/native-account-window-20261205.md",
+        "test-output/account-window-ui/summary.json",
+        "test-output/account-window-summary.json",
+        "Sources/Core/BusinessHTTP.swift",
+        "Tests/native_authority_chain/main.swift",
+        "Tests/native_authority_chain.py",
+        "docs/native-authority-chain-20261205.md",
+        "test-output/native-authority-chain-summary.json",
+        "test-output/authority-chain-summary.json"
+      ],
+      "verification_scope_note": "官网与本地账号入口统一使用设备级原生 Magic Link 状态机；Gmail 转发登录及团队邀请均已实现并使用合成邮箱与实际设备 HTTP 路由验证。Message-ID 和链接摘要原子消费，限定收件人、官方发件人、新鲜度和读取预算。真实官方邮件、浏览器登录/加入团队及 Mac 网络联动仍未验收，保持部分完成。",
+      "latest_implementation_note": "2026-12-05：Gmail 团队邀请适配补齐；共享 Gmail 投递地址不作为客户归属证明，最多读取 15 封正文，兼容旧链接摘要防重放，不改通用 OTP 读取或启动真实官网服务。",
+      "native_account_window_verification": {
+        "date": "2026-12-05",
+        "scope": "生产 SwiftUI 账号弹窗在独立 AppKit 测试进程中接受真实按钮操作；13项交互检查通过，网络、钥匙串、浏览器和剪贴板均为替身。",
+        "checks": "取消及暂停/状态不可读/VPN冲突阻断登录，迟到链接丢弃，绑定撤销清空卡片，免登去重、手动入口、关闭弹窗后不再打开票据。",
+        "limits": "只验证窗口交互；PNG图层内容不完整，不算完整视觉验收。真实Mac网络、浏览器及收信仍待验收。"
+      },
+      "native_authority_chain_verification": {
+        "date": "2026-12-05",
+        "scope": "Swift生产账号模型/登录状态机/HTTP传输，经实际Node官网网关、Python设备API与邮件解析/一次消费事务；只替换IMAP套接字、防护状态及浏览器/剪贴板动作。",
+        "verified": "32项跨项目专项通过并加入全量回归；登录、邀请、取消、暂停/冲突、撤销/退款竞态、单次消费、等待记录秘密最小化，以及原生Bearer重定向拒绝。",
+        "limits": "合成订单与邮箱，不是真实付款或Claude登录结果；真实防护/邮箱/浏览器仍待验收。"
+      }
+    },
+    {
+      "id": "AC-F41",
+      "feature_id": "F41",
+      "module": "Claude 账号业务",
+      "name": "按需查看登录信息",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:1918"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "已分配密码类型账号且已保护",
+      "actions": [
+        "身份确认后按需查看，刷新验证码，收起，暂停"
+      ],
+      "expected_evidence": [
+        "字段仅当前账户可读，页面/内存收起清理",
+        "服务端凭据加密存储，审计不含秘密"
+      ],
+      "failure_recovery": [
+        "越权、过期、暂停拒绝",
+        "日志/导出不含凭据",
+        "测试秘密不可用于第三方登录"
+      ],
+      "dependency": "敏感信息权限与审计",
+      "proposed_interfaces": [
+        "server:ai-secrets.read,ai-secrets.totp"
+      ],
+      "verification_status": "partial",
+      "verification_artifacts": [
+        "Business/src/account-secrets.mjs",
+        "Business/src/totp.mjs",
+        "Business/public/account-secrets.js",
+        "Business/tests/account-secrets.test.mjs",
+        "test-output/business-final.tap",
+        "test-output/local-business-ui.json",
+        "test-output/account-secrets-native-reader.json"
+      ],
+      "latest_implementation_note": "2026-12-04：登录信息、辅助邮箱、6位动态码、确认身份及服务端防护检查已实现。11项新增测试和浏览器合成流程通过；真实Mac防护与原生界面联动待验收。"
+    },
+    {
+      "id": "AC-F42",
+      "feature_id": "F42",
+      "module": "Claude 账号业务",
+      "name": "异常账号售后",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:1964",
+          "bridge:1817"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "有已交付账号和故障",
+      "actions": [
+        "提交无法登录报告",
+        "管理员处理换号/退款"
+      ],
+      "expected_evidence": [
+        "售后工单关联交付，服务端判断资格与金额",
+        "批准后库存/订单/账本一致"
+      ],
+      "failure_recovery": [
+        "重复报告和回调不重复退款",
+        "测试退款只变测试账本"
+      ],
+      "dependency": "客服、退款、账号运营",
+      "proposed_interfaces": [
+        "server:ai-report.create,refund.request",
+        "admin:after-sales.resolve"
+      ],
+      "verification_status": "partial",
+      "verification_artifacts": [
+        "Business/src/after-sales.mjs",
+        "Business/tests/after-sales.test.mjs",
+        "test-output/business-final.tap",
+        "test-output/local-business-ui.json",
+        "docs/local-business-flows.md",
+        "../澄路官网/account_replacement.py",
+        "../澄路官网/tests/test_account_replacement.py",
+        "../澄路官网/tests/browser_replacement_check.py",
+        "docs/account-replacement-20261205.md",
+        "../澄路官网/test-output/account-replacement-summary.json",
+        "../澄路官网/tests/test_reputation_receipts.py",
+        "../澄路官网/test-output/reputation-ledger-summary.json",
+        "../澄路官网/claude_refunds.py",
+        "../澄路官网/tests/test_claude_refunds.py",
+        "../澄路官网/tests/browser_claude_refund_check.py",
+        "../澄路官网/test-output/claude-refund-summary.json",
+        "Sources/Core/CustomerCenterURLPolicy.swift",
+        "Sources/App/WebsiteAccountsModel.swift",
+        "Tests/website_accounts/main.swift",
+        "test-output/customer-center-summary.json",
+        "Tests/account_window_ui/main.swift",
+        "scripts/test-account-window-ui.sh",
+        "docs/native-account-window-20261205.md",
+        "test-output/account-window-ui/summary.json",
+        "test-output/account-window-summary.json",
+        "Sources/Core/BusinessHTTP.swift",
+        "Tests/native_authority_chain/main.swift",
+        "Tests/native_authority_chain.py",
+        "docs/native-authority-chain-20261205.md",
+        "test-output/native-authority-chain-summary.json",
+        "test-output/authority-chain-summary.json",
+        "docs/formal-coverage-gap-20261205.md"
+      ],
+      "latest_implementation_note": "2026-12-05：官网管理员正式换号事务和表单已实现；保留原订单/期限，迁移有效续费，旧登录等待失效。12 项隔离专项及后台浏览器实测通过；换号后续费与原订单退款不重复入账。真实上游回收、真实客户交付与 Mac 网络保护联动未验收。",
+      "reputation_evidence_scope": {
+        "implemented": "官网签发信誉回执时同步加密留存精确签名信封、设备/客户/订单/授权版本/订阅摘要归属；记录 IPQS 来源与原检测时间，免费名单保持不同证据类型。",
+        "not_evidence_of": [
+          "连续全机防护",
+          "实际 Claude 封号原因",
+          "保障已生效",
+          "退款已执行"
+        ],
+        "remaining": [
+          "自动保障登记与连续防护证据对接",
+          "退款金额基数确认",
+          "真实IPQS和退款渠道联调",
+          "隔离Mac网络验收"
+        ]
+      },
+      "claude_refund_workflow": {
+        "implemented": "官网客户预览确认、事发时剩余期限比例金额锁定、IPQS历史证据归属、人工保障核验、续费分项撤权、余额/外部凭据结算及拒绝/重试；两种金额基数均通过本地测试。",
+        "policy_selection": "用户尚未确认会员分项或整单基数；真实配置保持未启用。",
+        "verification": "661项Python通过；免登客户入口、会员/整单表单及单次余额退款通过隔离浏览器测试；无真实支付。",
+        "remaining": [
+          "自动保障登记与连续防护证据对接",
+          "退款金额基数确认",
+          "真实IPQS和退款渠道联调",
+          "隔离Mac网络验收"
+        ]
+      },
+      "native_customer_center_entry": {
+        "date": "2026-12-05",
+        "implemented": "原生账号页续费、工单和订单与退款入口；免登请求去重、取消后丢弃迟到票据、票据形状及60秒期限校验；失效授权给出明确提示，并允许用户手动打开已配置官网客户中心登录。",
+        "verification": "119项原生账号模型检查；完整构建及隔离测试通过，验证包签名和编译产物对应。",
+        "limits": "未实际操作用户钥匙串、真实浏览器登录或宿主机网络；真实Mac网络验收仍待隔离环境。"
+      },
+      "native_account_window_verification": {
+        "date": "2026-12-05",
+        "scope": "生产 SwiftUI 账号弹窗在独立 AppKit 测试进程中接受真实按钮操作；13项交互检查通过，网络、钥匙串、浏览器和剪贴板均为替身。",
+        "checks": "取消及暂停/状态不可读/VPN冲突阻断登录，迟到链接丢弃，绑定撤销清空卡片，免登去重、手动入口、关闭弹窗后不再打开票据。",
+        "limits": "只验证窗口交互；PNG图层内容不完整，不算完整视觉验收。真实Mac网络、浏览器及收信仍待验收。"
+      },
+      "native_authority_chain_verification": {
+        "date": "2026-12-05",
+        "scope": "Swift生产账号模型/登录状态机/HTTP传输，经实际Node官网网关、Python设备API与邮件解析/一次消费事务；只替换IMAP套接字、防护状态及浏览器/剪贴板动作。",
+        "verified": "32项跨项目专项通过并加入全量回归；登录、邀请、取消、暂停/冲突、撤销/退款竞态、单次消费、等待记录秘密最小化，以及原生Bearer重定向拒绝。",
+        "limits": "合成订单与邮箱，不是真实付款或Claude登录结果；真实防护/邮箱/浏览器仍待验收。"
+      },
+      "formal_coverage_gap": "2026-12-05源码核对：Python官网尚无正式保障登记/持续采样时段，人工coverage_verified不能替代这项证据；采样和宽限业务口径已询问用户，尚未确认。",
+      "local_refund_revocation_verification": {
+        "date": "2026-12-05",
+        "report": "docs/refund-revocation-gate-20261205.md",
+        "summary": "test-output/refund-gate-summary.json",
+        "scope": "Local sandbox approval freezes amount and waits for owned-ingress disabled/zero-connection evidence or separately labelled third-party operator attestation; atomic settlement, claim/ticket progress, restart and predecessor-renewal isolation. No real money.",
+        "pending": [
+          "Real supplier revocation and payment channel acceptance",
+          "Formal coverage contract decisions and public network verification"
+        ]
+      }
+    },
+    {
+      "id": "AC-F43",
+      "feature_id": "F43",
+      "module": "Claude 账号业务",
+      "name": "后台进程管理",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:1984"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "本机存在Claude及其他应用进程",
+      "actions": [
+        "列分组，确认关闭选中Claude进程"
+      ],
+      "expected_evidence": [
+        "只关闭核对过PID与可执行路径的所选进程",
+        "结果复查"
+      ],
+      "failure_recovery": [
+        "PID重用或身份变更拒绝",
+        "其他应用只展示，不擅自关闭"
+      ],
+      "dependency": "进程识别与授权",
+      "proposed_interfaces": [
+        "daemon:claude-processes,close-claude"
+      ],
+      "verification_status": "partial",
+      "verification_artifacts": [
+        "Tests/process_probe/main.swift",
+        "test-output/process-final.txt",
+        "Sources/App/NetworkRiskConfirmationModel.swift",
+        "Tests/network_risk_confirmation/main.swift",
+        "docs/network-risk-confirmation-20261205.md",
+        "test-output/network-risk-confirmation-summary.json"
+      ],
+      "verification_scope_note": "Only isolated child processes tested; native selection/confirmation UI and target macOS compatibility remain pending.",
+      "confirmation_verification_note": "2026-12-05：生产高危确认模型增加确认前和退出后进程复核；新进程需再次确认，扫描失败、退出未证实及取消任务均不放行网络操作。31 项合成进程专项通过；保留 Claude Code 默认不勾选。真实网络撤防和实际应用退出验收仍待隔离 Mac。"
+    },
+    {
+      "id": "AC-F44",
+      "feature_id": "F44",
+      "module": "消息与售后",
+      "name": "消息公告中心",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:1685"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "未读消息、公告及重要公告",
+      "actions": [
+        "管理员发布",
+        "客户端阅读单条/全部",
+        "跳转关联业务"
+      ],
+      "expected_evidence": [
+        "未读跨重启一致",
+        "公告可过期",
+        "关联资源有授权校验"
+      ],
+      "failure_recovery": [
+        "离线展示缓存并标时效",
+        "重复拉取不重复通知"
+      ],
+      "dependency": "消息与公告后台",
+      "proposed_interfaces": [
+        "server:messages.list,messages.read",
+        "admin:announcements.publish"
+      ],
+      "verification_status": "pending",
+      "verification_artifacts": []
+    },
+    {
+      "id": "AC-F45",
+      "feature_id": "F45",
+      "module": "消息与售后",
+      "name": "完整工单流程",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:1153",
+          "bridge:1211",
+          "bridge:1296"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "已登录用户与管理端客服角色",
+      "actions": [
+        "新建工单、双方回复、关闭、评价、重新打开策略"
+      ],
+      "expected_evidence": [
+        "状态与消息联动",
+        "只有工单所有者/有权限客服访问",
+        "解决后可评价一次"
+      ],
+      "failure_recovery": [
+        "附件/回复失败保留草稿",
+        "审计",
+        "并发回复不覆盖"
+      ],
+      "dependency": "工单后台",
+      "proposed_interfaces": [
+        "server:tickets.create,list,detail,reply,resolve,rate",
+        "admin:tickets.reply"
+      ],
+      "verification_status": "partial",
+      "verification_artifacts": [
+        "Business/tests/ticket-reliability.test.mjs",
+        "test-output/ticket-reliability.tap",
+        "test-output/business-ticket-final.tap",
+        "test-output/ticket-flow-verification-20261204.json"
+      ],
+      "latest_implementation_note": "2026-12-04: Owner/scope-isolated submission receipts, atomic reply/notification, session drafts, bounded ticket transport and one-time owner rating implemented. 13 targeted and 196 business tests pass. Browser lost-response retry and draft/close/reopen lifecycle verified; native WKWebView and attachment chooser remain unverified."
+    },
+    {
+      "id": "AC-F46",
+      "feature_id": "F46",
+      "module": "消息与售后",
+      "name": "附件和诊断信息",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:1180",
+          "bridge:1232"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "工单草稿和用户选定图片",
+      "actions": [
+        "预览选择、上传/分片完成、附脱敏诊断、读取"
+      ],
+      "expected_evidence": [
+        "数量/类型/大小校验，文件属于当前账户工单",
+        "拼接校验摘要"
+      ],
+      "failure_recovery": [
+        "上传取消清理未提交片段",
+        "拒绝路径穿越、伪图片和跨账户下载"
+      ],
+      "dependency": "对象存储和诊断脱敏",
+      "proposed_interfaces": [
+        "server:attachments.begin,chunk,finish,download",
+        "daemon:diagnostic-redact"
+      ],
+      "verification_status": "partial",
+      "verification_artifacts": [
+        "Business/tests/attachment-validation.test.mjs",
+        "test-output/attachment-targeted.tap",
+        "test-output/business-attachments-regression.tap",
+        "test-output/attachment-verification-20261204.json",
+        "test-output/native-integration-ui-20261204.json",
+        "test-output/multiple-attachments-targeted.tap",
+        "test-output/business-multiple-attachments.tap",
+        "test-output/multiple-attachments-native-ui.json",
+        "Business/tests/attachment-uploads.test.mjs",
+        "test-output/attachment-chunks-targeted.tap",
+        "test-output/business-resume-final.tap",
+        "test-output/attachment-chunks-native-ui.json"
+      ],
+      "latest_implementation_note": "2026-12-04: Five-file drafts and 64 KiB encrypted chunking implemented. 46 targeted and 230 final business checks pass. Native pause/resume retained draft, resumed at 28%, created one ticket and downloaded identical 232000-byte TXT. Pause progress text corrected; second UI message/cancel recheck interrupted, not passed. Website-managed attachments remain incomplete; partial."
+    },
+    {
+      "id": "AC-F47",
+      "feature_id": "F47",
+      "module": "消息与售后",
+      "name": "帮助和教程",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:1500",
+          "bridge:854"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "帮助页在线后离线",
+      "actions": [
+        "管理员发布FAQ/指南",
+        "客户端同步、搜索、离线查看"
+      ],
+      "expected_evidence": [
+        "只显示已发布版本",
+        "缓存能离线使用",
+        "外链可识别来源"
+      ],
+      "failure_recovery": [
+        "首次离线说明未缓存",
+        "失效链接可返回",
+        "不复制原运营承诺"
+      ],
+      "dependency": "内容管理",
+      "proposed_interfaces": [
+        "server:help.list,help.version",
+        "admin:help.publish"
+      ],
+      "verification_status": "partial",
+      "verification_artifacts": [
+        "Sources/Core/HelpCatalog.swift",
+        "Sources/App/HelpView.swift",
+        "Business/src/service.mjs",
+        "Business/tests/help.test.mjs",
+        "test-output/help-core-final.txt",
+        "test-output/business-final.tap",
+        "test-output/native-business-help-20261204.json"
+      ],
+      "latest_implementation_note": "2026-12-04：原生界面已验证发布版本2同步、搜索、展开正文；停止本机后台后仍可搜索和阅读缓存，并显示同步失败及可能过期提示。保留partial：本轮未通过原生管理员界面新增/撤下文章，首次无缓存离线状态尚未原生验收。已有Swift/业务签名与发布测试不能替代这些交互。"
+    },
+    {
+      "id": "AC-F48",
+      "feature_id": "F48",
+      "module": "桌面交互",
+      "name": "菜单栏快捷操作",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:2085"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "partial_not_equivalent",
+      "baseline_source": "Sources/App/ChengluApp.swift:41",
+      "start": "菜单栏与主窗口同时运行",
+      "actions": [
+        "快捷选线、暂停、恢复、打开消息、开关网速"
+      ],
+      "expected_evidence": [
+        "所有动作通过同一服务状态机",
+        "未读/速率/当前出口一致"
+      ],
+      "failure_recovery": [
+        "服务离线显示不确定",
+        "不在菜单中绕过身份验证"
+      ],
+      "dependency": "Tauri 原生菜单栏",
+      "proposed_interfaces": [
+        "app:tray-actions",
+        "daemon:status"
+      ],
+      "verification_status": "partial",
+      "verification_artifacts": [
+        "test-output/tray-policy.txt",
+        "test-output/tray-notification-policy.txt",
+        "test-output/business-tray-regression.tap",
+        "test-output/tray-verification-20261204.json"
+      ],
+      "latest_implementation_note": "2026-12-04: Shared-model tray line selection, pause confirmation, resume/retry, signed bound-account unread count and persisted speed visibility implemented. 22 tray/26 notification policy checks and 179 business tests pass. Native settings toggle survives GUI restart and was restored. System menu interaction tool failed; actual menu actions, active traffic and privileged daemon interactions remain unverified. Other F50 appearance/corrupt-data recovery checks are not covered."
+    },
+    {
+      "id": "AC-F49",
+      "feature_id": "F49",
+      "module": "桌面交互",
+      "name": "系统通知",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:2172"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "允许/拒绝系统通知的两种状态",
+      "actions": [
+        "触发保护变更、到期、工单回复",
+        "关闭通知"
+      ],
+      "expected_evidence": [
+        "系统授权后可收通知",
+        "事件ID去重，敏感字段不出通知"
+      ],
+      "failure_recovery": [
+        "拒绝权限仍有应用内消息",
+        "关闭后不继续推",
+        "重试不重复"
+      ],
+      "dependency": "系统通知权限",
+      "proposed_interfaces": [
+        "app:notifications",
+        "server:events"
+      ],
+      "verification_status": "partial",
+      "verification_artifacts": [
+        "Sources/App/BusinessNotifications.swift",
+        "Sources/Core/NotificationPolicy.swift",
+        "Business/tests/notifications.test.mjs",
+        "test-output/notifications-core-final.txt",
+        "test-output/business-final.tap"
+      ],
+      "verification_scope": "状态/工单/到期通知代码已接入；22项策略和8项业务/HTTP及跨语言验签检查通过。真实macOS权限、横幅、点击与关闭开关尚待解锁验证。"
+    },
+    {
+      "id": "AC-F50",
+      "feature_id": "F50",
+      "module": "桌面交互",
+      "name": "外观与偏好保存",
+      "reference_evidence": {
+        "type": "U",
+        "sources": [
+          "bridge:2200"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "partial_not_equivalent",
+      "baseline_source": "Sources/Core/Models.swift:40; Sources/App/Views.swift:268",
+      "start": "外观/通知/菜单栏偏好",
+      "actions": [
+        "修改后重启GUI和系统服务"
+      ],
+      "expected_evidence": [
+        "偏好持久化、三种外观可读",
+        "用户偏好不被服务配置覆盖"
+      ],
+      "failure_recovery": [
+        "损坏配置有备份与默认值，不清除节点或账户"
+      ],
+      "dependency": "本地偏好存储",
+      "proposed_interfaces": [
+        "app:preferences"
+      ],
+      "verification_status": "partial",
+      "verification_artifacts": [
+        "test-output/tray-policy.txt",
+        "test-output/tray-notification-policy.txt",
+        "test-output/business-tray-regression.tap",
+        "test-output/tray-verification-20261204.json",
+        "Sources/Core/RecoverableSettings.swift",
+        "test-output/settings-recovery.txt",
+        "test-output/settings-recovery-verification-20261204.json"
+      ],
+      "latest_implementation_note": "2026-12-04: Shared-model tray line selection, pause confirmation, resume/retry, signed bound-account unread count and persisted speed visibility implemented. 22 tray/26 notification policy checks and 179 business tests pass. Native settings toggle survives GUI restart and was restored. System menu interaction tool failed; actual menu actions, active traffic and privileged daemon interactions remain unverified. Other F50 appearance/corrupt-data recovery checks are not covered. Added separate last-good recovery copies, corrupt-file archives and read-only lock for unrecoverable/orphaned indexes. 19 isolated filesystem tests pass; native recovery results tracked separately. Native isolated backup recovery and rejected import without valid index backup verified; fixture service stopped. Full three-theme readability and system-service restart remain unverified."
+    },
+    {
+      "id": "AC-F51",
+      "feature_id": "F51",
+      "module": "安装与运维",
+      "name": "管理员安装与登录自启",
+      "reference_evidence": {
+        "type": "C",
+        "sources": [
+          "installer:INST-01",
+          "installer:INST-05",
+          "installer:INST-07"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "干净测试安装环境",
+      "actions": [
+        "安装、授权后台、注销登录/重启"
+      ],
+      "expected_evidence": [
+        "版本与权限正确，用户GUI自启且后台独立",
+        "安装流程可审查"
+      ],
+      "failure_recovery": [
+        "取消或失败回滚到旧版本，不能留半安装服务"
+      ],
+      "dependency": "macOS 安装与签名发布",
+      "proposed_interfaces": [
+        "installer:install,register-login,preflight"
+      ],
+      "verification_status": "partial",
+      "verification_artifacts": [
+        "Sources/Core/ServiceInstallTransaction.swift",
+        "Sources/Core/ServiceComponentIdentity.swift",
+        "Sources/System/GuardInstall.swift",
+        "Sources/App/ProtectionBridge.swift",
+        "Tests/service-install.test.mjs",
+        "Tests/service_install_permission.py",
+        "test-output/service-install-final.tap",
+        "test-output/service-install-permission.json",
+        "test-output/core-final.txt"
+      ],
+      "latest_implementation_note": "2026-12-04: Durable installation rollback, crash recovery and component identity checks implemented; 29 isolated transactions, 8 core policy checks and 1 ordinary-user permission check passed. Real privileged installation, cancellation, launchd transition and login/reboot remain unverified."
+    },
+    {
+      "id": "AC-F52",
+      "feature_id": "F52",
+      "module": "安装与运维",
+      "name": "后台异常重启和 IPC 唤醒",
+      "reference_evidence": {
+        "type": "C",
+        "sources": [
+          "installer:INST-08",
+          "installer:INST-09"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "运行中的特权服务",
+      "actions": [
+        "退出GUI，杀测试守护进程，IPC唤醒"
+      ],
+      "expected_evidence": [
+        "launchd按节流策略恢复，IPC鉴权",
+        "GUI无关",
+        "防护规则在故障时保留"
+      ],
+      "failure_recovery": [
+        "反复失败进入可恢复故障，不无限重启/提权",
+        "恢复工具独立"
+      ],
+      "dependency": "launchd 与 IPC 权限",
+      "proposed_interfaces": [
+        "daemon:serve,status",
+        "launchd:KeepAlive,ThrottleInterval"
+      ],
+      "verification_status": "pending",
+      "verification_artifacts": []
+    },
+    {
+      "id": "AC-F53",
+      "feature_id": "F53",
+      "module": "安装与运维",
+      "name": "版本安装与防降级",
+      "reference_evidence": {
+        "type": "C",
+        "sources": [
+          "installer:INST-03"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "已安装新版本及旧版本安装包",
+      "actions": [
+        "执行升级及降级尝试"
+      ],
+      "expected_evidence": [
+        "版本目录+原子指针",
+        "拒绝未授权降级",
+        "失败保留可运行旧版"
+      ],
+      "failure_recovery": [
+        "断电/中断后指针仍指完整版本",
+        "清理不能删活跃版本"
+      ],
+      "dependency": "更新安装编排",
+      "proposed_interfaces": [
+        "installer:stage,verify,commit,rollback"
+      ],
+      "verification_status": "pending",
+      "verification_artifacts": []
+    },
+    {
+      "id": "AC-F54",
+      "feature_id": "F54",
+      "module": "安装与运维",
+      "name": "检查和安装更新",
+      "reference_evidence": {
+        "type": "U/S",
+        "sources": [
+          "bridge:342",
+          "bridge:445",
+          "daemon:3c1cb2"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "后台发布签名测试版本清单",
+      "actions": [
+        "检查、下载、稍后、安装、重新打开"
+      ],
+      "expected_evidence": [
+        "签名、哈希、版本、平台全部验证，客户端显示实际进度"
+      ],
+      "failure_recovery": [
+        "错误签名/截断包拒绝",
+        "离线重试",
+        "不能仅以HTTPS视为可信包"
+      ],
+      "dependency": "版本服务与签名校验",
+      "proposed_interfaces": [
+        "server:updates.manifest,updates.artifact",
+        "updater:verify,install"
+      ],
+      "verification_status": "pending",
+      "verification_artifacts": []
+    },
+    {
+      "id": "AC-F55",
+      "feature_id": "F55",
+      "module": "安装与运维",
+      "name": "安全卸载",
+      "reference_evidence": {
+        "type": "C",
+        "sources": [
+          "installer:INST-12",
+          "installer:INST-13",
+          "installer:INST-14"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "已安装且防护可能启用",
+      "actions": [
+        "执行卸载"
+      ],
+      "expected_evidence": [
+        "先恢复系统并核验，再停服务和清理属于本应用的文件/钥匙串"
+      ],
+      "failure_recovery": [
+        "任一步恢复失败停止卸载，保留工具与快照",
+        "不删用户其他文件"
+      ],
+      "dependency": "系统恢复与清理",
+      "proposed_interfaces": [
+        "installer:uninstall",
+        "rescue:run"
+      ],
+      "verification_status": "partial",
+      "verification_artifacts": [
+        "Sources/Core/ProxyRecoveryPolicy.swift",
+        "Sources/Helper/main.swift",
+        "Sources/System/GuardInstall.swift",
+        "Sources/System/GuardService.swift",
+        "test-output/core-final.txt",
+        "test-output/service-install-permission.json",
+        "Sources/Core/UserRemoval.swift",
+        "Sources/App/UninstallView.swift",
+        "Tests/user_removal/main.swift",
+        "test-output/user-removal-final.txt"
+      ],
+      "latest_implementation_note": "2026-12-04: Independent uninstaller restores network first, stops login/business services, removes indexed credentials, stages and trashes selected user-owned app/data/cache/update backups with durable retry. 18 isolated removal checks plus 2 GUI-domain presence checks passed; core 228, cumulative 481. Actual privileged restore, native login/Keychain/Trash flow remains unverified. Utility and non-secret receipt remain; unknown orphan credentials, other copies/users and manually installed browser profiles are excluded."
+    },
+    {
+      "id": "AC-F56",
+      "feature_id": "F56",
+      "module": "安装与运维",
+      "name": "命令行客户端",
+      "reference_evidence": {
+        "type": "S",
+        "sources": [
+          "cli:c1f62"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "已安装CLI和后台",
+      "actions": [
+        "执行状态、线路、诊断、工单、时区、更新命令"
+      ],
+      "expected_evidence": [
+        "复用相同鉴权与业务服务，退出码/JSON输出可脚本化"
+      ],
+      "failure_recovery": [
+        "敏感字段默认隐藏",
+        "未授权命令拒绝",
+        "无服务说明恢复路径"
+      ],
+      "dependency": "复用本机 IPC",
+      "proposed_interfaces": [
+        "cli:status,doctor,routes,tickets,timezone,update"
+      ],
+      "verification_status": "pending",
+      "verification_artifacts": []
+    },
+    {
+      "id": "AC-F57",
+      "feature_id": "F57",
+      "module": "服务端及运营",
+      "name": "独享出口与多通道供给",
+      "reference_evidence": {
+        "type": "W",
+        "sources": [
+          "web:tech"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "后台线路库存和合法自有测试节点",
+      "actions": [
+        "登记出口、分配给账户、探测质量、撤销"
+      ],
+      "expected_evidence": [
+        "有真实节点时能下发可用配置",
+        "独享归属/多通道可查询"
+      ],
+      "failure_recovery": [
+        "无实际线路不标独享已开通",
+        "本机模拟只验证分配业务，不代表真实公网线路"
+      ],
+      "dependency": "线路基础设施",
+      "proposed_interfaces": [
+        "admin:exit-inventory,route-inventory,allocations",
+        "server:provisioning"
+      ],
+      "verification_status": "partial",
+      "verification_artifacts": [
+        "Business/tests/managed-exits.test.mjs",
+        "test-output/business-final.tap",
+        "test-output/local-business-ui.json"
+      ],
+      "verification_scope_note": "Local inventory and website private execution bridge verified; native signed status display added. Remote/public infrastructure and real Mac protected-network acceptance remain pending.",
+      "website_shared_exit_verification": {
+        "date": "2026-12-05",
+        "report": "docs/shared-network-authority-20261205.md",
+        "tests": "../澄路官网/tests/test_shared_network.py",
+        "summary": "test-output/shared-network-summary.json",
+        "scope": "Shared fixed IPv4 with independent credential assignment, per-user revocation and signed-config filtering; local fixtures only.",
+        "pending": [
+          "Real ingress authority and server-side limits",
+          "Real remote credential revocation and existing-connection policy",
+          "Public exit stability and Mac protected networking acceptance"
+        ]
+      },
+      "website_ingress_bridge_verification": {
+        "date": "2026-12-05",
+        "report": "docs/website-ingress-bridge-20261205.md",
+        "summary": "test-output/website-ingress-summary.json",
+        "scope": "Website order terms/provision/lease/revocation/refund using actual private Unix IPC and loopback TCP; no public deployment.",
+        "pending": [
+          "Remote controller authentication",
+          "Real VPS/public exit/long-running acceptance",
+          "Native network receipt display",
+          "Mac protected networking acceptance"
+        ]
+      },
+      "native_network_status_verification": {
+        "date": "2026-12-05",
+        "report": "docs/native-network-status-20261205.md",
+        "summary": "test-output/network-status-summary.json",
+        "scope": "Signed per-device display-only website/local feeds and actual native SwiftUI actions; no real host network mutations.",
+        "pending": [
+          "Remote controller authentication and public VPS",
+          "Real Mac protected-network acceptance",
+          "Complete visual acceptance on target machine"
+        ]
+      },
+      "remote_ingress_control_verification": {
+        "date": "2026-12-05",
+        "report": "docs/remote-ingress-control-20261205.md",
+        "summary": "test-output/remote-ingress-summary.json",
+        "scope": "Pinned mutual TLS between website/local business adapters and actual private ingress, tested over loopback only. Includes isolated certificate rejection, per-user control, metering and revocation receipts.",
+        "pending": [
+          "Real cross-machine deployment and operating-system service acceptance",
+          "Public exit stability and separate-hop target health",
+          "Mac protected network acceptance"
+        ]
+      },
+      "ingress_scheduling_verification": {
+        "date": "2026-12-05",
+        "report": "docs/ingress-scheduling-20261205.md",
+        "summary": "test-output/scheduling-summary.json",
+        "scope": "Nonblocking local business HTTP, six concurrent per-user jobs, revocation priority, bounded controller-outage dispatch, same-job exclusion and late-grant cancellation using private fixtures.",
+        "pending": [
+          "Production latency, sustained packet loss and actual fleet capacity",
+          "Local sandbox refund accounting must wait for confirmed upstream revocation, matching website behavior",
+          "Real Mac protected network acceptance"
+        ]
+      },
+      "local_refund_revocation_verification": {
+        "date": "2026-12-05",
+        "report": "docs/refund-revocation-gate-20261205.md",
+        "summary": "test-output/refund-gate-summary.json",
+        "scope": "Local sandbox approval freezes amount and waits for owned-ingress disabled/zero-connection evidence or separately labelled third-party operator attestation; atomic settlement, claim/ticket progress, restart and predecessor-renewal isolation. No real money.",
+        "pending": [
+          "Real supplier revocation and payment channel acceptance",
+          "Formal coverage contract decisions and public network verification"
+        ]
+      },
+      "segmented_diagnostics_verification": {
+        "date": "2026-12-05",
+        "report": "docs/network-diagnostics-20261205.md",
+        "evidence": "test-output/diagnostics-summary.json",
+        "scope": "Executor fixed HTTPS probe, Node and Python projection, device signature and native timed display; local TLS fixtures only",
+        "pending": [
+          "real VPS/public target acceptance",
+          "separate upstream exit forwarding and multihop observation",
+          "multi-ingress quotas and UDP"
+        ]
+      }
+    },
+    {
+      "id": "AC-F58",
+      "feature_id": "F58",
+      "module": "服务端及运营",
+      "name": "签名配置与设备凭据",
+      "reference_evidence": {
+        "type": "S/W",
+        "sources": [
+          "daemon:3c1b1e",
+          "web:tech"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "注册设备和已签名配置",
+      "actions": [
+        "取配置、验签、轮换、重放旧配置、篡改配置"
+      ],
+      "expected_evidence": [
+        "设备绑定，签名覆盖版本/受众/有效期/内容，回退重放拒绝，旧凭据撤销"
+      ],
+      "failure_recovery": [
+        "验签失败保留旧有效配置或阻断",
+        "根密钥可管理，私钥不下发客户端"
+      ],
+      "dependency": "设备注册、配置签名与密钥管理",
+      "proposed_interfaces": [
+        "server:devices,config.signed,credentials.rotate",
+        "daemon:verify-config"
+      ],
+      "verification_status": "pending",
+      "verification_artifacts": []
+    },
+    {
+      "id": "AC-F59",
+      "feature_id": "F59",
+      "module": "服务端及运营",
+      "name": "订单支付与授权后台",
+      "reference_evidence": {
+        "type": "U/W",
+        "sources": [
+          "bridge:1517",
+          "web:home"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "目录、账户、订单、测试支付环境",
+      "actions": [
+        "注册、下单、支付模拟回调、权益发放、退款"
+      ],
+      "expected_evidence": [
+        "订单/付款/账本/授权跨表事务与幂等，管理权限隔离，测试状态始终标明"
+      ],
+      "failure_recovery": [
+        "缺生产商户配置禁止真实付款入口",
+        "不可客户端自行标记真支付成功"
+      ],
+      "dependency": "商城与支付服务",
+      "proposed_interfaces": [
+        "server:auth,catalog,orders,payments,wallet,licenses",
+        "admin:commerce"
+      ],
+      "verification_status": "pending",
+      "verification_artifacts": []
+    },
+    {
+      "id": "AC-F60",
+      "feature_id": "F60",
+      "module": "服务端及运营",
+      "name": "账号供应与售后政策",
+      "reference_evidence": {
+        "type": "U/W",
+        "sources": [
+          "bridge:1817",
+          "web:home"
+        ],
+        "runtime_confirmed": false
+      },
+      "baseline_status": "not_implemented",
+      "baseline_source": "",
+      "start": "测试库存、已交付订单和售后规则",
+      "actions": [
+        "准备、交付、回收、换号、退款全链路"
+      ],
+      "expected_evidence": [
+        "库存、交付、权益、工单、退款一致",
+        "策略版本可追溯"
+      ],
+      "failure_recovery": [
+        "库存不足/第三方无集成如实展示",
+        "不自动承诺存活率或赔付"
+      ],
+      "dependency": "业务运营与客服",
+      "proposed_interfaces": [
+        "admin:inventory,deliveries,policy,refunds",
+        "server:delivery.status"
+      ],
+      "verification_status": "pending",
+      "verification_artifacts": []
+    }
+  ],
+  "diagnostic_catalog": [
+    {
+      "id": "E1",
+      "reference_name": "系统版本",
+      "group": "环境",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "读取系统版本/架构并与支持矩阵比较",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "E2",
+      "reference_name": "防护程序权限",
+      "group": "环境",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "验证运行中服务实际euid与安装文件权限，不以授权弹窗出现作成功",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "E3",
+      "reference_name": "系统时间",
+      "group": "环境",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "可信时间测量与本机偏差；缺时间源标未知",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "E4",
+      "reference_name": "其他网络软件",
+      "group": "环境",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "列出真实冲突进程和网络扩展，不能只检查系统代理",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "E5",
+      "reference_name": "系统防火墙可用",
+      "group": "环境",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "核对PF设备、规则语法与调用权限，不能只检测pfctl文件存在",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "E6",
+      "reference_name": "安全软件和网络过滤",
+      "group": "环境",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "检查已识别网络过滤扩展，未知扩展标范围限制",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "E7",
+      "reference_name": "能建立独享线路",
+      "group": "环境",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "真实TCP/UDP线路握手/健康探测，不能使用配置存在代替",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "E8",
+      "reference_name": "磁盘空间",
+      "group": "环境",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "读取实际可用磁盘空间",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "E9",
+      "reference_name": "服务器连接",
+      "group": "环境",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "管理服务可达并验证设备身份和响应",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "E10",
+      "reference_name": "后台运行权限",
+      "group": "环境",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "launchd服务状态、配置及系统后台权限",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "P1",
+      "reference_name": "防护规则",
+      "group": "防护",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "核对挂载中的规则内容、版本、摘要与引用关系",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "P2",
+      "reference_name": "系统防火墙已开启",
+      "group": "防护",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "核对PF实际启用状态和本应用持有引用，不与应用层防火墙混同",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "P3",
+      "reference_name": "防护组件",
+      "group": "防护",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "核对内核进程、版本、控制API身份及服务进程归属",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "P4",
+      "reference_name": "独享线路已接入",
+      "group": "防护",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "核对TUN接口、地址与本应用进程关联",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "P5",
+      "reference_name": "所有流量走独享线路",
+      "group": "防护",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "系统路由+不使用代理环境变量的外连实测；不能由一个HTTP出口断言所有流量",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "P6",
+      "reference_name": "网址解析",
+      "group": "防护",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "系统DNS配置、受控解析实际请求及目标路径证据",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "P7",
+      "reference_name": "浏览器保护设置",
+      "group": "防护",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "读取生效浏览器策略；浏览器不支持时明确unknown/warn",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "P8",
+      "reference_name": "暂停状态",
+      "group": "防护",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "后台暂停状态、截止时间、选择性保护规则一致",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "L1",
+      "reference_name": "出口 IP",
+      "group": "真实 IP 检查",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "经代理获取出口IP，与预期出口比对；只有IP没有预期值应info/unknown",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "L2",
+      "reference_name": "绕开独享线路的连接",
+      "group": "真实 IP 检查",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "直接TCP/UDP公网绕行探针及PF阻断计数/抓包交叉证据",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "L3",
+      "reference_name": "绕开独享线路的网址查询",
+      "group": "真实 IP 检查",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "对指定外部DNS直接UDP/TCP查询确认被阻断或经受控路径",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "L4",
+      "reference_name": "网址解析不经过国内",
+      "group": "真实 IP 检查",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "需要独立递归解析器观察端点；仅本地DNS地址或地区推断不足以通过",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "L5",
+      "reference_name": "浏览器看到的 IP",
+      "group": "真实 IP 检查",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "实际目标浏览器HTTP探针，与已知代理出口比较",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "L6",
+      "reference_name": "浏览器绕开独享线路",
+      "group": "真实 IP 检查",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "实际浏览器WebRTC/STUN与旁路观察结果；无候选并非自动通过",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "L7",
+      "reference_name": "另一种网络地址",
+      "group": "真实 IP 检查",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "系统层IPv6外发尝试及物理接口观察；仅ipv6:false不能通过",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "L8",
+      "reference_name": "绕开独享线路的软件",
+      "group": "真实 IP 检查",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "选择不遵循系统代理的测试进程/套接字验证路径与阻断",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "L9",
+      "reference_name": "1 分钟网络观察",
+      "group": "真实 IP 检查",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "真实一分钟观察窗口，记录接口、采样范围、丢包及不可观察项",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "L10",
+      "reference_name": "浏览器实测",
+      "group": "真实 IP 检查",
+      "ordinary_doctor": false,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "独立按浏览器启动、一次性nonce、结果回传并记录浏览器版本/时间",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "C1",
+      "reference_name": "时区",
+      "group": "一致性",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "当前系统时区与可信出口时区及夏令时比较；缺地理数据未知",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "S1",
+      "reference_name": "授权和到期",
+      "group": "服务",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "服务端权益、到期与设备绑定验证；本地测试授权显著区分",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "S2",
+      "reference_name": "配置是否最新",
+      "group": "服务",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "已验签配置版本与最新可用版本比较",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "S3",
+      "reference_name": "线路质量",
+      "group": "服务",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "实际探测成功/失败样本统计且样本数量可见",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "S4",
+      "reference_name": "线路速度",
+      "group": "服务",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "限定传输量测速结果、耗时、字节、日期；未测速不显示通过",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "partial",
+      "latest_implementation_note": "Only a successful latest attempt in this app run, matching profile/line/session/port and at most 15 minutes old, can pass. Legacy or mismatched history is unknown. Native/network acceptance remains pending."
+    },
+    {
+      "id": "S5",
+      "reference_name": "专用通道",
+      "group": "服务",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "独立管理通道实测，不允许任意应用借用豁免",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    },
+    {
+      "id": "S6",
+      "reference_name": "最近一次同步",
+      "group": "服务",
+      "ordinary_doctor": true,
+      "source": "evidence/recovered-ui/assets/bridge.js:602-611",
+      "proposed_probe": "最近成功同步时间与阈值比较，失败和过期明确",
+      "verdicts": [
+        "pass",
+        "warn",
+        "fail",
+        "unknown",
+        "skipped"
+      ],
+      "default_verdict": "unknown",
+      "status": "pending"
+    }
+  ],
+  "cross_cutting_cases": [
+    {
+      "id": "X01",
+      "name": "系统IPv6阻断",
+      "expected": "有IPv6联网能力时验证直接IPv6 TCP/UDP/ICMP不可外发，物理接口无泄漏；没有IPv6环境标未检测"
+    },
+    {
+      "id": "X02",
+      "name": "无直连窗口",
+      "expected": "启动、重连、切出口、杀内核、后台重启、休眠唤醒和网络切换全过程观察，无规则撤销间隙"
+    },
+    {
+      "id": "X03",
+      "name": "现存连接",
+      "expected": "启用前建立IPv4/IPv6连接，启用后不能绕过新规则；PF已有state处理有证据"
+    },
+    {
+      "id": "X04",
+      "name": "恢复可逆",
+      "expected": "预置自定义代理、DNS、IPv6、时区和无关PF规则；接管后恢复逐项比对，不覆盖用户后续修改"
+    },
+    {
+      "id": "X05",
+      "name": "客户端/服务端授权隔离",
+      "expected": "跨账户/跨设备/普通用户访问管理端、库存、工单、附件、秘密均被拒绝",
+      "guard_http_verification": {
+        "date": "2026-12-05",
+        "scope": "UI与守护共用规范回环传输，拒绝重定向及共享Cookie；同步守护保持4秒请求/5秒总等待及HTTP200要求。",
+        "checks": 57,
+        "evidence": [
+          "Sources/Core/BusinessHTTP.swift",
+          "Sources/System/GuardBusiness.swift",
+          "Tests/business_http.py",
+          "test-output/business-http-summary.json",
+          "test-output/guard-http-summary.json"
+        ],
+        "limits": "普通用户探针直接测试生产传输，未安装或运行真实root守护；真实Mac网络验收仍待完成。"
+      }
+    },
+    {
+      "id": "X06",
+      "name": "金融幂等",
+      "expected": "重复/乱序/伪造回调、订单金额不符、退款重试均不会多扣、多发权益或多退"
+    },
+    {
+      "id": "X07",
+      "name": "本地与生产隔离",
+      "expected": "测试币、测试付款、测试账号和回环节点全程标注；生产模式缺配置时禁用而非悄悄模拟成功",
+      "guard_http_verification": {
+        "date": "2026-12-05",
+        "scope": "UI与守护共用规范回环传输，拒绝重定向及共享Cookie；同步守护保持4秒请求/5秒总等待及HTTP200要求。",
+        "checks": 57,
+        "evidence": [
+          "Sources/Core/BusinessHTTP.swift",
+          "Sources/System/GuardBusiness.swift",
+          "Tests/business_http.py",
+          "test-output/business-http-summary.json",
+          "test-output/guard-http-summary.json"
+        ],
+        "limits": "普通用户探针直接测试生产传输，未安装或运行真实root守护；真实Mac网络验收仍待完成。"
+      }
+    },
+    {
+      "id": "X08",
+      "name": "界面真实性",
+      "expected": "所有绿色成功必须来自真实可定位测量或事务；缺数据、测试环境、跳过、部分失败不得视为通过"
+    }
+  ]
+}

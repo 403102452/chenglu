@@ -1,0 +1,12 @@
+{
+  "database": "/srv/chenglu/runtime/data/chenglu.sqlite3",
+  "private_dir": "/srv/chenglu/runtime/private",
+  "backup_dir": "/srv/chenglu/runtime/backups",
+  "backup_key_file": "/srv/chenglu/runtime/backup-secrets/archive.key",
+  "state_dir": "/srv/chenglu/runtime/ops",
+  "mirror_dir": "",
+  "retain": 14,
+  "backup_max_age_hours": 26,
+  "minimum_free_bytes": 1073741824,
+  "health_url": "https://__DOMAIN__/healthz"
+}

@@ -1,0 +1,13 @@
+alipay_sdk_python==3.7.1467
+cffi==2.0.0
+cryptography==51.0.0
+greenlet==3.2.5
+pillow==11.3.0
+playwright==1.60.0
+pyasn1==0.6.5
+pycparser==2.23
+pycryptodome==4.7.0
+pyee==13.0.1
+qrcode==8.2
+rsa==4.9.1
+typing_extensions==4.16.0

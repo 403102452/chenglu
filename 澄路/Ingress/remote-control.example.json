@@ -1,0 +1,11 @@
+{
+  "dataDirectory": "/var/lib/chenglu-ingress",
+  "host": "127.0.0.1",
+  "port": 19444,
+  "tls": {
+    "ca": "/etc/chenglu-ingress/control-ca.pem",
+    "cert": "/etc/chenglu-ingress/control-server.pem",
+    "key": "/etc/chenglu-ingress/control-server.key"
+  },
+  "clientCertificateSHA256": ["REPLACE_WITH_64_LOWERCASE_HEX_CLIENT_CERTIFICATE_SHA256"]
+}

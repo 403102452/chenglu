@@ -1,0 +1,33 @@
+[Unit]
+Description=Chenglu account storefront
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=chenglu
+Group=chenglu
+WorkingDirectory=/srv/chenglu/current
+EnvironmentFile=/srv/chenglu/runtime/private/service.env
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/srv/chenglu/current/.venv/bin/python /srv/chenglu/current/server.py --host 127.0.0.1 --port __PORT__
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=60
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/srv/chenglu/runtime/data
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+TasksMax=96
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,11 @@
+{
+  "dataDirectory": "/var/lib/chenglu-ingress",
+  "host": "0.0.0.0",
+  "port": 18443,
+  "diagnostics": false,
+  "egressIPv4": "REPLACE_WITH_LOCAL_VPS_IPV4",
+  "tls": {
+    "cert": "/etc/chenglu-ingress/fullchain.pem",
+    "key": "/etc/chenglu-ingress/privkey.pem"
+  }
+}

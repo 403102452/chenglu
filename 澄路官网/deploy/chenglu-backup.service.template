@@ -1,0 +1,17 @@
+[Unit]
+Description=Chenglu encrypted backup
+After=chenglu.service
+[Service]
+Type=oneshot
+User=chenglu
+Group=chenglu
+WorkingDirectory=/srv/chenglu/current
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/srv/chenglu/current/.venv/bin/python -B scripts/operate.py backup --config /srv/chenglu/runtime/private/ops.json
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/srv/chenglu/runtime/backups /srv/chenglu/runtime/ops
+# After selecting a mounted independent destination, add its path to ReadWritePaths.

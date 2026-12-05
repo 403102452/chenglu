@@ -1,0 +1,289 @@
+{
+  "source": "https://www.cchahaeasy.com/#/shop",
+  "checked_on": "2026-12-04",
+  "currency": "CNY",
+  "refund_bases": {
+    "pro": 49000,
+    "max": 103000
+  },
+  "items": [
+    {
+      "id": "bundle",
+      "name": "全套",
+      "category": "软件",
+      "description": "软件 + 独享加密通道 + 一个 Claude Pro 账号，绑一台电脑；封号按没用完的天数退会员费。之后通道和会员一起按月续。急单不接，都是现开。企业账号额度多 25%、稳定性更高",
+      "product_id": "claude",
+      "variants": [
+        {
+          "id": "bundle-pro",
+          "label": "Pro",
+          "price_cents": 119600,
+          "available": true,
+          "stock": null,
+          "reference_stock": 15
+        },
+        {
+          "id": "bundle-max",
+          "label": "Max 5x",
+          "price_cents": 271800,
+          "available": true,
+          "stock": null,
+          "reference_stock": 20
+        }
+      ],
+      "reference_delivery": "秒发货"
+    },
+    {
+      "id": "software",
+      "name": "单独软件",
+      "category": "软件",
+      "description": "一次付清、永久使用，永久版本更新。接你自己的出口；不包赔。支持局域网内网使用",
+      "product_id": "software",
+      "variants": [
+        {
+          "id": "software-lifetime",
+          "label": "永久授权",
+          "price_cents": 32700,
+          "available": true,
+          "stock": null,
+          "reference_stock": 67
+        }
+      ],
+      "reference_delivery": "秒发货"
+    },
+    {
+      "id": "renew",
+      "name": "续全套",
+      "category": "全套续费",
+      "description": "加密通道和 Claude 账号一起顺延一个月。有第一个月开通才有续费",
+      "product_id": "claude",
+      "variants": [
+        {
+          "id": "renew-pro-month",
+          "label": "Pro · 一个月",
+          "price_cents": 49900,
+          "available": true,
+          "stock": null,
+          "reference_stock": 10
+        },
+        {
+          "id": "renew-pro-quarter",
+          "label": "Pro · 三个月",
+          "price_cents": 130500,
+          "available": true,
+          "stock": null,
+          "reference_stock": 10
+        },
+        {
+          "id": "renew-max-month",
+          "label": "Max 5x · 一个月",
+          "price_cents": 173900,
+          "available": true,
+          "stock": null,
+          "reference_stock": 5
+        },
+        {
+          "id": "renew-max-quarter",
+          "label": "Max 5x · 三个月",
+          "price_cents": 510900,
+          "available": true,
+          "stock": null,
+          "reference_stock": 5
+        }
+      ],
+      "reference_delivery": "秒发货"
+    },
+    {
+      "id": "upgrade",
+      "name": "升级到全套",
+      "category": "软件",
+      "description": "单独软件的电脑换成全套：开一条独享加密通道、发一个 Claude Pro 账号。",
+      "product_id": "claude",
+      "variants": [
+        {
+          "id": "upgrade-pro",
+          "label": "Pro",
+          "price_cents": 83700,
+          "available": false,
+          "stock": null,
+          "reference_stock": 0
+        },
+        {
+          "id": "upgrade-max",
+          "label": "Max 5x",
+          "price_cents": 221800,
+          "available": false,
+          "stock": null,
+          "reference_stock": 0
+        }
+      ],
+      "reference_delivery": "人工开通"
+    },
+    {
+      "id": "kyc",
+      "name": "KYC 代做",
+      "category": "KYC",
+      "description": "Claude 号被要求做身份验证（KYC）时，我们帮你过。付款后客服联系你。",
+      "product_id": "kyc",
+      "variants": [
+        {
+          "id": "kyc-service",
+          "label": "单次服务",
+          "price_cents": 35700,
+          "available": false,
+          "stock": null,
+          "reference_stock": 97
+        }
+      ],
+      "reference_delivery": "人工开通"
+    },
+    {
+      "id": "difference",
+      "name": "补差价",
+      "category": "其他",
+      "description": "客服说要补的钱：一份 1 元，补多少就填多少份。",
+      "product_id": "difference",
+      "variants": [
+        {
+          "id": "difference-unit",
+          "label": "每份",
+          "price_cents": 100,
+          "available": true,
+          "stock": null,
+          "reference_stock": null
+        }
+      ],
+      "reference_delivery": ""
+    },
+    {
+      "id": "tier-upgrade",
+      "name": "升到 Max 5x",
+      "category": "全套续费",
+      "description": "Pro 全套中途升到 Max 5x，补这一期剩下天数的订阅差价，到期日不变；不能降档。",
+      "product_id": "claude",
+      "variants": [
+        {
+          "id": "tier-upgrade-prorated",
+          "label": "按剩余天数计算",
+          "price_cents": null,
+          "available": false,
+          "stock": null,
+          "reference_stock": 0
+        }
+      ],
+      "reference_delivery": "人工开通"
+    },
+    {
+      "id": "claude",
+      "name": "Claude 成品号",
+      "category": "Claude 账号",
+      "description": "成品号也是现开，急单不接 不包赔 企业pro号 支持续费",
+      "product_id": "claude",
+      "variants": [
+        {
+          "id": "claude-pro",
+          "label": "Pro",
+          "price_cents": 39200,
+          "available": true,
+          "stock": null,
+          "reference_stock": 18
+        },
+        {
+          "id": "claude-max5",
+          "label": "Max 5x",
+          "price_cents": 168500,
+          "available": true,
+          "stock": null,
+          "reference_stock": 19
+        },
+        {
+          "id": "claude-max20",
+          "label": "Max 20x",
+          "price_cents": 216400,
+          "available": false,
+          "stock": null,
+          "reference_stock": 0
+        }
+      ],
+      "reference_delivery": "人工开通"
+    },
+    {
+      "id": "gpt",
+      "name": "ChatGPT",
+      "category": "ChatGPT 账号",
+      "description": "成品账号，买了自己用，不需要软件；发号后不退。",
+      "product_id": "gpt",
+      "variants": [
+        {
+          "id": "gpt-plus",
+          "label": "Plus · 一个月",
+          "price_cents": 17000,
+          "available": true,
+          "stock": null,
+          "reference_stock": 100
+        },
+        {
+          "id": "gpt-pro5",
+          "label": "Pro 5x · 一个月",
+          "price_cents": 84800,
+          "available": true,
+          "stock": null,
+          "reference_stock": 100
+        },
+        {
+          "id": "gpt-pro20",
+          "label": "Pro 20x · 一个月",
+          "price_cents": 179400,
+          "available": true,
+          "stock": null,
+          "reference_stock": 100
+        },
+        {
+          "id": "gpt-pro50",
+          "label": "Pro 50x · 一个月",
+          "price_cents": 413100,
+          "available": true,
+          "stock": null,
+          "reference_stock": 100
+        }
+      ],
+      "reference_delivery": "人工开通"
+    },
+    {
+      "id": "antigravity",
+      "name": "Antigravity",
+      "category": "其他",
+      "description": "保留产品入口，套餐、权益、交付方式及价格待补充。",
+      "product_id": "antigravity",
+      "variants": [
+        {
+          "id": "antigravity-pending",
+          "label": "套餐待补充",
+          "price_cents": null,
+          "available": true,
+          "stock": null,
+          "reference_stock": null
+        }
+      ],
+      "reference_delivery": ""
+    },
+    {
+      "id": "muse",
+      "name": "Muse",
+      "category": "其他",
+      "description": "保留产品入口，具体产品、套餐与价格待补充。",
+      "product_id": "muse",
+      "variants": [
+        {
+          "id": "muse-pending",
+          "label": "套餐待补充",
+          "price_cents": null,
+          "available": true,
+          "stock": null,
+          "reference_stock": null
+        }
+      ],
+      "reference_delivery": ""
+    }
+  ]
+}

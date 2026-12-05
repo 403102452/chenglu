@@ -1,0 +1,9 @@
+[Unit]
+Description=Chenglu daily encrypted backup
+[Timer]
+OnCalendar=*-*-* 03:10:00
+Persistent=true
+RandomizedDelaySec=300
+Unit=chenglu-backup.service
+[Install]
+WantedBy=timers.target

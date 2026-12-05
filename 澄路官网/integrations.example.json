@@ -1,0 +1,61 @@
+{
+  "public_base_url": "https://ai.mekkz.com",
+  "mail": {
+    "domain": "example.com",
+    "provider": "cloudflare",
+    "zone_id": "",
+    "api_key_file": ".secrets/cloudflare-read-token.txt",
+    "forward_to": "owner@gmail.com"
+  },
+  "auth_mail": {
+    "enabled": false,
+    "registration_mode": "default",
+    "host": "smtp.resend.com",
+    "port": 465,
+    "security": "ssl",
+    "username": "resend",
+    "from_address": "noreply@notify.example.com",
+    "password_file": ".secrets/resend-api-key.txt",
+    "daily_limit": 20
+  },
+  "wechat": {
+    "enabled": false,
+    "appid": "",
+    "mchid": "",
+    "merchant_serial": "",
+    "private_key_file": ".secrets/wechat-private.pem",
+    "platform_public_key_id": "",
+    "platform_public_key_file": ".secrets/wechat-public.pem",
+    "api_v3_key_file": ".secrets/wechat-apiv3.txt"
+  },
+  "alipay": {
+    "enabled": false,
+    "app_id": "",
+    "seller_id": "",
+    "private_key_file": ".secrets/alipay-private.pem",
+    "public_key_file": ".secrets/alipay-public.pem",
+    "sandbox": false
+  },
+  "manual_payment": {
+    "wechat_qr_file": "",
+    "alipay_qr_file": "",
+    "payee_name": ""
+  },
+  "pickup": {
+    "imap_host": "imap.gmail.com",
+    "accounts": {},
+    "forwarded": {
+      "domain": "example.com",
+      "login_address": "owner@gmail.com",
+      "password_file": ".secrets/gmail-app-password.txt",
+      "sender_profiles": {},
+      "allowed_senders": {
+        "claude": [],
+        "gpt": [],
+        "antigravity": [],
+        "muse": []
+      }
+    },
+    "customer_login_enabled": false
+  }
+}

@@ -1,0 +1,7 @@
+# Use with compose.yaml; do not activate the standalone profile on a shared host.
+services:
+  app:
+    ports:
+      - "127.0.0.1:${CHENGLU_APP_PORT:-18478}:4178"
+  proxy:
+    profiles: [standalone]

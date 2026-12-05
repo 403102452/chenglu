@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,writeFileSync,rmSync,readFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createHash} from 'node:crypto';
+import {FreeScreening,validateSnapshot,evaluateFree} from '../src/free-ip-screening.mjs';
+const now=Date.now();
+function fixture(){return {schema:1,policyVersion:'public-feeds-v1',generatedAt:now/1000-10,expiresAt:now/1000+600,sources:['https://github.com/sapics/ip-location-db/releases/download/latest/origin-asn-ipv4-num.csv','https://raw.githubusercontent.com/stamparm/ipsum/master/ipsum.txt'].map((url,i)=>({url,publishedAt:now/1000-20,sha256:String(i+1).repeat(64)})),ranges:[[134744064,134744319,15169,'US','GOOGLE']],blocklist:{'8.8.8.9':3,'8.8.8.10':1}}}
+function save(path,d){const payload=JSON.stringify(d);writeFileSync(path,JSON.stringify({payload,sha256:createHash('sha256').update(payload).digest('hex')}))}
+test('free evidence separates clear, risk, uncertain, absent ASN and expired data',()=>{const d=validateSnapshot(fixture()),r=evaluateFree(d,'8.8.8.8',now);assert.equal(r.verdict,'passed');assert.equal(r.asn,15169);assert.equal(r.country,undefined);assert.equal(r.timezone,undefined);assert.equal(r.score,undefined);assert.equal(r.validUntil,d.expiresAt*1000);assert.equal(evaluateFree(d,'8.8.8.9',now).verdict,'excluded');assert.equal(evaluateFree(d,'8.8.8.10',now).verdict,'unknown');assert.equal(evaluateFree(d,'9.9.9.9',now).verdict,'unknown');assert.equal(evaluateFree(d,'8.8.8.8',now+601000).verdict,'unknown');assert.equal(evaluateFree(d,'8.8.8.8',now-60000).verdict,'unknown')});
+test('missing, malformed, checksum error and failed updates never replace a good snapshot',async t=>{const folder=mkdtempSync(join(tmpdir(),'chenglu-free-'));t.after(()=>rmSync(folder,{recursive:true,force:true}));const path=join(folder,'snapshot.json'),f=new FreeScreening(folder,{path,downloader:async()=>{throw Error('offline')}});assert.equal(f.lookup('8.8.8.8',now).verdict,'unknown');save(path,fixture());assert.equal(f.lookup('8.8.8.8',now).verdict,'passed');const old=readFileSync(path);assert.equal(await f.refresh(),false);assert.deepEqual(readFileSync(path),old);assert.equal(f.lookup('8.8.8.8',now+601000).verdict,'unknown');writeFileSync(path,'{"sha256":"bad","payload":"{}"}');assert.equal(f.lookup('8.8.8.8',now).verdict,'unknown')});
+test('malformed ranges, source identity and excessive validity rejected',()=>{for(const edit of [{ranges:[]},{blocklist:{}},{expiresAt:now/1000+9999999},{sources:[]},{ranges:[[2,3,1,'US','x'],[3,4,1,'US','x']]}])assert.throws(()=>validateSnapshot({...fixture(),...edit}))});

@@ -1,0 +1,12 @@
+import {createServer} from '../Business/src/server.mjs';
+const app=createServer({folder:process.argv[2],port:0,requireAuthority:false}),b=app.business,s=app.store;
+const password='Refund-ui-fixture-password-54321';
+const operator=b.createUser({email:'operator@example.test',password});s.run("UPDATE users SET role='admin' WHERE id=?",operator.id);
+const admin=s.get('SELECT * FROM users WHERE id=?',operator.id),user=b.createUser({email:'refund-customer@example.test',password});b.accept(user,{version:b.agreement,accepted:true});
+const fund=b.createOrder(user,{kind:'recharge',amount:100000,requestKey:'ui-fund'});b.sandboxPay(user,{orderId:fund.id,confirmTest:true});
+const order=b.createOrder(user,{planId:'bundle',requestKey:'ui-order'});b.walletPay(user,{orderId:order.id});const license=s.get('SELECT * FROM licenses WHERE order_id=?',order.id);
+const stock=b.managedExits.save(admin,{name:'第三方撤权测试线路',testOnly:true,expectedIPv4:'203.0.113.8',provider:{proxies:[{name:'fixture',type:'http',server:'127.0.0.1',port:30000,username:'fixture',password:'fixture-only-not-a-real-proxy'}]}});
+b.managedExits.assign(admin,{stockId:stock.id,generation:stock.generation,licenseId:license.id});
+const refund=b.requestRefund(user,{orderId:order.id,reason:'UI isolated refund fixture'});
+app.server.listen(0,'127.0.0.1',()=>process.stdout.write(JSON.stringify({port:app.server.address().port,refundId:refund.id,orderId:order.id})+'\n'));
+process.stdin.resume();process.stdin.on('end',()=>app.server.close(async()=>{await app.ingress.stop();s.close()}));

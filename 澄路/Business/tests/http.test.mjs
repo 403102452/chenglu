@@ -1,0 +1,36 @@
+import test from 'node:test';
+import http from 'node:http';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createServer} from '../src/server.mjs';
+test('real HTTP boundaries and sandbox purchase end to end',async t=>{
+ const folder=mkdtempSync(join(tmpdir(),'chenglu-http-')),app=createServer({folder,port:0});
+ await new Promise((resolve,reject)=>{app.server.once('error',reject);app.server.listen(0,'127.0.0.1',resolve)});
+ t.after(async()=>{await new Promise(resolve=>app.server.close(resolve));app.store.close();rmSync(folder,{recursive:true,force:true})});
+ const base='http://127.0.0.1:'+app.server.address().port;let token='';
+ async function call(path,body,headers={}){const r=await fetch(base+path,{method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...headers},body:body===undefined?undefined:JSON.stringify(body)});return {status:r.status,value:await r.json()}}
+ const html=await fetch(base);assert.equal(html.status,200);assert((await html.text()).includes('模拟付款不扣费'));assert(html.headers.get('content-security-policy').includes("frame-ancestors 'none'"));
+ const health=(await call('/api/health')).value.data;assert.equal(health.pid,process.pid);assert.equal(typeof health.managed,'boolean');
+ assert.equal((await call('/api/admin')).status,401);const badHost=await new Promise((resolve,reject)=>{const r=http.get(base+'/api/health',{headers:{Host:'attacker.example'}},res=>{res.resume();resolve(res.statusCode)});r.on('error',reject)});assert.equal(badHost,403);
+ assert.equal((await call('/api/register',{email:'web@example.test',password:'HTTP-test-password-42'},{Origin:'https://attacker.example'})).status,403);
+ assert.equal((await call('/api/register',{email:'web@example.test',password:'HTTP-test-password-42'})).status,200);
+ token=(await call('/api/login',{email:'web@example.test',password:'HTTP-test-password-42'})).value.data.token;
+ assert.equal((await call('/api/admin')).status,403);
+ const info=(await call('/api/public')).value.data;await call('/api/agreement',{version:info.agreement.version,accepted:true});
+ const order=(await call('/api/orders',{planId:'personal',requestKey:'http-order'})).value.data;
+ assert.equal((await call('/api/sandbox/pay',{orderId:order.id,confirmTest:true})).status,200);
+ const me=(await call('/api/me')).value.data;assert.equal(me.orders[0].state,'paid');assert.equal(me.licenses.length,1);
+ assert.equal((await call('/api/payment/callback',{id:'bad',orderId:order.id,amount:1,currency:'CNY',status:'paid'},{'x-payment-timestamp':String(Date.now()),'x-payment-signature':'0'.repeat(64)})).status,401);
+ const code=(await call('/api/license/reveal',{licenseId:me.licenses[0].id})).value.data.code;
+ const device=(await call('/api/devices/activate',{code,installation:'http-feedback',name:'HTTP测试Mac',platform:'macos'})).value.data;
+ const feedback={requestId:'http-feedback-request',sampleCount:0,switched:false};
+ assert.equal((await call('/api/device/line-feedback',feedback)).status,401);
+ const deviceHeaders={Authorization:'Bearer '+device.deviceToken};
+ const created=await call('/api/device/line-feedback',feedback,deviceHeaders);assert.equal(created.status,200);
+ assert.equal((await call('/api/device/line-feedback',feedback,deviceHeaders)).value.data.ticketId,created.value.data.ticketId);
+ const tickets=(await call('/api/tickets')).value.data;assert.equal(tickets.length,1);assert.equal(tickets[0].id,created.value.data.ticketId);
+ await call('/api/devices/unbind',{deviceId:device.deviceId});assert.equal((await call('/api/device/line-feedback',feedback,deviceHeaders)).status,401);
+ await call('/api/logout',{});assert.equal((await call('/api/me')).status,401);
+});

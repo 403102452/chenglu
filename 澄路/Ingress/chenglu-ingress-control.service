@@ -1,0 +1,23 @@
+[Unit]
+Description=Chenglu pinned mutual TLS ingress control
+After=network-online.target chenglu-ingress.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=chenglu-ingress
+Group=chenglu-ingress
+ExecStart=/usr/bin/node /opt/chenglu-ingress/src/cli.mjs remote-control /etc/chenglu-ingress/remote-control.json
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+RestrictAddressFamilies=AF_INET AF_UNIX
+ReadWritePaths=/var/lib/chenglu-ingress
+
+[Install]
+WantedBy=multi-user.target

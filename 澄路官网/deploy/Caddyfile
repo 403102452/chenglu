@@ -1,0 +1,13 @@
+{$CHENGLU_DOMAIN} {
+    request_body {
+        max_size 32768
+    }
+    reverse_proxy app:4178 {
+        transport http {
+            dial_timeout 5s
+            response_header_timeout 45s
+            max_conns_per_host 32
+        }
+    }
+    header Strict-Transport-Security "max-age=31536000"
+}

@@ -1,0 +1,9 @@
+[Unit]
+Description=Chenglu five minute health check
+[Timer]
+OnBootSec=120
+OnUnitActiveSec=300
+Persistent=true
+Unit=chenglu-health.service
+[Install]
+WantedBy=timers.target

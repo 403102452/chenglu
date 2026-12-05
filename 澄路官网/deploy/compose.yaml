@@ -1,0 +1,54 @@
+name: chenglu
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    user: "${CHENGLU_UID:?Set CHENGLU_UID}:${CHENGLU_GID:?Set CHENGLU_GID}"
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 96
+    mem_limit: 512m
+    stop_grace_period: 60s
+    environment:
+      CHENGLU_PRODUCTION: "1"
+      CHENGLU_SECURE_COOKIE: "1"
+      CHENGLU_ALLOWED_HOSTS: "${CHENGLU_DOMAIN:?Set CHENGLU_DOMAIN},${CHENGLU_DOMAIN}:443"
+      CHENGLU_DATA_DIR: /var/lib/chenglu
+      CHENGLU_INTEGRATIONS: /run/chenglu/integrations.json
+      CHENGLU_CLIENT_AUTHORITY: "${CHENGLU_CLIENT_AUTHORITY:-0}"
+      CHENGLU_IPQS_KEY_FILE: "${CHENGLU_IPQS_KEY_FILE:-}"
+    volumes:
+      - ./runtime/data:/var/lib/chenglu
+      - ./runtime/private:/run/chenglu:ro
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4178/healthz',timeout=3).read()"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      CHENGLU_DOMAIN: "${CHENGLU_DOMAIN:?Set CHENGLU_DOMAIN}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}
+volumes:
+  caddy_data:
+  caddy_config:

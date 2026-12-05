@@ -1,0 +1,19 @@
+{
+  "source_archive_sha256": "cdf3544350289b9199d761bdd7a395862c980124d3b4883feffc293122289efc",
+  "source_archive_commit": "415c4a8c5e982d41dc7064ec1de44245d538abbf",
+  "source_files_verified": 592,
+  "archive_entries": 597,
+  "source_bytes": 4735675,
+  "source_hashes_match": true,
+  "executable_modes_restored": true,
+  "development_branches": [
+    "develop",
+    "feature/website",
+    "feature/macos-client",
+    "feature/ingress"
+  ],
+  "source_tree_expanded": true,
+  "application_tests_rerun": false,
+  "production_deployed": false,
+  "workflow_run": "47496595715"
+}

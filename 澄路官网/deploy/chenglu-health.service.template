@@ -1,0 +1,19 @@
+[Unit]
+Description=Chenglu health and expiry reconciliation
+After=chenglu.service
+[Service]
+Type=oneshot
+User=chenglu
+Group=chenglu
+WorkingDirectory=/srv/chenglu/current
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/srv/chenglu/current/.venv/bin/python -B scripts/operate.py reconcile --config /srv/chenglu/runtime/private/ops.json
+ExecStart=/srv/chenglu/current/.venv/bin/python -B scripts/operate.py check --config /srv/chenglu/runtime/private/ops.json
+# Add --send only after SMTP and the receiving address are configured and tested.
+SuccessExitStatus=2
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/srv/chenglu/runtime/data /srv/chenglu/runtime/ops

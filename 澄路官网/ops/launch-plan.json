@@ -1,0 +1,368 @@
+{
+  "version": 1,
+  "scope": "先单台Mac，再小规模客户；网络筛选预算100–300元/月",
+  "gates": [
+    {
+      "id": "L01",
+      "title": "现有官网—客户端授权链路回归",
+      "phase": "local",
+      "owner": "我",
+      "next_action": "保留测试日志，后续变更复测",
+      "requires": [],
+      "environments": [
+        "local"
+      ],
+      "max_age_days": 30
+    },
+    {
+      "id": "L02",
+      "title": "Mac 接入验证包构建",
+      "phase": "local",
+      "owner": "我",
+      "next_action": "保留构建及签名校验记录；不冒充公证版",
+      "requires": [],
+      "environments": [
+        "local"
+      ],
+      "max_age_days": 30
+    },
+    {
+      "id": "L03",
+      "title": "统一架构、依赖与缺口检查入口",
+      "phase": "local",
+      "owner": "我",
+      "next_action": "维护总方案和只读交付状态检查",
+      "requires": [],
+      "environments": [
+        "local"
+      ],
+      "max_age_days": 30
+    },
+    {
+      "id": "S01",
+      "title": "正式后台部署目标与访问权限",
+      "phase": "single_mac",
+      "owner": "你登录/授权；我核查",
+      "next_action": "已确认香港主机优先大陆直连，尚未购买。核对腾讯云账号、香港2核2GB及优选流量包的最终结算；准备独立主机权限，不再要求AWS账号，不默认改同页。",
+      "requires": [],
+      "environments": [
+        "production"
+      ],
+      "max_age_days": 30
+    },
+    {
+      "id": "S02",
+      "title": "官网 HTTPS 与持久化后台",
+      "phase": "single_mac",
+      "owner": "我",
+      "next_action": "部署独立服务、DNS、证书、管理员，验重启与异机访问",
+      "requires": [
+        "L01",
+        "S01"
+      ],
+      "environments": [
+        "staging",
+        "production"
+      ],
+      "max_age_days": 30
+    },
+    {
+      "id": "S03",
+      "title": "邮箱服务及域名控制",
+      "phase": "single_mac",
+      "owner": "我配置；必要的本人验证由你完成",
+      "next_action": "Cloudflare 路由及 Gmail 程序登录已核验，Claude 两封历史登录邮件已只读解析；此项只验收收信与域名控制，网站发信及找回归 S04，不重复办理 Migadu。",
+      "requires": [],
+      "environments": [
+        "supplier",
+        "production"
+      ],
+      "max_age_days": 30
+    },
+    {
+      "id": "S04",
+      "title": "站内注册与账户恢复（首期不发信）",
+      "phase": "single_mac",
+      "owner": "我；你接收验证",
+      "next_action": "显式账号密码注册已通过隔离生产模式测试并在本机启用；邮件找回关闭并提示人工核验。正式部署后验收注册、登录和账户恢复；Resend 按用户决定暂缓。",
+      "requires": [
+        "S02",
+        "S03"
+      ],
+      "environments": [
+        "staging",
+        "production"
+      ],
+      "max_age_days": 30
+    },
+    {
+      "id": "S05",
+      "title": "完整线路报价及首期使用范围",
+      "phase": "single_mac",
+      "owner": "我询价；供应商答复",
+      "next_action": "取得完整接入+固定出口报价、适用范围、失败处理，月网络费≤300元",
+      "requires": [],
+      "environments": [
+        "supplier"
+      ],
+      "max_age_days": 7
+    },
+    {
+      "id": "S06",
+      "title": "实际线路交付",
+      "phase": "single_mac",
+      "owner": "你确认付款；我部署/导入",
+      "next_action": "收到加密入口、固定公网IPv4和独立凭据；不以买到VPS代替连通",
+      "requires": [
+        "S05"
+      ],
+      "environments": [
+        "staging",
+        "production"
+      ],
+      "max_age_days": 30
+    },
+    {
+      "id": "S07",
+      "title": "出口实测与信誉凭据",
+      "phase": "single_mac",
+      "owner": "我；免费数据无需服务账号",
+      "next_action": "免费检测已接入并通过本地数据、签名与异常回归；实际线路的IP、访问和证书仍须实测，无证据保持未知",
+      "requires": [
+        "S06"
+      ],
+      "environments": [
+        "staging",
+        "production"
+      ],
+      "max_age_days": 7
+    },
+    {
+      "id": "S08",
+      "title": "独立的真实 AI 测试账号与权益",
+      "phase": "single_mac",
+      "owner": "你完成身份/订阅；我登记",
+      "next_action": "用户已授权使用手动注册账号做本机验收；不要求重复注册，不录入销售库存、不分配客户、不充值。付费权益另行核验。",
+      "requires": [
+        "S06"
+      ],
+      "environments": [
+        "staging",
+        "production"
+      ],
+      "max_age_days": 30
+    },
+    {
+      "id": "S09",
+      "title": "官网公钥安装与本机设备绑定",
+      "phase": "single_mac",
+      "owner": "我",
+      "next_action": "正式公钥可信交付、激活、出口同步、拒绝旧凭据",
+      "requires": [
+        "L02",
+        "S02",
+        "S06"
+      ],
+      "environments": [
+        "staging",
+        "production"
+      ],
+      "max_age_days": 30
+    },
+    {
+      "id": "S10",
+      "title": "系统级网络防护实测",
+      "phase": "single_mac",
+      "owner": "我；你配合测试设备",
+      "next_action": "启动响应修复版已实际安装，服务空闲且未改 DNS/防火墙；普通用户安装查询被拒绝。下一步先处理现有 Mihomo、utun6、系统代理冲突，再验实际线路和网络防护。",
+      "requires": [
+        "S07",
+        "S09"
+      ],
+      "environments": [
+        "staging",
+        "production"
+      ],
+      "max_age_days": 7
+    },
+    {
+      "id": "S11",
+      "title": "断连、租约到期及恢复实测",
+      "phase": "single_mac",
+      "owner": "我",
+      "next_action": "断线/睡眠/切网/后台故障/卸载；检验阻断态控制服务可恢复",
+      "requires": [
+        "S10"
+      ],
+      "environments": [
+        "staging",
+        "production"
+      ],
+      "max_age_days": 7
+    },
+    {
+      "id": "S12",
+      "title": "真实账号与邮件在防护下完成使用",
+      "phase": "single_mac",
+      "owner": "我；你完成平台人工验证",
+      "next_action": "先验收已获授权的 Claude 个人账号：客户端自动登录和邮件处理、身份与实际可用性；不重放历史邮件，不把登录成功当会员开通。",
+      "requires": [
+        "S03",
+        "S08",
+        "S10"
+      ],
+      "environments": [
+        "staging",
+        "production"
+      ],
+      "max_age_days": 7
+    },
+    {
+      "id": "S13",
+      "title": "后台备份与恢复演练",
+      "phase": "single_mac",
+      "owner": "我",
+      "next_action": "本机真实后台已完成加密备份、独立恢复、官网公钥及私有配置一致性验证；正式部署后调整恢复路径，完成异机启动与切换验收。当前未配置异地副本。",
+      "requires": [
+        "S02"
+      ],
+      "environments": [
+        "staging",
+        "production"
+      ],
+      "max_age_days": 30
+    },
+    {
+      "id": "S14",
+      "title": "单台 Mac 全流程验收",
+      "phase": "single_mac",
+      "owner": "我汇总；你确认实际体验",
+      "next_action": "至少覆盖日常使用和一次故障恢复，逐项记录限制后再扩客",
+      "requires": [
+        "S11",
+        "S12",
+        "S13"
+      ],
+      "environments": [
+        "staging",
+        "production"
+      ],
+      "max_age_days": 7
+    },
+    {
+      "id": "C01",
+      "title": "客户服务权限、商品与成本口径",
+      "phase": "customer_pilot",
+      "owner": "我核查；你确认商业条件",
+      "next_action": "核实上游允许的供给方式、服务承诺及各项成本，禁止拿个人套餐默认转售",
+      "requires": [
+        "S05",
+        "S14"
+      ],
+      "environments": [
+        "supplier",
+        "production"
+      ],
+      "max_age_days": 30
+    },
+    {
+      "id": "C02",
+      "title": "分项权益与部分退款补齐",
+      "phase": "customer_pilot",
+      "owner": "我已完成本地开发与回归",
+      "next_action": "分项、续费、部分退款和剩余退款本地已通过；按 C05 做真实账单验收",
+      "requires": [
+        "L01"
+      ],
+      "environments": [
+        "local",
+        "staging",
+        "production"
+      ],
+      "max_age_days": 30
+    },
+    {
+      "id": "C03",
+      "title": "上游凭据撤销及换机轮换",
+      "phase": "customer_pilot",
+      "owner": "我接适配器；供应商提供能力",
+      "next_action": "人工任务/重试/回执/旧凭据限制已实现；用供应商实际资源验证停用、换机和回收，不以本地记录代替撤权",
+      "requires": [
+        "S06",
+        "L01"
+      ],
+      "environments": [
+        "staging",
+        "production"
+      ],
+      "max_age_days": 30
+    },
+    {
+      "id": "C04",
+      "title": "定时备份、健康告警和恢复值守",
+      "phase": "customer_pilot",
+      "owner": "我配置；你指定接收人",
+      "next_action": "加密备份/恢复、定时模板和待发告警已实现；配置独立存储、实际收件人、外部存活监控及真实线路探针并演练",
+      "requires": [
+        "S13"
+      ],
+      "environments": [
+        "staging",
+        "production"
+      ],
+      "max_age_days": 30
+    },
+    {
+      "id": "C05",
+      "title": "真实小额收款和退款闭环",
+      "phase": "customer_pilot",
+      "owner": "你核对真实账单；我接入",
+      "next_action": "按已确认方案先接个人微信/支付宝收款码，后台人工核实真实账户流水；收款码最后配置，商户自动接口后续切换。验证充值、订单、退款及对账。",
+      "requires": [
+        "S14",
+        "C02"
+      ],
+      "environments": [
+        "staging",
+        "production"
+      ],
+      "max_age_days": 30
+    },
+    {
+      "id": "C06",
+      "title": "客户安装包签名、公证和升级",
+      "phase": "customer_pilot",
+      "owner": "你开通开发者账号；我构建",
+      "next_action": "Developer ID、公证、下载校验、升级及回滚；核对恢复工具权限",
+      "requires": [
+        "L02",
+        "S14"
+      ],
+      "environments": [
+        "staging",
+        "production"
+      ],
+      "max_age_days": 30
+    },
+    {
+      "id": "C07",
+      "title": "首个客户交付与售后演练",
+      "phase": "customer_pilot",
+      "owner": "我执行；你确认交付条件",
+      "next_action": "订单→库存→独立线路→绑定→使用→续费/部分退款→撤权完整演练",
+      "requires": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06"
+      ],
+      "environments": [
+        "staging",
+        "production"
+      ],
+      "max_age_days": 30
+    }
+  ]
+}

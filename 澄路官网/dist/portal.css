@@ -1,0 +1,1604 @@
+/* ==========================================================================
+   澄路工作台样式表（管理后台 & 客户中心）
+   严格遵循 ADMIN_UI_SPEC.md 设计规范：中性灰骨架 + 澄路蓝主色 + 独立语义色阶
+   ========================================================================== */
+
+:root {
+  /* 1. 色彩系统（Neutral Slate + Chenglu Blue + Semantic） */
+  --p-bg: #f6f7f9;
+  --p-surface: #ffffff;
+  --p-subtle: #f1f3f6;
+  --p-hover: #eaeef4;
+  --p-row-hover: #f8fafc;
+
+  --p-border: #e2e6ee;
+  --p-border-strong: #cbd2df;
+
+  --p-text: #0f172a;
+  --p-text-secondary: #475569;
+  --p-text-muted: #64748b;
+
+  --p-brand: #2563eb;
+  --p-brand-hover: #1d4ed8;
+  --p-brand-soft: #eff4ff;
+  --p-brand-border: #bfdbfe;
+
+  /* 语义色：成功 / 警告 / 危险 / 中性 */
+  --p-success-text: #047857;
+  --p-success-bg: #ecfdf5;
+  --p-success-border: #a7f3d0;
+
+  --p-warn-text: #b45309;
+  --p-warn-bg: #fffbeb;
+  --p-warn-border: #fde68a;
+
+  --p-danger-text: #b91c1c;
+  --p-danger-bg: #fef2f2;
+  --p-danger-border: #fecaca;
+
+  --p-neutral-text: #475569;
+  --p-neutral-bg: #f1f5f9;
+  --p-neutral-border: #e2e8f0;
+
+  /* 2. 排版、圆角、阴影与尺寸 */
+  --p-font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+  --p-font-mono: "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+
+  --p-radius-lg: 10px;
+  --p-radius-md: 8px;
+  --p-radius-sm: 6px;
+
+  --p-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --p-shadow-md: 0 10px 30px rgba(15, 23, 42, 0.08);
+  --p-shadow-lg: 0 24px 64px rgba(15, 23, 42, 0.16);
+
+  --p-sidebar-w: 240px;
+  --p-topbar-h: 64px;
+  --p-content-max: 1240px;
+}
+
+body[data-portal] {
+  background: var(--p-bg);
+  color: var(--p-text);
+  font-family: var(--p-font-sans);
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ==========================================================================
+   布局骨架：双栏工作台（独立滚动）
+   ========================================================================== */
+
+.portal-layout {
+  max-width: 1520px;
+  margin: 0 auto;
+  height: calc(100dvh - var(--header-height));
+  min-height: 0;
+  display: grid;
+  grid-template-columns: var(--p-sidebar-w) minmax(0, 1fr);
+  overflow: hidden;
+  background: var(--p-bg);
+}
+
+.portal-layout .sidebar {
+  position: relative;
+  top: 0;
+  height: 100%;
+  padding: 20px 14px 16px;
+  background: var(--p-surface);
+  border-right: 1px solid var(--p-border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  scrollbar-width: thin;
+}
+
+.sidebar > .brand {
+  display: none;
+}
+
+.portal-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--p-text-muted);
+  letter-spacing: 0.04em;
+  padding: 0 12px 12px;
+  margin: 0 0 8px;
+  border-bottom: 1px solid var(--p-border);
+  flex-shrink: 0;
+}
+
+.side-nav {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 2px 0 12px;
+}
+
+.side-nav button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--p-radius-md);
+  background: transparent;
+  color: var(--p-text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.side-nav button:hover {
+  background: var(--p-subtle);
+  color: var(--p-text);
+}
+
+.side-nav button.active {
+  background: var(--p-brand-soft);
+  color: var(--p-brand-hover);
+  font-weight: 600;
+}
+
+.side-nav button.active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--p-brand);
+}
+
+.portal-layout .sidebar-foot {
+  margin-top: auto;
+  padding: 14px 12px 4px;
+  border-top: 1px solid var(--p-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.sidebar-foot a,
+.sidebar-foot button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--p-text-muted);
+  font-size: 13px;
+  text-align: left;
+  transition: color 0.15s ease;
+}
+
+.sidebar-foot a:hover,
+.sidebar-foot button:hover {
+  color: var(--p-text);
+}
+
+/* ==========================================================================
+   主工作区与吸顶顶栏
+   ========================================================================== */
+
+.portal-main {
+  height: 100%;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 0 32px 40px;
+}
+
+.portal-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  height: var(--p-topbar-h);
+  min-height: var(--p-topbar-h);
+  max-width: var(--p-content-max);
+  margin: 0 auto 24px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--p-border);
+  background: rgba(246, 247, 249, 0.92);
+  backdrop-filter: blur(10px);
+}
+
+.portal-topbar h1 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.35;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--p-text);
+}
+
+.portal-topbar > div:last-child {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.portal-user {
+  font-size: 13px;
+  color: var(--p-text-muted);
+  font-family: var(--p-font-mono);
+}
+
+#workspace {
+  max-width: var(--p-content-max);
+  margin: 0 auto;
+}
+
+/* ==========================================================================
+   按钮系统
+   ========================================================================== */
+
+.portal-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 14px;
+  border: 1px solid var(--p-border-strong);
+  border-radius: var(--p-radius-md);
+  background: var(--p-surface);
+  color: var(--p-text);
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.25;
+  white-space: nowrap;
+  box-shadow: var(--p-shadow-sm);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.portal-button:hover:not(:disabled) {
+  background: var(--p-subtle);
+  border-color: #94a3b8;
+  color: var(--p-text);
+}
+
+.portal-button.primary {
+  background: var(--p-brand);
+  border-color: var(--p-brand);
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.2);
+}
+
+.portal-button.primary:hover:not(:disabled) {
+  background: var(--p-brand-hover);
+  border-color: var(--p-brand-hover);
+  color: #ffffff;
+}
+
+.portal-button.danger {
+  background: var(--p-surface);
+  border-color: var(--p-danger-border);
+  color: var(--p-danger-text);
+}
+
+.portal-button.danger:hover:not(:disabled) {
+  background: var(--p-danger-bg);
+  border-color: #fca5a5;
+  color: var(--p-danger-text);
+}
+
+.portal-button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.back-button {
+  margin-bottom: 16px;
+}
+
+.loading-button {
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+.portal-main a.button,
+.portal-main .button {
+  font-size: 13px;
+  min-height: 36px;
+  padding: 7px 14px;
+}
+
+/* ==========================================================================
+   面板与指标卡
+   ========================================================================== */
+
+.panel {
+  background: var(--p-surface);
+  border: 1px solid var(--p-border);
+  border-radius: var(--p-radius-lg);
+  padding: 22px 24px;
+  margin-bottom: 20px;
+  box-shadow: var(--p-shadow-sm);
+  overflow: hidden;
+}
+
+.panel h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--p-text);
+}
+
+.panel h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--p-text);
+}
+
+.panel p {
+  color: var(--p-text-secondary);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.panel a:not(.button):not(.portal-button) {
+  color: var(--p-brand);
+  font-weight: 500;
+}
+
+.panel a:not(.button):not(.portal-button):hover {
+  color: var(--p-brand-hover);
+  text-decoration: underline;
+}
+
+.panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.panel-heading h2 {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-heading small {
+  font-size: 12px;
+  color: var(--p-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.panel-subtitle {
+  margin: 0 0 18px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--p-text-muted);
+}
+
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.metric {
+  background: var(--p-surface);
+  border: 1px solid var(--p-border);
+  border-radius: var(--p-radius-lg);
+  padding: 18px 20px;
+  box-shadow: var(--p-shadow-sm);
+}
+
+.metric span {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--p-text-muted);
+}
+
+.metric b {
+  display: block;
+  margin-top: 10px;
+  font-size: 26px;
+  line-height: 1.2;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--p-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.metric small {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--p-text-muted);
+}
+
+.product-admin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.product-admin-grid .panel {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.product-admin-grid .panel p {
+  font-size: 13.5px;
+  margin: 0 0 16px;
+  flex: 1;
+}
+
+.product-admin-grid .panel .portal-button {
+  align-self: flex-start;
+}
+
+.portal-shop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+/* ==========================================================================
+   数据表格与筛选栏
+   ========================================================================== */
+
+.portal-filters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.portal-filters select,
+.portal-filters input:not([type="checkbox"]):not([type="range"]) {
+  width: auto;
+  flex: 0 1 180px;
+  min-width: 160px;
+  min-height: 38px;
+  padding: 7px 12px;
+  border: 1px solid var(--p-border-strong);
+  border-radius: var(--p-radius-md);
+  background: var(--p-surface);
+  color: var(--p-text);
+  font-size: 13.5px;
+}
+
+.portal-filters input[type="search"]:not([type="checkbox"]):not([type="range"]) {
+  flex: 1 1 260px;
+  max-width: 340px;
+}
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  border: 1px solid var(--p-border);
+  border-radius: var(--p-radius-md);
+}
+
+.portal-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13.5px;
+  background: var(--p-surface);
+}
+
+.portal-table th {
+  padding: 11px 14px;
+  background: var(--p-subtle);
+  border-bottom: 1px solid var(--p-border);
+  color: var(--p-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.portal-table td {
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--p-border);
+  color: var(--p-text);
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+.portal-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.portal-table tbody tr:hover td {
+  background: var(--p-row-hover);
+}
+
+.portal-table td small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--p-text-muted);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   语义状态徽章（5 类独立语义色）
+   ========================================================================== */
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: var(--p-radius-sm);
+  border: 1px solid var(--p-neutral-border);
+  background: var(--p-neutral-bg);
+  color: var(--p-neutral-text);
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+/* 成功态（翠绿） */
+.status.paid,
+.status.delivered,
+.status.completed,
+.status.ready,
+.status.credited,
+.status.active {
+  background: var(--p-success-bg);
+  border-color: var(--p-success-border);
+  color: var(--p-success-text);
+}
+
+/* 进行中 / 信息态（澄路蓝） */
+.status.delivering,
+.status.replied,
+.status.assigned {
+  background: var(--p-brand-soft);
+  border-color: var(--p-brand-border);
+  color: var(--p-brand-hover);
+}
+
+/* 待处理 / 警告态（琥珀） */
+.status.pending_review,
+.status.quoted,
+.status.awaiting_payment,
+.status.payment_review,
+.status.refund_requested,
+.status.open,
+.status.pending,
+.status.mailbox_pending,
+.status.platform_pending,
+.status.registered_pending_subscription {
+  background: var(--p-warn-bg);
+  border-color: var(--p-warn-border);
+  color: var(--p-warn-text);
+}
+
+/* 异常 / 危险态（深红） */
+.status.failed,
+.status.rejected,
+.status.revoked {
+  background: var(--p-danger-bg);
+  border-color: var(--p-danger-border);
+  color: var(--p-danger-text);
+}
+
+/* 中性 / 归档态（冷灰） */
+.status.cancelled,
+.status.refunded,
+.status.closed,
+.status.disabled {
+  background: var(--p-neutral-bg);
+  border-color: var(--p-neutral-border);
+  color: var(--p-neutral-text);
+}
+
+/* ==========================================================================
+   表单与控件
+   ========================================================================== */
+
+.form-grid {
+  display: grid;
+  gap: 16px;
+}
+
+.field {
+  display: block;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--p-text-secondary);
+}
+
+.field input,
+.field textarea,
+.field select {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 9px 12px;
+  min-height: 40px;
+  border: 1px solid var(--p-border-strong);
+  border-radius: var(--p-radius-md);
+  background: var(--p-surface);
+  color: var(--p-text);
+  font-size: 14px;
+  font-weight: 400;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.field textarea {
+  min-height: 104px;
+  line-height: 1.65;
+  resize: vertical;
+}
+
+.field select {
+  appearance: auto;
+}
+
+.field input:focus,
+.field textarea:focus,
+.field select:focus,
+.portal-filters input:focus,
+.portal-filters select:focus {
+  outline: none;
+  border-color: var(--p-brand);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+.field small {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.55;
+  color: var(--p-text-muted);
+}
+
+.form-error {
+  margin-top: 10px;
+  min-height: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--p-danger-text);
+}
+
+.form-error:empty {
+  margin: 0;
+}
+
+.form-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+.password-input {
+  position: relative;
+}
+
+.password-input input {
+  padding-right: 60px;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--p-radius-sm);
+  background: transparent;
+  color: var(--p-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.password-toggle:hover {
+  background: var(--p-subtle);
+  color: var(--p-text);
+}
+
+.verification-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.verification-row input {
+  flex: 1;
+  min-width: 0;
+  margin-top: 0;
+}
+
+.verification-row button {
+  margin-top: 0;
+  white-space: nowrap;
+  min-width: 108px;
+}
+
+.switch-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--p-text);
+  cursor: pointer;
+}
+
+.switch-field input {
+  width: 16px;
+  height: 16px;
+  min-height: 16px;
+  margin: 0;
+  accent-color: var(--p-brand);
+}
+
+.draft-product {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--p-border);
+  font-size: 14px;
+  color: var(--p-text);
+  cursor: pointer;
+}
+
+.draft-product input {
+  width: 16px;
+  height: 16px;
+  min-height: 16px;
+  margin: 0;
+  accent-color: var(--p-brand);
+}
+
+.account-actions {
+  max-width: 560px;
+}
+
+/* ==========================================================================
+   认证与登录页（统一左对齐阅读流，修复操作链接基线对齐）
+   ========================================================================== */
+
+.auth-page {
+  min-height: calc(100vh - var(--header-height) - 159px);
+  padding: 56px 18px 64px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.auth-form-wrap {
+  display: block;
+  width: 420px;
+  max-width: 100%;
+  padding: 0;
+  margin: 0 auto;
+}
+
+.auth-box {
+  width: 100%;
+  padding: 32px;
+  background: var(--p-surface);
+  border: 1px solid var(--p-border);
+  border-radius: var(--p-radius-lg);
+  box-shadow: var(--p-shadow-md);
+}
+
+body[data-portal="admin"] .auth-box {
+  border-top: 3px solid var(--p-brand);
+}
+
+.auth-box h1 {
+  margin: 0 0 8px;
+  font-size: 24px;
+  line-height: 1.3;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-align: left;
+  color: var(--p-text);
+}
+
+.auth-box > p {
+  margin: 0 0 24px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  text-align: left;
+  color: var(--p-text-muted);
+}
+
+.auth-box .form-grid {
+  gap: 16px;
+}
+
+.auth-box .field input {
+  min-height: 42px;
+}
+
+.auth-box .form-actions {
+  margin-top: 20px;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.auth-box .portal-button.primary {
+  width: 100%;
+  min-height: 42px;
+  font-size: 14px;
+}
+
+.auth-toggle {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.auth-toggle a,
+.auth-toggle button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--p-text-secondary);
+  font-size: 13px;
+  line-height: 1.4;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.auth-toggle a:hover,
+.auth-toggle button:hover {
+  color: var(--p-brand);
+}
+
+.auth-box .password-tip {
+  margin: 20px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--p-border);
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--p-text-muted);
+  text-align: left;
+}
+
+.auth-box .verification-note {
+  display: block;
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--p-text-muted);
+}
+
+.password-tip {
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--p-text-muted);
+}
+
+/* ==========================================================================
+   提示横幅、今日待办、订单详情、时间线与工单
+   ========================================================================== */
+
+.info-banner {
+  margin-bottom: 20px;
+  padding: 13px 16px;
+  border: 1px solid var(--p-brand-border);
+  border-left: 3px solid var(--p-brand);
+  border-radius: var(--p-radius-md);
+  background: var(--p-brand-soft);
+  color: var(--p-text-secondary);
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+
+.attention-list {
+  max-height: 360px;
+  overflow-y: auto;
+  display: grid;
+  gap: 8px;
+  scrollbar-width: thin;
+}
+
+.attention-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  background: var(--p-row-hover);
+  border: 1px solid var(--p-border);
+  border-radius: var(--p-radius-md);
+}
+
+.attention-item > div {
+  min-width: 0;
+}
+
+.attention-item strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--p-text);
+}
+
+.attention-item small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--p-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.attention-item .portal-button {
+  flex-shrink: 0;
+}
+
+.attention-urgent {
+  background: var(--p-warn-bg);
+  border-color: var(--p-warn-border);
+  border-left: 3px solid #d97706;
+}
+
+.expiry-alert {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--p-warn-text);
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.detail-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.detail-title h2 {
+  font-size: 18px;
+  margin: 0;
+}
+
+.detail-title small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--p-text-muted);
+  font-family: var(--p-font-mono);
+}
+
+.data-label {
+  margin: 18px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--p-text-muted);
+}
+
+.data-text {
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--p-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.amount {
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--p-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.order-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 22px 0 2px;
+  padding-top: 16px;
+  border-top: 1px solid var(--p-border);
+}
+
+.timeline {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+}
+
+.timeline li {
+  position: relative;
+  padding: 0 0 18px 20px;
+  border-left: 1px solid var(--p-border-strong);
+  font-size: 13.5px;
+}
+
+.timeline li::before {
+  content: "";
+  position: absolute;
+  left: -4.5px;
+  top: 5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--p-brand);
+  box-shadow: 0 0 0 3px var(--p-surface);
+}
+
+.timeline li:last-child {
+  padding-bottom: 0;
+  border-left-color: transparent;
+}
+
+.timeline small {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: var(--p-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--p-text-secondary);
+}
+
+.ticket-message {
+  padding: 14px 16px;
+  margin: 12px 0;
+  border: 1px solid var(--p-border);
+  border-radius: var(--p-radius-md);
+  background: var(--p-row-hover);
+}
+
+.ticket-message.admin {
+  background: var(--p-brand-soft);
+  border-color: var(--p-brand-border);
+  border-left: 3px solid var(--p-brand);
+}
+
+.ticket-message small {
+  display: block;
+  font-size: 12px;
+  color: var(--p-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ticket-message p {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--p-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ticket-reply textarea {
+  min-height: 96px;
+}
+
+.renewal-history {
+  margin-top: 10px;
+  max-width: 100%;
+  font-size: 13px;
+}
+
+.renewal-history summary {
+  cursor: pointer;
+  color: var(--p-brand);
+  font-weight: 500;
+}
+
+.renewal-record {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--p-border);
+  overflow-wrap: anywhere;
+}
+
+.renewal-record small {
+  display: block;
+  margin: 4px 0;
+  font-size: 12px;
+  color: var(--p-text-muted);
+}
+
+.renewal-record .portal-button {
+  margin-top: 6px;
+}
+
+.payment-codes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.payment-codes figure {
+  margin: 14px 0;
+}
+
+.payment-codes img,
+.checkout-qr {
+  display: block;
+  width: 240px;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--p-border);
+  padding: 8px;
+  background: #ffffff;
+  border-radius: var(--p-radius-md);
+}
+
+.payment-codes figcaption {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--p-text-secondary);
+}
+
+.checkout-qr {
+  margin: 18px auto;
+}
+
+/* Expired payment codes must stay hidden even though QR images use display:block. */
+.checkout-qr[hidden] {
+  display: none;
+}
+
+.portal-empty {
+  padding: 36px 20px;
+  text-align: center;
+  color: var(--p-text-muted);
+  font-size: 13.5px;
+}
+
+.portal-empty p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--p-text-muted);
+}
+
+.portal-skeleton {
+  padding: 56px 20px;
+  text-align: center;
+  color: var(--p-text-muted);
+  font-size: 14px;
+}
+
+/* ==========================================================================
+   弹窗与轻提示
+   ========================================================================== */
+
+#portal-modal {
+  width: min(580px, calc(100% - 32px));
+  padding: 24px 28px;
+  background: var(--p-surface);
+  border: 1px solid var(--p-border);
+  border-radius: var(--p-radius-lg);
+  box-shadow: var(--p-shadow-lg);
+  color: var(--p-text);
+}
+
+#portal-modal::backdrop {
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(4px);
+}
+
+#portal-modal h2 {
+  margin: 0 0 16px;
+  font-size: 20px;
+  line-height: 1.35;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+#portal-modal .modal-top {
+  margin-bottom: 14px;
+}
+
+#portal-modal .close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--p-border);
+  border-radius: var(--p-radius-md);
+  background: var(--p-subtle);
+  color: var(--p-text-secondary);
+  font-size: 18px;
+  line-height: 1;
+}
+
+#portal-modal .close:hover {
+  background: var(--p-hover);
+  color: var(--p-text);
+}
+
+#toast {
+  background: var(--p-text);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--p-radius-md);
+  box-shadow: var(--p-shadow-md);
+  font-size: 13.5px;
+}
+
+.preview-note {
+  z-index: 30;
+}
+
+/* ==========================================================================
+   响应式适配
+   ========================================================================== */
+
+@media (max-width: 1100px) {
+  :root {
+    --p-sidebar-w: 204px;
+  }
+
+  .portal-main {
+    padding: 0 22px 32px;
+  }
+
+  .metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  body[data-portal] .site-header .nav {
+    gap: 8px;
+  }
+
+  body[data-portal] .site-header .nav-auth {
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  body[data-portal] .site-header .nav-auth .button {
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 6px 12px;
+    min-height: 34px;
+    font-size: 12px;
+  }
+
+  body[data-portal] .site-header .nav nav {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .portal-layout {
+    display: block;
+    height: auto;
+    min-height: calc(100dvh - var(--header-height));
+    overflow: visible;
+  }
+
+  .portal-layout .sidebar {
+    position: sticky;
+    top: var(--header-height);
+    height: auto;
+    padding: 10px 16px;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(10px);
+    border-right: 0;
+    border-bottom: 1px solid var(--p-border);
+    z-index: 10;
+    overflow: visible;
+  }
+
+  .portal-label {
+    display: none;
+  }
+
+  .side-nav {
+    flex-direction: row;
+    gap: 6px;
+    padding: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    flex: none;
+    scrollbar-width: none;
+  }
+
+  .side-nav button {
+    width: auto;
+    min-height: 36px;
+    padding: 7px 12px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .side-nav button.active::before {
+    display: none;
+  }
+
+  .portal-layout .sidebar-foot {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: 8px;
+    padding: 8px 0 0;
+    gap: 14px;
+  }
+
+  .sidebar-foot a,
+  .sidebar-foot button {
+    font-size: 12px;
+    min-height: 22px;
+  }
+
+  .portal-main {
+    height: auto;
+    overflow: visible;
+    padding: 0 16px 32px;
+  }
+
+  .portal-topbar {
+    position: static;
+    height: 60px;
+    min-height: 60px;
+    margin-bottom: 16px;
+    background: transparent;
+    backdrop-filter: none;
+  }
+
+  .portal-topbar h1 {
+    font-size: 19px;
+  }
+
+  .portal-user {
+    display: none;
+  }
+
+  .panel {
+    padding: 18px 16px;
+    margin-bottom: 16px;
+  }
+
+  .panel-heading {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .metric {
+    padding: 14px 16px;
+  }
+
+  .metric b {
+    font-size: 22px;
+  }
+
+  .product-admin-grid,
+  .portal-shop-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .portal-filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .portal-filters select,
+  .portal-filters input:not([type="checkbox"]):not([type="range"]),
+  .portal-filters input[type="search"]:not([type="checkbox"]):not([type="range"]) {
+    width: 100%;
+    flex: 1 1 auto;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .portal-table {
+    min-width: 560px;
+  }
+
+  .detail-title {
+    flex-direction: column;
+  }
+
+  .auth-page {
+    padding: 32px 16px 48px;
+  }
+
+  .auth-box {
+    padding: 24px 20px;
+  }
+
+  .portal-button {
+    min-height: 40px;
+  }
+
+  .attention-list {
+    max-height: 300px;
+  }
+
+  .preview-note {
+    bottom: 10px;
+  }
+
+  /* 移动端资金表格自动折叠为键值对卡片，避免整页横向滚动 */
+  .table-wrap:has(.mobile-money) {
+    border: 0;
+    border-radius: 0;
+  }
+
+  .portal-table.mobile-money {
+    display: block;
+    min-width: 0;
+    width: 100%;
+    background: transparent;
+  }
+
+  .mobile-money thead {
+    display: none;
+  }
+
+  .mobile-money tbody {
+    display: block;
+  }
+
+  .mobile-money tr {
+    display: block;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--p-border);
+  }
+
+  .mobile-money tr:last-child {
+    border-bottom: 0;
+  }
+
+  .mobile-money tbody tr:hover td {
+    background: transparent;
+  }
+
+  .mobile-money td {
+    display: grid;
+    grid-template-columns: 80px minmax(0, 1fr);
+    gap: 10px;
+    padding: 5px 0;
+    border: 0;
+    white-space: normal;
+    font-size: 13.5px;
+  }
+
+  .mobile-money td::before {
+    content: attr(data-label);
+    color: var(--p-text-muted);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.65;
+  }
+
+  .mobile-money td > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    line-height: 1.65;
+  }
+
+  .mobile-money td[data-label="金额"] > div,
+  .mobile-money td[data-label="金额变动"] > div {
+    font-weight: 650;
+  }
+
+  .mobile-money .portal-button {
+    min-height: 40px;
+  }
+}
+
+@media (max-width: 600px) {
+  .attention-panel .panel-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .attention-item {
+    padding: 12px;
+    gap: 10px;
+  }
+}
+
+
+/* Align portal chrome with 72px single-row header and reference-style order detail */
+body[data-portal] .site-header {
+  background: #ffffff;
+  border-bottom: 1px solid var(--border);
+}
+
+body[data-portal] .od-wrap {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+}
+
+body[data-portal] .me-box {
+  margin-bottom: 0;
+}
+
+@media (max-width: 1100px) {
+  body[data-portal] .od-wrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  body[data-portal] .portal-layout .sidebar {
+    top: 0;
+  }
+}
+
+.registration-table td{overflow-wrap:anywhere;vertical-align:top}.registration-table td button{margin:3px 4px 3px 0}
+@media(max-width:720px){.registration-table thead{display:none}.registration-table,.registration-table tbody,.registration-table tr,.registration-table td{display:block;width:100%;box-sizing:border-box}.registration-table tr{padding:12px 0;border-bottom:1px solid var(--border,#ddd)}.registration-table td{border:0;padding:6px 0}.registration-table td::before{content:attr(data-label);display:block;font-size:12px;color:var(--muted,#666);margin-bottom:3px}}
+
+/* Workflow actions fit compact dashboard cards and remain touch accessible. */
+[data-supply-dashboard] .metric .portal-button { margin-top:10px; min-height:44px; width:100%; white-space:normal; }
+
+/* Explicit upstream confirmation in the inventory replacement form. */
+form[data-form="ops-replace"] .replacement-confirm { display:flex; align-items:flex-start; gap:10px; line-height:1.6; }
+form[data-form="ops-replace"] .replacement-confirm input[type="checkbox"] { width:18px; height:18px; min-height:18px; padding:0; margin:3px 0 0; flex:0 0 18px; }
+
+/* Coverage policy text remains readable at narrow dialog widths. */
+.coverage-admin details{padding:12px 0;border-top:1px solid var(--line,#e2e5eb)}
+.coverage-admin summary{cursor:pointer;min-height:44px;overflow-wrap:anywhere}
+.coverage-terms{white-space:pre-wrap;overflow-wrap:anywhere}
+.coverage-admin .portal-button{min-height:44px}
+.coverage-admin .coverage-history-title{margin-top:24px}

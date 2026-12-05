@@ -1,0 +1,10 @@
+{
+  "host": "0.0.0.0",
+  "port": 18443,
+  "backendIPv4": "REPLACE_WITH_SINGLE_EXECUTOR_IPV4",
+  "backendPort": 18443,
+  "maxConnections": 4096,
+  "connectTimeoutMs": 5000,
+  "prefaceTimeoutMs": 5000,
+  "idleTimeoutMs": 120000
+}
