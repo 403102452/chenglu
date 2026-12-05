@@ -1,0 +1,144 @@
+name: Expand verified source archive
+on:
+  push:
+    branches: [develop]
+    paths: ['.github/workflows/expand-source.yml']
+permissions:
+  contents: write
+concurrency:
+  group: source-import-20261205
+  cancel-in-progress: false
+jobs:
+  import-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out the authorized development branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Verify, expand, commit and synchronize development branches
+        shell: bash
+        run: |
+          python3 - <<'PY_SOURCE'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path, PurePosixPath
+          import re
+          import stat
+          import subprocess
+          import zipfile
+          
+          ZIP = Path('chenglu-source-20261205.zip')
+          EXPECTED = 'cdf3544350289b9199d761bdd7a395862c980124d3b4883feffc293122289efc'
+          BASE = '415c4a8c5e982d41dc7064ec1de44245d538abbf'
+          BRANCHES = ['develop', 'feature/website', 'feature/macos-client', 'feature/ingress']
+          
+          def git(*args):
+              return subprocess.check_output(['git', *args], text=True).strip()
+          
+          assert hashlib.sha256(ZIP.read_bytes()).hexdigest() == EXPECTED, 'Archive digest mismatch'
+          with zipfile.ZipFile(ZIP) as archive:
+              assert archive.testzip() is None
+              assert len(archive.namelist()) == 597
+              manifest = json.loads(archive.read('chenglu/SOURCE_MANIFEST.json'))
+              assert len(manifest['files']) == 592
+              assert len({entry['path'] for entry in manifest['files']}) == 592
+              # Validate every source before writing any file. Never run archived source.
+              for entry in manifest['files']:
+                  data = archive.read('chenglu/' + entry['path'])
+                  assert len(data) == entry['bytes'], entry['path']
+                  assert hashlib.sha256(data).hexdigest() == entry['sha256'], entry['path']
+              for item in archive.infolist():
+                  parts = PurePosixPath(item.filename).parts
+                  assert parts[0] == 'chenglu' and len(parts) > 1
+                  assert '..' not in parts and '.git' not in parts and '.github' not in parts
+                  assert not PurePosixPath(item.filename).is_absolute()
+                  assert not stat.S_ISLNK(item.external_attr >> 16)
+                  dest = Path(*parts[1:])
+                  assert not dest.is_symlink()
+                  dest.parent.mkdir(parents=True, exist_ok=True)
+                  dest.write_bytes(archive.read(item))
+              for entry in manifest['files']:
+                  Path(entry['path']).chmod(int(entry['mode'], 8) & 0o777)
+          
+          readme = Path('README.md').read_text()
+          readme = readme.replace('# 澄路代码与资产归档', '# 澄路源码与开发入口', 1)
+          readme = readme.replace('源码清单记录原文件mode；网页上传可能不保留执行位，脚本可用 `bash scripts/build.sh` 等显式调用，`.command` 启动器需要恢复执行权限。', '源码清单记录原文件mode，本次逐文件导入已恢复执行权限；可按各项目说明运行脚本。')
+          readme = readme.replace('本轮源码先提交到归档分支，未合并至main', '仅保留初始化内容；本轮源码导入开发分支，未合并至main')
+          notice = '''
+          已将2026-12-05归档逐文件展开到Git目录。四个开发分支保留完整的相邻项目结构，可直接浏览、克隆、修改和审阅差异。
+          
+          - [官网前台／管理后台](澄路官网/dist/) · [Python服务端](澄路官网/server.py)
+          - [Mac客户端](澄路/Sources/) · [本机业务](澄路/Business/) · [网络入口](澄路/Ingress/)
+          - [导入校验记录](SOURCE_IMPORT_VERIFICATION.json) · [来源文件清单](SOURCE_MANIFEST.json)
+          - [资产与完成清单](ASSET_CHECKLIST.html) · [原始ZIP归档](https://github.com/403102452/chenglu/tree/archive/20261205)
+          
+          导入只恢复源码及其权限，不运行应用、不部署生产，也不代表真实环境验收完成。
+          '''
+          readme = readme.replace('\n\n', '\n\n' + notice + '\n', 1)
+          Path('README.md').write_text(readme)
+          
+          section = '''<h2>4. GitHub源码与开发分支</h2><p>592个来源文件已逐文件展开到Git目录，并按SOURCE_MANIFEST.json校验内容与执行权限。开发分支为develop、feature/website、feature/macos-client、feature/ingress，各分支保留完整项目结构，便于联动开发。main保留初始化内容；archive/20261205保留原ZIP快照。</p><p><a href="https://github.com/403102452/chenglu/tree/develop">打开完整源码开发分支</a>。校验详情见仓库根目录SOURCE_IMPORT_VERIFICATION.json。</p><h2>5. 下一步</h2><p>源码逐文件导入已完成。继续按第3节完成真实Mac故障和网络验收、真实线路、支付退款与邮件闭环、公网部署、签名公证和正式客户交付。Windows、UDP/QUIC和多计量器高可用仍未实现。本次未部署生产。</p>'''
+          checklist_path = Path('asset-docs/澄路资产与完成清单.html')
+          checklist = checklist_path.read_text()
+          checklist = re.sub(r'<p>核对时间：.*?</p>', '<p>源码基线：2026-12-05客户端既定任务完成后的归档；本清单已更新为逐文件Git源码导入状态。</p>', checklist, count=1)
+          checklist = re.sub(r'<div class="note">.*?</div>', '<div class="note"><b>当前结论：</b>源码已逐文件导入四个开发分支，可直接浏览和开发。本地实现与回归已有；真实环境验收和正式交付仍待完成。</div>', checklist, count=1)
+          checklist = re.sub(r'<h2>4\..*?(?=<h2>6\.)', section, checklist, count=1)
+          checklist = checklist.replace('最终上传必须重新采集，不能把该盘点当最新源码备份。', '最终来源文件以SOURCE_MANIFEST.json及SOURCE_IMPORT_VERIFICATION.json为准。')
+          checklist_path.write_text(checklist)
+          Path('ASSET_CHECKLIST.html').write_text(checklist)
+          
+          for entry in manifest['files']:
+              assert hashlib.sha256(Path(entry['path']).read_bytes()).hexdigest() == entry['sha256']
+          
+          report = {
+              'source_archive_sha256': EXPECTED,
+              'source_archive_commit': BASE,
+              'source_files_verified': 592,
+              'archive_entries': 597,
+              'source_bytes': sum(x['bytes'] for x in manifest['files']),
+              'source_hashes_match': True,
+              'executable_modes_restored': True,
+              'development_branches': BRANCHES,
+              'source_tree_expanded': True,
+              'application_tests_rerun': False,
+              'production_deployed': False,
+              'workflow_run': os.environ.get('GITHUB_RUN_ID', 'local-verification'),
+          }
+          Path('SOURCE_IMPORT_VERIFICATION.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+          print(json.dumps(report, ensure_ascii=False))
+          
+          if os.environ.get('IMPORT_DRY_RUN') == '1':
+              raise SystemExit(0)
+          
+          # Refuse to overwrite newer work; push is atomic and uses no force.
+          for branch in BRANCHES:
+              remote = git('ls-remote', '--heads', 'origin', 'refs/heads/' + branch).split()[0]
+              expected = os.environ['GITHUB_SHA'] if branch == 'develop' else BASE
+              assert remote == expected, 'Branch advanced: ' + branch
+          
+          paths = [x['path'] for x in manifest['files']]
+          paths += ['.gitignore', 'README.md', 'SOURCE_MANIFEST.json', 'asset-docs/LOCAL_VERIFICATION.json',
+                    str(checklist_path), 'ASSET_CHECKLIST.html', 'SOURCE_IMPORT_VERIFICATION.json']
+          subprocess.run(['git', 'add', '-f', '--', *paths], check=True)
+          git('config', 'user.name', 'github-actions[bot]')
+          git('config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com')
+          git('commit', '-m', 'Import verified source tree for direct development')
+          for entry in manifest['files']:
+              raw = subprocess.check_output(['git', 'show', 'HEAD:' + entry['path']])
+              assert hashlib.sha256(raw).hexdigest() == entry['sha256'], entry['path']
+              mode = git('ls-tree', 'HEAD', '--', entry['path']).split()[0]
+              assert mode == ('100755' if int(entry['mode'], 8) & 0o111 else '100644'), entry['path']
+          subprocess.run(['git', 'push', '--atomic', 'origin', *['HEAD:refs/heads/' + b for b in BRANCHES]], check=True)
+          head = git('rev-parse', 'HEAD')
+          for branch in BRANCHES:
+              assert git('ls-remote', '--heads', 'origin', 'refs/heads/' + branch).split()[0] == head
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as out:
+              out.write('## Source import verified\n\n592 source files match the manifest; executable modes preserved.\n\n')
+              out.write('Commit: `' + head + '`\n\n')
+              for branch in BRANCHES:
+                  out.write('- `' + branch + '` verified at the same commit\n')
+          PY_SOURCE
