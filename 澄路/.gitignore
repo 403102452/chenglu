@@ -3,3 +3,8 @@ dist/
 Resources/mihomo
 test-output/
 .DS_Store
+.local-release/
+Resources/node
+Business/data/
+交付/
+*.app/
