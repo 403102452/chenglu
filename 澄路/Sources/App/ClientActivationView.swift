@@ -1,21 +1,22 @@
 import SwiftUI
 
 extension AppModel {
-    func clientPermit()async throws->SubscriptionPermit {
+    func clientPermit(allowInteraction:Bool=false)async throws->SubscriptionPermit {
         let runtime=BusinessRuntime.shared
         await runtime.start()
         guard runtime.ready else{throw ChengluError.message(runtime.detail)}
         let id=try ScreeningBinding.deviceID(at:Paths.root.appendingPathComponent("business-device-id"))
         let rawID=try String(contentsOf:Paths.root.appendingPathComponent("business-device-id"),encoding:.utf8).trimmingCharacters(in:.whitespacesAndNewlines)
-        let nonce=UUID().uuidString,token=try KeychainStore.get(id,allowInteraction:false)
+        let nonce=UUID().uuidString
+        let token=try await Task.detached(priority:.userInitiated){try KeychainStore.get(id,allowInteraction:allowInteraction)}.value
         let envelope=try JSONDecoder().decode(SignedEnvelope.self,from:await runtime.request("/device/preparation",token:token,body:["nonce":nonce]))
         let permit=SubscriptionPermit(envelope:envelope,keyPEM:try runtime.publicKey(),deviceID:rawID,nonce:nonce)
         _ = try permit.verified();return permit
     }
-    func refreshClientActivation()async {
+    func refreshClientActivation(allowInteraction:Bool=false)async {
         guard !activationBusy else{return};activationBusy=true;defer{activationBusy=false;activationChecked=true}
         guard !screeningBindingMissing else{clientActivated=false;activationDetail="请输入商家发给你的激活码。激活后可直接导入并连接自己的订阅。";return}
-        do{let permit=try await clientPermit();let status=try permit.verified();clientActivated=true;activationDetail=status.mode=="local-sandbox" ? "本机验收授权有效" : "客户端授权有效"}
+        do{let permit=try await clientPermit(allowInteraction:allowInteraction);let status=try permit.verified();clientActivated=true;activationDetail=status.mode=="local-sandbox" ? "本机验收授权有效" : "客户端授权有效"}
         catch{clientActivated=false;activationDetail="授权尚未确认："+friendly(error)}
     }
     func activateClient(code:String)async {
@@ -85,7 +86,7 @@ struct ClientActivationView:View {
             HStack(spacing:14){
                 Button("验证并激活"){activate()}.buttonStyle(.borderedProminent).controlSize(.large).disabled(model.activationBusy || code.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
                 if model.activationBusy{ProgressView().controlSize(.small)}
-                Button("重新检查已有授权"){Task{await model.refreshClientActivation()}}.disabled(model.activationBusy)
+                Button("读取已有授权"){Task{await model.refreshClientActivation(allowInteraction:true)}}.disabled(model.activationBusy)
             }
             if model.hasActiveSession{Button("恢复澄路接管前的网络"){model.networkRiskAction = .disconnect}}
             Text("版本 \(Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "") · 激活不会更改现有代理或自动切换线路")

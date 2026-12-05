@@ -141,7 +141,7 @@ final class AppModel: ObservableObject {
         if let data=try? Data(contentsOf:Paths.root.appendingPathComponent("speed-history.json")),let saved=try? JSONDecoder().decode([SpeedMeasurement].self,from:data){speedHistory=Array(saved.filter{$0.valid}.suffix(100))}else if let sample=speedMeasurement{speedHistory=[sample]}
         if let data=try? Data(contentsOf:Paths.root.appendingPathComponent("doctor-reports.json")),let reports=try? JSONDecoder().decode([DoctorReport].self,from:data){doctorReports=reports;if let report=reports.first{diagnostics=report.items;currentReportID=report.id}}
         guard startBackgroundTasks else{return}
-        Task {if FileManager.default.fileExists(atPath:Paths.root.appendingPathComponent("business-device-id").path),Bundle.main.object(forInfoDictionaryKey:"ChengluRecovery") as? Bool != true{await BusinessRuntime.shared.start()};await refreshGuardState(attach:true)}
+        Task {await refreshGuardState(attach:true)}
         Task {await refreshPreactivationAccess()}
         Task { if let result = try? await Runner.run(Paths.engine.path, ["-v"]) { engineVersion = result.output.components(separatedBy: .newlines).first ?? "Mihomo" } }
     }

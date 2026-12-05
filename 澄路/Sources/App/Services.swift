@@ -17,7 +17,9 @@ enum Paths {
 }
 
 enum KeychainStore {
+    private static let accessLock=NSLock()
     static func set(_ value: String, for id: UUID) throws {
+        accessLock.lock();defer{accessLock.unlock()}
         let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "com.fengyu.chenglu.subscription", kSecAttrAccount as String: id.uuidString]
         let bytes=Data(value.utf8)
         let updated=SecItemUpdate(query as CFDictionary,[kSecValueData as String:bytes] as CFDictionary)
@@ -28,13 +30,18 @@ enum KeychainStore {
         guard SecItemAdd(item as CFDictionary, nil) == errSecSuccess else { throw ChengluError.message("凭据无法保存到钥匙串。") }
     }
     static func get(_ id: UUID, allowInteraction:Bool=true) throws -> String {
+        accessLock.lock();defer{accessLock.unlock()}
+        var wasAllowed=DarwinBoolean(true)
+        if !allowInteraction{SecKeychainGetUserInteractionAllowed(&wasAllowed);SecKeychainSetUserInteractionAllowed(false)}
+        defer{if !allowInteraction{SecKeychainSetUserInteractionAllowed(wasAllowed.boolValue)}}
         var query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "com.fengyu.chenglu.subscription", kSecAttrAccount as String: id.uuidString, kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]
         if !allowInteraction {let context=LAContext();context.interactionNotAllowed=true;query[kSecUseAuthenticationContext as String]=context}
         var result: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess, let data = result as? Data, let value = String(data: data, encoding: .utf8) else { throw ChengluError.message("无法读取订阅地址，请重新导入。") }
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess, let data = result as? Data, let value = String(data: data, encoding: .utf8) else { throw ChengluError.message(allowInteraction ? "钥匙串凭据未能读取，请允许当前版本访问后重试。" : "钥匙串尚未允许此构建访问已有凭据，请点“读取已有授权”并处理系统提示；原记录保留。") }
         return value
     }
     static func delete(_ id: UUID) {
+        accessLock.lock();defer{accessLock.unlock()}
         SecItemDelete([kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "com.fengyu.chenglu.subscription", kSecAttrAccount as String: id.uuidString] as CFDictionary)
     }
 }
