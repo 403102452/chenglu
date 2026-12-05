@@ -1,0 +1,3570 @@
+{
+  "created_at": "20261205-104236",
+  "files": [
+    {
+      "path": "澄路/.gitignore",
+      "bytes": 54,
+      "mode": "0o644",
+      "sha256": "bdeaadb9b36112a8be778cf5815a41999a1e7e3a0372314a49b5ce64553d7fc3"
+    },
+    {
+      "path": "澄路/Business/data/README.md",
+      "bytes": 506,
+      "mode": "0o644",
+      "sha256": "2a0051a62c4f0184e19e5fbc4341a65f7ee8ab7f63b4e368584610697b0dca81"
+    },
+    {
+      "path": "澄路/Business/package.json",
+      "bytes": 192,
+      "mode": "0o644",
+      "sha256": "641ae8c105e38e44b02e6043af0b23b7f2c4fc79ded68b3a39ac8fc1e45c35a7"
+    },
+    {
+      "path": "澄路/Business/public/account-login-test.html",
+      "bytes": 914,
+      "mode": "0o644",
+      "sha256": "b820835c19d98e6dc59a12c9531bec023e48b3d768026919b5e3cfe5119df2a2"
+    },
+    {
+      "path": "澄路/Business/public/account-login-test.js",
+      "bytes": 1720,
+      "mode": "0o644",
+      "sha256": "fa7fbbf09cef1fd79f9faebc70306bf136bc81967fe9bf3fe5f4ca25f8699806"
+    },
+    {
+      "path": "澄路/Business/public/account-secrets.js",
+      "bytes": 6646,
+      "mode": "0o644",
+      "sha256": "b9e99fd6d996071107346c3d1bd0c51d6c5eafac97b4653f297f29d0c98b99a6"
+    },
+    {
+      "path": "澄路/Business/public/app.js",
+      "bytes": 57524,
+      "mode": "0o644",
+      "sha256": "7e5b5f0c4d00445a6e31b5fd79aa2a86a67257fddbb3d591943a562a30be52db"
+    },
+    {
+      "path": "澄路/Business/public/attachment-preview.js",
+      "bytes": 3357,
+      "mode": "0o644",
+      "sha256": "9373876b9a5bfa70b616ae20a374458c17aada6f3d396aa54c15c3fed8646d88"
+    },
+    {
+      "path": "澄路/Business/public/attachment-upload.js",
+      "bytes": 2560,
+      "mode": "0o644",
+      "sha256": "9a373ac1c1d739247589db8960176088102d265076d81b21bc4afce563dc00f7"
+    },
+    {
+      "path": "澄路/Business/public/browser-test.html",
+      "bytes": 1001,
+      "mode": "0o644",
+      "sha256": "feba25b204ce6a9d41fb2365896e00b2ef27746c250e55c1d2122521db14bc33"
+    },
+    {
+      "path": "澄路/Business/public/browser-test.js",
+      "bytes": 2421,
+      "mode": "0o644",
+      "sha256": "c3051a0f39450aa194578376547a89558f3643a1ada760e30283726d8e1a5ff3"
+    },
+    {
+      "path": "澄路/Business/public/claude-coverage.js",
+      "bytes": 7305,
+      "mode": "0o644",
+      "sha256": "1b8362e9107f8ce71b3a27e180fc57a7d51c0d9b44654cfd47c9ffe476f016e2"
+    },
+    {
+      "path": "澄路/Business/public/claude-login-simulation.html",
+      "bytes": 551,
+      "mode": "0o644",
+      "sha256": "8e887624c60f6ded7feef7f957d32415e76a5d957cd8909b2372e69ff8c83f5d"
+    },
+    {
+      "path": "澄路/Business/public/delivery.js",
+      "bytes": 9946,
+      "mode": "0o644",
+      "sha256": "fe2225e9c42ccea4f395814bd0287a49d3c1b062b6dbb0c33f5dbb582ba2814d"
+    },
+    {
+      "path": "澄路/Business/public/device-binding.js",
+      "bytes": 1797,
+      "mode": "0o644",
+      "sha256": "6d030ec11798afa6d1e32a7c1f8a6633e5b91fda43d396df48a1c4911b4bb8c1"
+    },
+    {
+      "path": "澄路/Business/public/device-login.html",
+      "bytes": 249,
+      "mode": "0o644",
+      "sha256": "88877e8f2bf8b55efc2a9bf87a202d2845b4b555b3414c92bd4a36259bfbcbd0"
+    },
+    {
+      "path": "澄路/Business/public/device-login.js",
+      "bytes": 640,
+      "mode": "0o644",
+      "sha256": "2a15b6c630418275868f605249725e32137cc711c7b48c7a37f69d8fba398604"
+    },
+    {
+      "path": "澄路/Business/public/index.html",
+      "bytes": 916,
+      "mode": "0o644",
+      "sha256": "2680deb3dc5cb4e45971c1f3dcd090f15106f6634e85e6935a8b1ec42751812f"
+    },
+    {
+      "path": "澄路/Business/public/managed-network.js",
+      "bytes": 5432,
+      "mode": "0o644",
+      "sha256": "4398cc74e50c260950e540a780fd03f651521a360765c73a8be670bc08e1d6a9"
+    },
+    {
+      "path": "澄路/Business/public/style.css",
+      "bytes": 6424,
+      "mode": "0o644",
+      "sha256": "c8e7ac91d6b42d98e37f7c40bf7a4ca10dd474f95621dc3062c33cb1a92d45de"
+    },
+    {
+      "path": "澄路/Business/public/ticket-drafts.js",
+      "bytes": 8028,
+      "mode": "0o644",
+      "sha256": "b17a99e1edf9384dd0f8f9d48ff4606f61b340616c4d8043bcdc035ae34c333a"
+    },
+    {
+      "path": "澄路/Business/public/website-gateway.html",
+      "bytes": 967,
+      "mode": "0o644",
+      "sha256": "0c38e4e89fe84faed62aff5522ce50698644c17aa54102dcbb286f7ee16d823f"
+    },
+    {
+      "path": "澄路/Business/public/website-gateway.js",
+      "bytes": 1396,
+      "mode": "0o644",
+      "sha256": "2883785b9c59517cc721c58bd1d00ffd001961faa23a4dd0033dd034dbb9a558"
+    },
+    {
+      "path": "澄路/Business/src/account-login.mjs",
+      "bytes": 5664,
+      "mode": "0o644",
+      "sha256": "0775652f6f87986342bfe64b8229433e3cc64b75cd533f339cd7575c8f13374c"
+    },
+    {
+      "path": "澄路/Business/src/account-secrets.mjs",
+      "bytes": 5495,
+      "mode": "0o644",
+      "sha256": "b5c6a2c0571928a8a7cec1629be202bfb8c47bf09e1f6859c79117ef34e50262"
+    },
+    {
+      "path": "澄路/Business/src/after-sales.mjs",
+      "bytes": 7099,
+      "mode": "0o644",
+      "sha256": "01ba53c1dbbc858595ece876b03e7b5dc08d271f991292485c0e1459fe6573a8"
+    },
+    {
+      "path": "澄路/Business/src/attachment-uploads.mjs",
+      "bytes": 5746,
+      "mode": "0o644",
+      "sha256": "015c19fa2297c589dba123e1476c5f26349fc36a47e42f0028529179682b764b"
+    },
+    {
+      "path": "澄路/Business/src/attachment-validation.mjs",
+      "bytes": 2673,
+      "mode": "0o644",
+      "sha256": "96b1031b8d3d6900ce60075fd481f1cbbb9218dc494796b93606d79fbbe306be"
+    },
+    {
+      "path": "澄路/Business/src/claude-coverage.mjs",
+      "bytes": 16187,
+      "mode": "0o644",
+      "sha256": "26dbf9503c3be76779f7a683b9c6eace1ea5ec29804c549847a4130bd1784aa2"
+    },
+    {
+      "path": "澄路/Business/src/claude-handoff.mjs",
+      "bytes": 19566,
+      "mode": "0o644",
+      "sha256": "1052f249e3264dcfb8b6aaf8530d7daeb962a28fbe42f8535fc4bed6788f84a2"
+    },
+    {
+      "path": "澄路/Business/src/claude-mail-relay.mjs",
+      "bytes": 3431,
+      "mode": "0o644",
+      "sha256": "8db50a9c4e4a7e540bc720e62fc0d468185ead8fd7d829796ac5c9e1455ed8b7"
+    },
+    {
+      "path": "澄路/Business/src/commerce.mjs",
+      "bytes": 18456,
+      "mode": "0o644",
+      "sha256": "9c6f28d9233a735313b212c6d4e4e72cde07101ce528eec73d38cbc63f06f965"
+    },
+    {
+      "path": "澄路/Business/src/default-help.mjs",
+      "bytes": 5833,
+      "mode": "0o644",
+      "sha256": "15a32816a4d25b77962edf25d8bbed437c954cc6c32a875ee19dc707410a83a3"
+    },
+    {
+      "path": "澄路/Business/src/device-coverage.mjs",
+      "bytes": 11315,
+      "mode": "0o644",
+      "sha256": "3cc55ab46112ae79cbeaaf6d138544cd6130446cf311e8b4b06516bac0837d82"
+    },
+    {
+      "path": "澄路/Business/src/free-ip-screening.mjs",
+      "bytes": 9099,
+      "mode": "0o644",
+      "sha256": "2630174f86e151e0682817ed1a1481b192dbbead443bb28260fabf93ebafcd38"
+    },
+    {
+      "path": "澄路/Business/src/image-validation-worker.mjs",
+      "bytes": 3726,
+      "mode": "0o644",
+      "sha256": "80212115eb47c57f5e1bc1f89ce5dda3f0eafae64331111d825c352869955477"
+    },
+    {
+      "path": "澄路/Business/src/ingress-client.mjs",
+      "bytes": 3686,
+      "mode": "0o644",
+      "sha256": "14636793b27f74c94e3acfcb5e0bee77bfbf3531c6f931d1abeaa83089aa501d"
+    },
+    {
+      "path": "澄路/Business/src/ingress-provisioning.mjs",
+      "bytes": 17374,
+      "mode": "0o644",
+      "sha256": "51a6426eb609688bd420e05d3466cb95d5fdc27d4468d754b2fb77a3ee24f599"
+    },
+    {
+      "path": "澄路/Business/src/managed-exits.mjs",
+      "bytes": 10219,
+      "mode": "0o644",
+      "sha256": "4feac61cb159f7ee260ceef2479db68972cd7703287a109a13ddc86be5738239"
+    },
+    {
+      "path": "澄路/Business/src/managed-network.mjs",
+      "bytes": 4232,
+      "mode": "0o644",
+      "sha256": "a82bbf07a8721c34580be087de4747e02c637c3969642c6cf35690dc52dbad36"
+    },
+    {
+      "path": "澄路/Business/src/network-diagnostics.mjs",
+      "bytes": 1613,
+      "mode": "0o644",
+      "sha256": "4aa97723f52cc43f22e489310371a693389b635f1a69dd98d1ae4af7a3ce96a5"
+    },
+    {
+      "path": "澄路/Business/src/network-notices.mjs",
+      "bytes": 2299,
+      "mode": "0o644",
+      "sha256": "44531fe558a2026c90a41e9727618660e837d77e8c08b678be300c2d303b3605"
+    },
+    {
+      "path": "澄路/Business/src/network-status.mjs",
+      "bytes": 1944,
+      "mode": "0o644",
+      "sha256": "cdaca19ed320135c4f9e777f1ec0f931322a24d33e6c0ca2b069f9d6f78621e5"
+    },
+    {
+      "path": "澄路/Business/src/notifications.mjs",
+      "bytes": 2119,
+      "mode": "0o644",
+      "sha256": "01a6d5f500765fdc05f12b024976bc2f922c5c3472a55e59b25dc8ae57750a72"
+    },
+    {
+      "path": "澄路/Business/src/probe-ipqs.mjs",
+      "bytes": 3982,
+      "mode": "0o644",
+      "sha256": "e1d4543ba0bbdb245ecd5e759bb8e95b218f78fa2f2fa46c0c6da69926e372a2"
+    },
+    {
+      "path": "澄路/Business/src/redaction.mjs",
+      "bytes": 896,
+      "mode": "0o644",
+      "sha256": "1442845548f86c3f8cc48b2dd2c719326349fe7220818e95c6f42724def45b3b"
+    },
+    {
+      "path": "澄路/Business/src/refund-revocation.mjs",
+      "bytes": 6143,
+      "mode": "0o644",
+      "sha256": "2a68b3ee85b025cfe83433716159ac95d6b3b0f7fd6a28c56d4aedcff2d009c3"
+    },
+    {
+      "path": "澄路/Business/src/releases.mjs",
+      "bytes": 5651,
+      "mode": "0o644",
+      "sha256": "4b79a03a9aa17ccbdfb3cbc6f436467df326d675f30b810c90898641c0e75b55"
+    },
+    {
+      "path": "澄路/Business/src/reputation.mjs",
+      "bytes": 6588,
+      "mode": "0o644",
+      "sha256": "6fe7f28f2726f7c6f0105b926a9ebd269084bf9742ed749e4e56dc5f9894b396"
+    },
+    {
+      "path": "澄路/Business/src/screening-channel.mjs",
+      "bytes": 3333,
+      "mode": "0o644",
+      "sha256": "3a37b5074250d8f635bcb711c253f0d0f44015f62fae43c8fb2cf09bef6a0c4c"
+    },
+    {
+      "path": "澄路/Business/src/server.mjs",
+      "bytes": 20530,
+      "mode": "0o644",
+      "sha256": "dd5f200adf7d03e9de4570ecd742cc2e126d6e5c4875be093ea3d72d5241c4b0"
+    },
+    {
+      "path": "澄路/Business/src/service.mjs",
+      "bytes": 60429,
+      "mode": "0o644",
+      "sha256": "f03bb5c0eba1357c22a84ce6f1f0302b0207d091020fb18c38aecc3f08068a86"
+    },
+    {
+      "path": "澄路/Business/src/store.mjs",
+      "bytes": 7209,
+      "mode": "0o644",
+      "sha256": "726d5eab6336a606d8f777d60f261443943f189a04fbfdeec6bd1c4a8af1e51f"
+    },
+    {
+      "path": "澄路/Business/src/totp.mjs",
+      "bytes": 1605,
+      "mode": "0o644",
+      "sha256": "cf3e10184e5a7a3a15ecea0c4e45be85760fae695ec98d901b1bc6d79c290c6a"
+    },
+    {
+      "path": "澄路/Business/src/update-package.mjs",
+      "bytes": 7721,
+      "mode": "0o644",
+      "sha256": "c1b1999971fdb0e54ca5b30d6014f1539df0b8217ee4436b8f87069b1596b3a9"
+    },
+    {
+      "path": "澄路/Business/src/vendor/LICENSE-APACHE-2.0.txt",
+      "bytes": 11358,
+      "mode": "0o644",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "澄路/Business/src/vendor/image-codecs.json",
+      "bytes": 3421,
+      "mode": "0o644",
+      "sha256": "c02f11f05ee02607400b940c1d124baf3a9cfa21022b0049e84ce79203d1ff56"
+    },
+    {
+      "path": "澄路/Business/src/vendor/jpeg-js-0.4.4/LICENSE",
+      "bytes": 1448,
+      "mode": "0o644",
+      "sha256": "c0a8512eabe960492fefd4f287523eb3b5ca1518ca37ef0ec83344cd7f089cb8"
+    },
+    {
+      "path": "澄路/Business/src/vendor/jpeg-js-0.4.4/README.md",
+      "bytes": 8418,
+      "mode": "0o644",
+      "sha256": "2f0703c7c6abe7ccc7ef9982299b2f7a946082ec72e016be835c95a1e6ee64f0"
+    },
+    {
+      "path": "澄路/Business/src/vendor/jpeg-js-0.4.4/index.js",
+      "bytes": 136,
+      "mode": "0o644",
+      "sha256": "404574b5cede8905627bff9b05975c0472d50425feb6906b0a55335e6743c4b4"
+    },
+    {
+      "path": "澄路/Business/src/vendor/jpeg-js-0.4.4/lib/decoder.js",
+      "bytes": 40593,
+      "mode": "0o644",
+      "sha256": "a3f175fd6f62d142aad94d3bd90f3a30be4e076baf9b6a6fa31c8e84d9d4aa9f"
+    },
+    {
+      "path": "澄路/Business/src/vendor/jpeg-js-0.4.4/lib/encoder.js",
+      "bytes": 22120,
+      "mode": "0o644",
+      "sha256": "00bde8df2517eca556669ab6fc27b414e9ba3fc52a0a71e1e37ec7c5f19c3d34"
+    },
+    {
+      "path": "澄路/Business/src/vendor/jpeg-js-0.4.4/package.json",
+      "bytes": 643,
+      "mode": "0o644",
+      "sha256": "8a0418edb81e7bdb69d1d78c4c1aeedeecc839deb58a8eeba6f25ae92ed14e62"
+    },
+    {
+      "path": "澄路/Business/src/vendor/pngjs-7.0.0/LICENSE",
+      "bytes": 1150,
+      "mode": "0o644",
+      "sha256": "be75ef59c5cf59715588a17a82dff7dd3e83c4dba3c458676bb9311e05fbedc5"
+    },
+    {
+      "path": "澄路/Business/src/vendor/pngjs-7.0.0/README.md",
+      "bytes": 9375,
+      "mode": "0o644",
+      "sha256": "1d90045508b00719a3f9415f8a57cddfba05f9ea51746c48ffed8122ad68bf85"
+    },
+    {
+      "path": "澄路/Business/src/vendor/pngjs-7.0.0/lib/bitmapper.js",
+      "bytes": 6477,
+      "mode": "0o644",
+      "sha256": "3f2f720e3a2b4e41cdc03e9f58bb1794bec26dcd1b22568e41ce0b84ab20aeb5"
+    },
+    {
+      "path": "澄路/Business/src/vendor/pngjs-7.0.0/lib/bitpacker.js",
+      "bytes": 4670,
+      "mode": "0o644",
+      "sha256": "3f7bfabcbc82bedd0cc8551bc210b44dc1fb179fa2ce3b8b1d39fa307d8af204"
+    },
+    {
+      "path": "澄路/Business/src/vendor/pngjs-7.0.0/lib/chunkstream.js",
+      "bytes": 4249,
+      "mode": "0o644",
+      "sha256": "43c5507901554a29c5a29e555aaeb3c3987b84fb3aa8c681c1b30794a477aa85"
+    },
+    {
+      "path": "澄路/Business/src/vendor/pngjs-7.0.0/lib/constants.js",
+      "bytes": 662,
+      "mode": "0o644",
+      "sha256": "9e3b4f994ac93751e9ccb4d453e85e4f25a0b086a9f24ec92c7dcb06995bdf6c"
+    },
+    {
+      "path": "澄路/Business/src/vendor/pngjs-7.0.0/lib/crc.js",
+      "bytes": 853,
+      "mode": "0o644",
+      "sha256": "57e2328cfa361fb54f1f4b3a59e071c1ccc864095e4f3759a957cd15aa2a8b65"
+    },
+    {
+      "path": "澄路/Business/src/vendor/pngjs-7.0.0/lib/filter-pack.js",
+      "bytes": 4279,
+      "mode": "0o644",
+      "sha256": "500c1b3b34702c895e9e689143f44280687cac363447523679ec13d12bd564f6"
+    },
+    {
+      "path": "澄路/Business/src/vendor/pngjs-7.0.0/lib/filter-parse-async.js",
+      "bytes": 558,
+      "mode": "0o644",
+      "sha256": "328b6173f1a2a4d91425220a0fa421699552f254006a57ede9f4018ced50a7ee"
+    },
+    {
+      "path": "澄路/Business/src/vendor/pngjs-7.0.0/lib/filter-parse-sync.js",
+      "bytes": 483,
+      "mode": "0o644",
+      "sha256": "201a08dfab26a2903c0dabcbdfe0406b3fa33d60f59b591878329f590fac48ff"
+    },
+    {
+      "path": "澄路/Business/src/vendor/pngjs-7.0.0/lib/filter-parse.js",
+      "bytes": 4798,
+      "mode": "0o644",
+      "sha256": "b8aad6f29371f5b13b232643781a7c49f7d36d565136ddda1ed7fbaca987ce2c"
+    },
+    {
+      "path": "澄路/Business/src/vendor/pngjs-7.0.0/lib/format-normaliser.js",
+      "bytes": 2366,
+      "mode": "0o644",
+      "sha256": "c73989d85bef5d33ce571095bf0d96927261730d8b0f79c9d48f971fcbdd0be0"
+    },
+    {
+      "path": "澄路/Business/src/vendor/pngjs-7.0.0/lib/interlace.js",
+      "bytes": 2004,
+      "mode": "0o644",
+      "sha256": "3bb5d57153078ff586667e9a9d2c06db993c8ff1638e0521a9883cdeea6e1e3f"
+    },
+    {
+      "path": "澄路/Business/src/vendor/pngjs-7.0.0/lib/packer-async.js",
+      "bytes": 1162,
+      "mode": "0o644",
+      "sha256": "f50df0610749ce7b1a99abbe9e4596df7c16f96efd3848f12dd632b22cb02b45"
+    },
+    {
+      "path": "澄路/Business/src/vendor/pngjs-7.0.0/lib/packer-sync.js",
+      "bytes": 1193,
+      "mode": "0o644",
+      "sha256": "1b516238168a42704e62ba44528406188864a6ddda2ae92d1b91e5e078cdaa2d"
+    },
+    {
+      "path": "澄路/Business/src/vendor/pngjs-7.0.0/lib/packer.js",
+      "bytes": 3723,
+      "mode": "0o644",
+      "sha256": "b5f9956364c80d67c28d615ace639a5fb4d4d79d3acb235237f3050dca220e03"
+    },
+    {
+      "path": "澄路/Business/src/vendor/pngjs-7.0.0/lib/paeth-predictor.js",
+      "bytes": 372,
+      "mode": "0o644",
+      "sha256": "48555b909af708593dade8e8df75d18ecdffdb6577e362eac01eae357ef1e0e9"
+    },
+    {
+      "path": "澄路/Business/src/vendor/pngjs-7.0.0/lib/parser-async.js",
+      "bytes": 4368,
+      "mode": "0o644",
+      "sha256": "a0299cad35220de62b7180b1f984b8f77b4c0f419a580fd3c86ea3b3e971ee30"
+    },
+    {
+      "path": "澄路/Business/src/vendor/pngjs-7.0.0/lib/parser-sync.js",
+      "bytes": 2580,
+      "mode": "0o644",
+      "sha256": "266c9fb230b90075022b3f54f5710a9cacb71ca565f83fce66e7cbd1b7e9b507"
+    },
+    {
+      "path": "澄路/Business/src/vendor/pngjs-7.0.0/lib/parser.js",
+      "bytes": 7720,
+      "mode": "0o644",
+      "sha256": "574e43fea28a28cc6feb7ab62a480a86bb75411ee4bfaba76a7e9d7310b6e94c"
+    },
+    {
+      "path": "澄路/Business/src/vendor/pngjs-7.0.0/lib/png-sync.js",
+      "bytes": 252,
+      "mode": "0o644",
+      "sha256": "867b1a78dcd3e45458eb4f0af01acd48f38d3a31225bd7cb8dd8ee3966ab54be"
+    },
+    {
+      "path": "澄路/Business/src/vendor/pngjs-7.0.0/lib/png.js",
+      "bytes": 4418,
+      "mode": "0o644",
+      "sha256": "e02cecbd36327829758386dc3f0ca4a36a2339ccb5d5e824ca3556e2c3f89726"
+    },
+    {
+      "path": "澄路/Business/src/vendor/pngjs-7.0.0/lib/sync-inflate.js",
+      "bytes": 3751,
+      "mode": "0o644",
+      "sha256": "08cb8afb79a4c0ab58e94601dab22261daf6638382b211d6a7f6bfbc16d27a0b"
+    },
+    {
+      "path": "澄路/Business/src/vendor/pngjs-7.0.0/lib/sync-reader.js",
+      "bytes": 1114,
+      "mode": "0o644",
+      "sha256": "437a99bf1bf739202ae85c3018cd9174d411597cf55e7064c36976de493368f1"
+    },
+    {
+      "path": "澄路/Business/src/vendor/pngjs-7.0.0/package.json",
+      "bytes": 1812,
+      "mode": "0o644",
+      "sha256": "85b17f2f852aece03e71edb4ed4d9fddf6a0a8f0b69ac75d7f00b6592d62d37c"
+    },
+    {
+      "path": "澄路/Business/src/vps-provisioning.mjs",
+      "bytes": 5954,
+      "mode": "0o644",
+      "sha256": "c0d5f2c159ab910c266e24b947cd9abc01a3de346677268b500193cb7a848bca"
+    },
+    {
+      "path": "澄路/Business/src/website-gateway.mjs",
+      "bytes": 5708,
+      "mode": "0o644",
+      "sha256": "6e98af77f6c4a9866c180a3dbb20799eab49b482fc82f5ca1f866b9cae238a31"
+    },
+    {
+      "path": "澄路/Business/tests/account-login.test.mjs",
+      "bytes": 9244,
+      "mode": "0o644",
+      "sha256": "52212984d3b13cf2841b7bf625ec49acdbea3c7602e154bb384d5d24157f8d92"
+    },
+    {
+      "path": "澄路/Business/tests/account-secrets.test.mjs",
+      "bytes": 12368,
+      "mode": "0o644",
+      "sha256": "624cfcf676bec437ceb3a49d28dff69cff48f5c8096dbcf3bd7ae958eedfa5a8"
+    },
+    {
+      "path": "澄路/Business/tests/after-sales.test.mjs",
+      "bytes": 13725,
+      "mode": "0o644",
+      "sha256": "077eecc4ca3d918581afaffbf910b4832aeeac6d195f79eee93a5202bc82688c"
+    },
+    {
+      "path": "澄路/Business/tests/attachment-uploads.test.mjs",
+      "bytes": 12788,
+      "mode": "0o644",
+      "sha256": "93c22e900ba3df0413b038efd84d06829c3672355f8e8a464ec461009361b2af"
+    },
+    {
+      "path": "澄路/Business/tests/attachment-validation.test.mjs",
+      "bytes": 10426,
+      "mode": "0o644",
+      "sha256": "cb09448d14120f2a8c825f44639141ac26abe880cfad74a7c02bbddfe3343bce"
+    },
+    {
+      "path": "澄路/Business/tests/business.test.mjs",
+      "bytes": 19064,
+      "mode": "0o644",
+      "sha256": "a63b67b4d56b2a66bd7245196c16ce097d0b460e8f835c921b56dbb1c56392f1"
+    },
+    {
+      "path": "澄路/Business/tests/claude-coverage.test.mjs",
+      "bytes": 19442,
+      "mode": "0o644",
+      "sha256": "b653145bb533eaacb2a70cdbb0a120146283755b3aa0ba4d171f82a9f1982791"
+    },
+    {
+      "path": "澄路/Business/tests/claude-mail-relay.test.mjs",
+      "bytes": 9410,
+      "mode": "0o644",
+      "sha256": "6cd725388a4139028906a5cb0a31a8402f3ac1b7198d3ae5ca675dcd4055902e"
+    },
+    {
+      "path": "澄路/Business/tests/commerce.test.mjs",
+      "bytes": 15039,
+      "mode": "0o644",
+      "sha256": "b3e7747b63b060046516ac5e94185a7a65179e9a1ce2acff9a3b8d896c74af94"
+    },
+    {
+      "path": "澄路/Business/tests/delivery.test.mjs",
+      "bytes": 19621,
+      "mode": "0o644",
+      "sha256": "98ab5865e874c552e18c7f8d895d923ee10b3bc755b33a5ff924ffd0212aa0a5"
+    },
+    {
+      "path": "澄路/Business/tests/device-coverage.test.mjs",
+      "bytes": 7608,
+      "mode": "0o644",
+      "sha256": "a4a69eef2a63961dd6ec90a5658b649e6ab1522eb898a2c4c78cf029e3e01fab"
+    },
+    {
+      "path": "澄路/Business/tests/device-native-login.test.mjs",
+      "bytes": 7100,
+      "mode": "0o644",
+      "sha256": "221f0a2465717186ec353712903a5b4e6f2220503c6c45b8202b4abb106c8bef"
+    },
+    {
+      "path": "澄路/Business/tests/device-recovery.test.mjs",
+      "bytes": 16452,
+      "mode": "0o644",
+      "sha256": "212ee199c22b4f0e0b992a4e620dda906edfa7eca56e9ddca254c743a877b829"
+    },
+    {
+      "path": "澄路/Business/tests/free-ip-screening.test.mjs",
+      "bytes": 2681,
+      "mode": "0o644",
+      "sha256": "d7ec7383ddda68fb02835229bb66410e8ca57a2459d95c9186c9c0bf7363b868"
+    },
+    {
+      "path": "澄路/Business/tests/help.test.mjs",
+      "bytes": 5625,
+      "mode": "0o644",
+      "sha256": "cf3e4f7db232006dbeaeae9006840c7db9bb1e60c186c6e51002ca4d30b6c091"
+    },
+    {
+      "path": "澄路/Business/tests/http.test.mjs",
+      "bytes": 3846,
+      "mode": "0o644",
+      "sha256": "689766623ef99ba26ba796ea672928cec2d76396ed35bb99653686a314bcf46e"
+    },
+    {
+      "path": "澄路/Business/tests/ingress-provisioning.test.mjs",
+      "bytes": 36155,
+      "mode": "0o644",
+      "sha256": "68b96eb1900e07a826e449ed69afe737d9d171bf5db7007f8d9751d7ca99411c"
+    },
+    {
+      "path": "澄路/Business/tests/ingress-scheduling.test.mjs",
+      "bytes": 3551,
+      "mode": "0o644",
+      "sha256": "3786d339068a4c1e60123da22673da6629810c4b03405acb6d5f472fa1a52c07"
+    },
+    {
+      "path": "澄路/Business/tests/managed-exits.test.mjs",
+      "bytes": 11293,
+      "mode": "0o644",
+      "sha256": "5f7d1e3f9e2891a3f19a16ca2b38fb1c57edc6f3d486ff91426a98cd50d90916"
+    },
+    {
+      "path": "澄路/Business/tests/managed-network.test.mjs",
+      "bytes": 9924,
+      "mode": "0o644",
+      "sha256": "1abf8deafbf793edf6ab3f80e3e6a45cf8cec37161780c31afee5102a69ad996"
+    },
+    {
+      "path": "澄路/Business/tests/network-diagnostics.test.mjs",
+      "bytes": 1918,
+      "mode": "0o644",
+      "sha256": "2f5f1891634e1bdf86d66ed77e519b0c19142034a0843132b0fde47e14e12a8d"
+    },
+    {
+      "path": "澄路/Business/tests/network-status.test.mjs",
+      "bytes": 7867,
+      "mode": "0o644",
+      "sha256": "84bdee20d3b0169a0cc36648583f8b8263e6c06bdc803f4128d26bddb402612d"
+    },
+    {
+      "path": "澄路/Business/tests/notifications.test.mjs",
+      "bytes": 9171,
+      "mode": "0o644",
+      "sha256": "aa4a386f56cd269e3af1f49cfc69fe3bbc46aee9ba1756d8cfafe89edda37007"
+    },
+    {
+      "path": "澄路/Business/tests/preparation.test.mjs",
+      "bytes": 4898,
+      "mode": "0o644",
+      "sha256": "41836d49d358882e11695b282ffb8f649b49487689dca2b41df32f2d92a7d84c"
+    },
+    {
+      "path": "澄路/Business/tests/probe-ipqs.test.mjs",
+      "bytes": 6109,
+      "mode": "0o644",
+      "sha256": "1b8858c629690fbfbdcb5e7198968d6d90061eafd781a1bc7d482f6525e28239"
+    },
+    {
+      "path": "澄路/Business/tests/releases.test.mjs",
+      "bytes": 6414,
+      "mode": "0o644",
+      "sha256": "b05636b60ecfc4503f4e3062e1c5ce6ab6bb0bb2e0c7e4d089a27f185e3f4b5d"
+    },
+    {
+      "path": "澄路/Business/tests/screening-channel.test.mjs",
+      "bytes": 11560,
+      "mode": "0o644",
+      "sha256": "d0a12cea434da1d5d1d5e11d0089676f87938bc7a54ca74749283c0be7737365"
+    },
+    {
+      "path": "澄路/Business/tests/ticket-reliability.test.mjs",
+      "bytes": 15362,
+      "mode": "0o644",
+      "sha256": "615be3e0595f8e97f3b4b5d32cd331861b839ebca273379e5041c5d6f74bc16e"
+    },
+    {
+      "path": "澄路/Business/tests/traffic.test.mjs",
+      "bytes": 7650,
+      "mode": "0o644",
+      "sha256": "feba82bdbf860af97cf066155c56b5564a73743b913c697b20002efc37af708b"
+    },
+    {
+      "path": "澄路/Business/tests/website-activation.test.mjs",
+      "bytes": 3473,
+      "mode": "0o644",
+      "sha256": "7f2d95d4bbecffb9617e25ad8e85b5ff5f52787fec359468fb950abb1bf05ae3"
+    },
+    {
+      "path": "澄路/Business/tests/website-gateway.test.mjs",
+      "bytes": 7038,
+      "mode": "0o644",
+      "sha256": "ecc2a79bea07e8c3dbc8a84b7ffee2166b92608d78cb300c1beb7586fb48d271"
+    },
+    {
+      "path": "澄路/Ingress/README.md",
+      "bytes": 16209,
+      "mode": "0o644",
+      "sha256": "0bcb6ccb89fcf68fd86772b3e79a27c1faf90c0faa3e730134bb52a7d1c9f957"
+    },
+    {
+      "path": "澄路/Ingress/chenglu-entry-relay.service",
+      "bytes": 529,
+      "mode": "0o644",
+      "sha256": "1e448e3ec18b421a608253aa8356bb88ae43ea21b4d1f3b95b98c1db1e295aed"
+    },
+    {
+      "path": "澄路/Ingress/chenglu-ingress-control.service",
+      "bytes": 574,
+      "mode": "0o644",
+      "sha256": "a0996a7e90315ad4e0164ac3baa43ccac8009b275a5a23a9618386f125e96bf0"
+    },
+    {
+      "path": "澄路/Ingress/chenglu-ingress.service",
+      "bytes": 580,
+      "mode": "0o644",
+      "sha256": "aa974e516fc1ca9af90b471e0dbd76c93f33a2f9479178968105def33a924400"
+    },
+    {
+      "path": "澄路/Ingress/config.example.json",
+      "bytes": 271,
+      "mode": "0o644",
+      "sha256": "a6fdea858b4f4f0ecf46253221091e28e7794b9b95ee376df61ae2586e74b47d"
+    },
+    {
+      "path": "澄路/Ingress/entry-relay.example.json",
+      "bytes": 228,
+      "mode": "0o644",
+      "sha256": "808b25c527ad8419deae8bd85231d229d4010b05151b1949ac7f40b6df947a53"
+    },
+    {
+      "path": "澄路/Ingress/package.json",
+      "bytes": 155,
+      "mode": "0o644",
+      "sha256": "ef0a98b57f26ee01b305ac75dcf8b88406bf75949da082733d6cca5b43317082"
+    },
+    {
+      "path": "澄路/Ingress/remote-control.example.json",
+      "bytes": 353,
+      "mode": "0o644",
+      "sha256": "b4df864bd5710e918914a49a3759a65e31e62b596ce3af031ebb4d0c4409a082"
+    },
+    {
+      "path": "澄路/Ingress/src/cli.mjs",
+      "bytes": 4791,
+      "mode": "0o644",
+      "sha256": "f02ca5cb41f26c01c71b33e719af26ba74252c6f11f2328471703247ff9f0211"
+    },
+    {
+      "path": "澄路/Ingress/src/control.mjs",
+      "bytes": 3003,
+      "mode": "0o644",
+      "sha256": "d5d6e4c9f0e9fe721bb50b684b86b6765aaae8494b954402d3f38d70c24c184a"
+    },
+    {
+      "path": "澄路/Ingress/src/diagnostics.mjs",
+      "bytes": 3766,
+      "mode": "0o644",
+      "sha256": "4a5a54d79e3c529c01765151222f94b22803039c1664472de420d104ab0744c2"
+    },
+    {
+      "path": "澄路/Ingress/src/entry-relay.mjs",
+      "bytes": 4596,
+      "mode": "0o644",
+      "sha256": "de6248a43d9cc3ddd1d6c35ab2df398c6f15d222494bac924d9a63dae15146ae"
+    },
+    {
+      "path": "澄路/Ingress/src/forwarding-policy.mjs",
+      "bytes": 823,
+      "mode": "0o644",
+      "sha256": "eb7c0cd1f295b1f3959770350870e802330068f657e2e7b98c30398e038fa2f6"
+    },
+    {
+      "path": "澄路/Ingress/src/remote-control.mjs",
+      "bytes": 4828,
+      "mode": "0o644",
+      "sha256": "7f75c46f500b6f0f38ad1d99e01b4143af8aa07f1f8e3eda15e2daf82e13355a"
+    },
+    {
+      "path": "澄路/Ingress/src/server.mjs",
+      "bytes": 11053,
+      "mode": "0o644",
+      "sha256": "68b74234eaafe16e2070dd437fc0a15f1b59efcdd47e82a6a290a5b97b9b9624"
+    },
+    {
+      "path": "澄路/Ingress/src/store.mjs",
+      "bytes": 8403,
+      "mode": "0o644",
+      "sha256": "360208b1a627427732a07cc6d10ad39012c51c3f98902bbf2eec6af69f4fa0f7"
+    },
+    {
+      "path": "澄路/Ingress/src/upstream.mjs",
+      "bytes": 3832,
+      "mode": "0o644",
+      "sha256": "e093f8df89b26689f8041e604b4eec7cf980f8e89c28f9ac9c56a63d3d1de040"
+    },
+    {
+      "path": "澄路/Ingress/tests/cli.test.mjs",
+      "bytes": 6532,
+      "mode": "0o644",
+      "sha256": "faa1cc07bd2d8ed7d33c56ecc846badb132fd6c0ff6d82d812ad55079ec507bc"
+    },
+    {
+      "path": "澄路/Ingress/tests/core-integration.test.mjs",
+      "bytes": 3950,
+      "mode": "0o644",
+      "sha256": "1348da3242072c3461bf46e84cfcabfe9c1c3274ca4bb9a89efb1ad5ac6fd36a"
+    },
+    {
+      "path": "澄路/Ingress/tests/diagnostics.test.mjs",
+      "bytes": 6012,
+      "mode": "0o644",
+      "sha256": "0a4df381b3c260c92f131b94926f98789249f390a8eb95dbd0596c11d1cc73d5"
+    },
+    {
+      "path": "澄路/Ingress/tests/entry-core.test.mjs",
+      "bytes": 5639,
+      "mode": "0o644",
+      "sha256": "1b92d2a1b32f1dc77fc90f56ac4dc7d671baf5d3b0aff674088a27b1b3bac259"
+    },
+    {
+      "path": "澄路/Ingress/tests/entry-relay.test.mjs",
+      "bytes": 9142,
+      "mode": "0o644",
+      "sha256": "773e57a517e4247a44a44058bc854260527247939d5f2ec3705d6754de3fe92d"
+    },
+    {
+      "path": "澄路/Ingress/tests/forwarding-policy.test.mjs",
+      "bytes": 1738,
+      "mode": "0o644",
+      "sha256": "b6f3214a00f6f2f2cb1565038d56499bc55768e1bccca299fd6116c6e7f4ade2"
+    },
+    {
+      "path": "澄路/Ingress/tests/helpers/certificates.mjs",
+      "bytes": 1436,
+      "mode": "0o644",
+      "sha256": "215456812e50acc8f64538a4ddb5892910398afb3de5ce334f17158ef2746900"
+    },
+    {
+      "path": "澄路/Ingress/tests/helpers/fixed-upstream.mjs",
+      "bytes": 2698,
+      "mode": "0o644",
+      "sha256": "58cb0d743d7f71c7255bf2217836a4860f3bddb52002810485e08df9bb812361"
+    },
+    {
+      "path": "澄路/Ingress/tests/ingress.test.mjs",
+      "bytes": 12502,
+      "mode": "0o644",
+      "sha256": "c37a38f181385f9d106b22d9c5a657f3696372a96ce1c2d81f3bc9c20c25c6eb"
+    },
+    {
+      "path": "澄路/Ingress/tests/remote-control.test.mjs",
+      "bytes": 10158,
+      "mode": "0o644",
+      "sha256": "3483f9ad6a2be25f1549188721f4629086ca8ddaa20ae41746c58cf9d6b88bea"
+    },
+    {
+      "path": "澄路/Ingress/tests/upstream.test.mjs",
+      "bytes": 8464,
+      "mode": "0o644",
+      "sha256": "2969effe9475dac541faacd1e9c034ed67c59a15fefc3fd994624d60fb37f254"
+    },
+    {
+      "path": "澄路/README.md",
+      "bytes": 11664,
+      "mode": "0o644",
+      "sha256": "59c339f71ccdeec39ca25b7e6d6bafebafa69cdd44f6adc516df7b21a4d82684"
+    },
+    {
+      "path": "澄路/Resources/AppIcon.icns",
+      "bytes": 102169,
+      "mode": "0o644",
+      "sha256": "02bbc77471ac4b5576fc62ce5de692cf471263b01eee7faf1cfce538a6566240"
+    },
+    {
+      "path": "澄路/Resources/Mihomo-LICENSE.txt",
+      "bytes": 35149,
+      "mode": "0o644",
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    {
+      "path": "澄路/Resources/Node-LICENSE.txt",
+      "bytes": 145485,
+      "mode": "0o644",
+      "sha256": "c738ae413cf561f174e34f6961f8ca458aae2369a73640dda6234c629b98bcc4"
+    },
+    {
+      "path": "澄路/Resources/update-public-key.b64",
+      "bytes": 45,
+      "mode": "0o644",
+      "sha256": "c1cd0f06726f2506487e13356522ad4e967e7f14e4cb634e7b7d36906f598500"
+    },
+    {
+      "path": "澄路/Sources/App/AccountLoginMailCard.swift",
+      "bytes": 2573,
+      "mode": "0o644",
+      "sha256": "429aa444b36f8a84be5839e77932966bc07f4f57d726b2953aa94fc9b6d138ec"
+    },
+    {
+      "path": "澄路/Sources/App/AccountLoginWindow.swift",
+      "bytes": 15340,
+      "mode": "0o644",
+      "sha256": "105707ccc3c84d9d3d9ac91ce38077fa8748b5500fe05604bb789dda8b86c3b8"
+    },
+    {
+      "path": "澄路/Sources/App/AppModel.swift",
+      "bytes": 75660,
+      "mode": "0o644",
+      "sha256": "42674499f72899435ae07bd9a43180b4d2a69cc8139a5add806f021ce88a7bdf"
+    },
+    {
+      "path": "澄路/Sources/App/BrowserProtection.swift",
+      "bytes": 2855,
+      "mode": "0o644",
+      "sha256": "c570100a4388e9012758173600472932ab218b3d8aa126db921baee092da786b"
+    },
+    {
+      "path": "澄路/Sources/App/BusinessAgent.swift",
+      "bytes": 5292,
+      "mode": "0o644",
+      "sha256": "e23f1364a57137ac47266b452a14b94a70a4d59a93169a4778e2829bfc631c97"
+    },
+    {
+      "path": "澄路/Sources/App/BusinessCenter.swift",
+      "bytes": 19512,
+      "mode": "0o644",
+      "sha256": "56075f57b6f37075140b22db295a6b64977c144a91188dbbe1da53535a69a489"
+    },
+    {
+      "path": "澄路/Sources/App/BusinessNotifications.swift",
+      "bytes": 5694,
+      "mode": "0o644",
+      "sha256": "a70a91e3ba1dedbf999f5959efe2c141eb6dd504eca6269ec9368d6a81074d59"
+    },
+    {
+      "path": "澄路/Sources/App/ChengluApp.swift",
+      "bytes": 9618,
+      "mode": "0o644",
+      "sha256": "3c9697b7fdbee23f3f8de528d2476dda1a141ad733109cc8165b1468a68a8233"
+    },
+    {
+      "path": "澄路/Sources/App/ClaudeCoverageDependencies.swift",
+      "bytes": 1639,
+      "mode": "0o644",
+      "sha256": "85a91f845f94057218f11168b176e67f8d02f7e5505010495830624130780f7b"
+    },
+    {
+      "path": "澄路/Sources/App/ClaudeCoverageModel.swift",
+      "bytes": 15400,
+      "mode": "0o644",
+      "sha256": "9263bf1b2ee6bdfc4c8dc8d9ac3aa919687f4b793be10b23d54c565ff5bda474"
+    },
+    {
+      "path": "澄路/Sources/App/ClaudeCoverageView.swift",
+      "bytes": 6013,
+      "mode": "0o644",
+      "sha256": "b74f26c971efabc208a0ca8940b27f44c66bc15a44235745bbadc18e095588f5"
+    },
+    {
+      "path": "澄路/Sources/App/ClockSettings.swift",
+      "bytes": 1907,
+      "mode": "0o644",
+      "sha256": "22ccc4b9f157e6414043ec40e368b9aa814572e92a1080cb4116d98f5138d805"
+    },
+    {
+      "path": "澄路/Sources/App/FirstUseView.swift",
+      "bytes": 4334,
+      "mode": "0o644",
+      "sha256": "1287c9f10536f9b70fe1851373d7737e62432785632db505202b3f4471eaeb18"
+    },
+    {
+      "path": "澄路/Sources/App/HelpView.swift",
+      "bytes": 5275,
+      "mode": "0o644",
+      "sha256": "d09e2bf12a45e08bfbf7212785ca00cb3d4e0c0b1d9994a0cff6d26293441f1d"
+    },
+    {
+      "path": "澄路/Sources/App/ManagedNetworkDependencies.swift",
+      "bytes": 950,
+      "mode": "0o644",
+      "sha256": "1d1969370d582bbc491cba55c2f79a5c7e1964af6842ccb3b3e838f7d1cef76b"
+    },
+    {
+      "path": "澄路/Sources/App/ManagedNetworkModel.swift",
+      "bytes": 1908,
+      "mode": "0o644",
+      "sha256": "05f284319952f81a9e1d4a4d93990fc7c41c3c3d77bf69ba0d93eb133e3f5664"
+    },
+    {
+      "path": "澄路/Sources/App/ManagedNetworkView.swift",
+      "bytes": 7321,
+      "mode": "0o644",
+      "sha256": "4f8ff302610f6d51ec8ec4285c2f47f1820b0f4406cc57377999b887e70b5cbe"
+    },
+    {
+      "path": "澄路/Sources/App/NetworkRiskConfirmationModel.swift",
+      "bytes": 4935,
+      "mode": "0o644",
+      "sha256": "b777c6aeba05fab26555da2fa1129325747e0a3ddff16bbbf01918d01c4781f1"
+    },
+    {
+      "path": "澄路/Sources/App/NodeScreeningView.swift",
+      "bytes": 17888,
+      "mode": "0o644",
+      "sha256": "a01ba761e023daeec86760925a5781b3d711fbc6df9f79294270faa44fc77f92"
+    },
+    {
+      "path": "澄路/Sources/App/PreparationModel.swift",
+      "bytes": 6680,
+      "mode": "0o644",
+      "sha256": "1e9e3f8e89a0f9800c288bfa5d44486237b64e41cd4efc5ecca68cdbb4bc1abb"
+    },
+    {
+      "path": "澄路/Sources/App/ProcessSettings.swift",
+      "bytes": 6538,
+      "mode": "0o644",
+      "sha256": "13a345ac3e2102091201087b898a2d4b99ea8aeffab8d521ab961ac083870a0d"
+    },
+    {
+      "path": "澄路/Sources/App/ProtectionBridge.swift",
+      "bytes": 5786,
+      "mode": "0o644",
+      "sha256": "b38c1d2ee4379ca669bec5ad85f6d832a23b43d55acd66e97ad2115b26b013a4"
+    },
+    {
+      "path": "澄路/Sources/App/Services.swift",
+      "bytes": 9932,
+      "mode": "0o644",
+      "sha256": "a431be791881ecca799dc3047744f750d3e86d3a8af686cf96b831b77fc7f9b2"
+    },
+    {
+      "path": "澄路/Sources/App/UninstallView.swift",
+      "bytes": 12118,
+      "mode": "0o644",
+      "sha256": "66461b6b209e8464a94063d9eef86ec0a93d3bb45adb2f26e4fd24ee9fa02934"
+    },
+    {
+      "path": "澄路/Sources/App/UpdateSettings.swift",
+      "bytes": 13885,
+      "mode": "0o644",
+      "sha256": "f731d4687557fedf0ffdf5138bcd5a9d51046531a4d120f17171f317249f3050"
+    },
+    {
+      "path": "澄路/Sources/App/Views.swift",
+      "bytes": 43673,
+      "mode": "0o644",
+      "sha256": "170a8125a9561f435773865b7300520573a123e906b4ff92b7300b254586714e"
+    },
+    {
+      "path": "澄路/Sources/App/WebsiteAccountsDependencies.swift",
+      "bytes": 1879,
+      "mode": "0o644",
+      "sha256": "510aa3342e64bf96f3ae8216294585d0f17d03a5413d56a0efdc41cb67cb7a5b"
+    },
+    {
+      "path": "澄路/Sources/App/WebsiteAccountsModel.swift",
+      "bytes": 5425,
+      "mode": "0o644",
+      "sha256": "e5b6bf3a2fd99f15652da3384a813f3f36e8a25ec55dba938ddf4ca486c10bbf"
+    },
+    {
+      "path": "澄路/Sources/App/WebsiteAccountsView.swift",
+      "bytes": 5393,
+      "mode": "0o644",
+      "sha256": "89198fa041ad0dc0c639c72d1b896f844b870b5189ae51a5ecc074b95ee8bf8f"
+    },
+    {
+      "path": "澄路/Sources/CLI/main.swift",
+      "bytes": 6861,
+      "mode": "0o644",
+      "sha256": "acbfb17ecbd2bcf8a607e45ecb08b56affb09ac8fa014404c198007083694f40"
+    },
+    {
+      "path": "澄路/Sources/Core/AccountLoginPolicy.swift",
+      "bytes": 6543,
+      "mode": "0o644",
+      "sha256": "c328d1f614cfdac69e58836cae7122f85f668dbf5da6755da5f21439a1054ec5"
+    },
+    {
+      "path": "澄路/Sources/Core/BootstrapResolverPolicy.swift",
+      "bytes": 3470,
+      "mode": "0o644",
+      "sha256": "eab4e07ed44640b171d304ff602996263dde3bb17acb4216c06e75ab20087c56"
+    },
+    {
+      "path": "澄路/Sources/Core/BrowserLoopbackCheck.swift",
+      "bytes": 8731,
+      "mode": "0o644",
+      "sha256": "14018597b2e7bc05674d31cf961b967d6a958e621d86d8700b25659480d34a44"
+    },
+    {
+      "path": "澄路/Sources/Core/BrowserPolicyProfile.swift",
+      "bytes": 1672,
+      "mode": "0o644",
+      "sha256": "4c5d7db230500cf0e09bbbcfd5dd1e58ba95879e38581891f2c139f7f2ee311d"
+    },
+    {
+      "path": "澄路/Sources/Core/BusinessAgentPlan.swift",
+      "bytes": 2920,
+      "mode": "0o644",
+      "sha256": "8eb5882396c68efb2502b1133c5e44ad311f799e2e71689cceba5a5441cdc9ae"
+    },
+    {
+      "path": "澄路/Sources/Core/BusinessBinding.swift",
+      "bytes": 827,
+      "mode": "0o644",
+      "sha256": "3932022af49420971ef529f487d99902e2b981409dd0d87e7757b3b0c175ab94"
+    },
+    {
+      "path": "澄路/Sources/Core/BusinessHTTP.swift",
+      "bytes": 4784,
+      "mode": "0o644",
+      "sha256": "ca39471cbbea5491706375e1d005434811898da97f635543e4a65a5226b20067"
+    },
+    {
+      "path": "澄路/Sources/Core/CaptivePolicy.swift",
+      "bytes": 1075,
+      "mode": "0o644",
+      "sha256": "c0004840bf0d51c41f4430fa57ffb0736be83391d6e319c880c8f9374af42b78"
+    },
+    {
+      "path": "澄路/Sources/Core/ClaudeCoverage.swift",
+      "bytes": 8951,
+      "mode": "0o644",
+      "sha256": "f8d0f38bdea05b7f2be69188ef2a3fd2d36e2fb16a03f243f4ae6bf0e554ab9c"
+    },
+    {
+      "path": "澄路/Sources/Core/ClaudeLaunchPolicy.swift",
+      "bytes": 986,
+      "mode": "0o644",
+      "sha256": "599f446c453920a94591809f69bb3a659fff8fd9d7955d88b2638ca39f4f47fc"
+    },
+    {
+      "path": "澄路/Sources/Core/ClaudeNativeLogin.swift",
+      "bytes": 6711,
+      "mode": "0o644",
+      "sha256": "54a46b1c28e45cdd20719d7a5f1cd8aef1d9e29bd333759e5616cce06378b185"
+    },
+    {
+      "path": "澄路/Sources/Core/ClockPolicy.swift",
+      "bytes": 5026,
+      "mode": "0o644",
+      "sha256": "dc47060a94636f4fa3f30024214a317e15c8c320417ddedc9d2530efe2df783f"
+    },
+    {
+      "path": "澄路/Sources/Core/CustomerCenterURLPolicy.swift",
+      "bytes": 1939,
+      "mode": "0o644",
+      "sha256": "0aed333d6307db149d2f0b29f97d6a3029162d336f0ea5675796b6ebbfb0d30d"
+    },
+    {
+      "path": "澄路/Sources/Core/DiagnosticEvidencePolicy.swift",
+      "bytes": 1518,
+      "mode": "0o644",
+      "sha256": "ef8679fe923aef18271891839179f87447e92e0e5ed3b129efd974a5847cab41"
+    },
+    {
+      "path": "澄路/Sources/Core/DiagnosticRedactor.swift",
+      "bytes": 948,
+      "mode": "0o644",
+      "sha256": "06fe3a294615b8b5a0a7c87411b7c37a6fe2c031719993d521c5cee06c46f4a7"
+    },
+    {
+      "path": "澄路/Sources/Core/DoctorCatalog.swift",
+      "bytes": 4997,
+      "mode": "0o644",
+      "sha256": "a88a993a72f3673cc1a7775597ccd6ba75d1789bc4e6924c0420c67b9c3d0644"
+    },
+    {
+      "path": "澄路/Sources/Core/ExitTimezone.swift",
+      "bytes": 456,
+      "mode": "0o644",
+      "sha256": "c8667f643b8ce96aca602ab69c2357c459e8cd2934856af1b7905db24acacfcf"
+    },
+    {
+      "path": "澄路/Sources/Core/GuardConfig.swift",
+      "bytes": 5123,
+      "mode": "0o644",
+      "sha256": "6f9e838e0b70799fda2234ea126c86236372205439ad28d5ee30ff2e59c6c3c7"
+    },
+    {
+      "path": "澄路/Sources/Core/GuardIPC.swift",
+      "bytes": 3443,
+      "mode": "0o644",
+      "sha256": "c24c03a1d4fd25e8af05bfa31aaa6d4519e530e23400c2193403a25d2edccc03"
+    },
+    {
+      "path": "澄路/Sources/Core/GuardIntegrity.swift",
+      "bytes": 2586,
+      "mode": "0o644",
+      "sha256": "36a3b8a973676dbfb4b88f24e5dd02314a5f70fbc1bd098ea614abb1a062ad43"
+    },
+    {
+      "path": "澄路/Sources/Core/HelpCatalog.swift",
+      "bytes": 3251,
+      "mode": "0o644",
+      "sha256": "21115f4619861b42aa616a94a72745e64488e13a2011bb908300afcaeaa9543b"
+    },
+    {
+      "path": "澄路/Sources/Core/LinePolicy.swift",
+      "bytes": 497,
+      "mode": "0o644",
+      "sha256": "ca152b6a85c4707831821ffdb744e12e894827c31e61272e389f78efc6728a33"
+    },
+    {
+      "path": "澄路/Sources/Core/LocalScreeningChannel.swift",
+      "bytes": 5619,
+      "mode": "0o644",
+      "sha256": "24eb668853fcefa76bb997f67eadde72399bb6734407c05bf05bcae0e2a3cf1a"
+    },
+    {
+      "path": "澄路/Sources/Core/MachineIdentity.swift",
+      "bytes": 805,
+      "mode": "0o644",
+      "sha256": "9a3b6281268dce763573f1181031036b11162babc8684c09dfd41d8ad08bfdc3"
+    },
+    {
+      "path": "澄路/Sources/Core/ManagedProcesses.swift",
+      "bytes": 9937,
+      "mode": "0o644",
+      "sha256": "24391e86174d6b08232eae1d698bd4d5d5615d2f99b8fb3905e9b32860757023"
+    },
+    {
+      "path": "澄路/Sources/Core/ManagedScreening.swift",
+      "bytes": 831,
+      "mode": "0o644",
+      "sha256": "729cc06d01b19a2778638319cde145e7489b7329bcf3fe5f0ed2fcbe07b3ead5"
+    },
+    {
+      "path": "澄路/Sources/Core/Models.swift",
+      "bytes": 6103,
+      "mode": "0o644",
+      "sha256": "bbe8dfe56f1c11e6e7518b46453844eff45f95af9f241f49b2362e0716536701"
+    },
+    {
+      "path": "澄路/Sources/Core/NetworkConflictPolicy.swift",
+      "bytes": 4215,
+      "mode": "0o644",
+      "sha256": "cacc04474ba698908b7ecc2ca270dcc9a6bc0913e8d3cb9168c49d288e7f8dde"
+    },
+    {
+      "path": "澄路/Sources/Core/NetworkRiskAction.swift",
+      "bytes": 683,
+      "mode": "0o644",
+      "sha256": "302d8079cb80c79af6db416700f97e34a4f0c925516a4f004f50ed0877cd69e1"
+    },
+    {
+      "path": "澄路/Sources/Core/NetworkStatus.swift",
+      "bytes": 10865,
+      "mode": "0o644",
+      "sha256": "12d04cb1acd1761169c43f23dfb683d94cb8e9d8da14d87ca6b4be48805c29e3"
+    },
+    {
+      "path": "澄路/Sources/Core/NodeReputation.swift",
+      "bytes": 2720,
+      "mode": "0o644",
+      "sha256": "d90974806ec64bac8fc63d0ffeae5a7869f7e2b6ceb350583113a830647d046c"
+    },
+    {
+      "path": "澄路/Sources/Core/NodeScreening.swift",
+      "bytes": 6017,
+      "mode": "0o644",
+      "sha256": "4a0f9571f92c4ed5ea4d6fbe49530bbe307d5768aff4a92bfb757d401151f468"
+    },
+    {
+      "path": "澄路/Sources/Core/NodeScreeningRunner.swift",
+      "bytes": 11400,
+      "mode": "0o644",
+      "sha256": "1c85f67d7c7d54b0fdbddb5922568a87bde4673aa8d2fcb78749c44bc28f622f"
+    },
+    {
+      "path": "澄路/Sources/Core/NotificationPolicy.swift",
+      "bytes": 7921,
+      "mode": "0o644",
+      "sha256": "c2f946954f77c1c59d79f9b6a45ee655a76e6b52290482f848df38a04e536ba4"
+    },
+    {
+      "path": "澄路/Sources/Core/PortCheck.swift",
+      "bytes": 1792,
+      "mode": "0o644",
+      "sha256": "45440bccc9d766d0846415efa0b8191a4122f64c352166b4046f101e31b7b0e2"
+    },
+    {
+      "path": "澄路/Sources/Core/PreparationPolicy.swift",
+      "bytes": 4055,
+      "mode": "0o644",
+      "sha256": "173c762724f0994d068d361c5866326068b03b13b59a16640014ab60f5b41881"
+    },
+    {
+      "path": "澄路/Sources/Core/ProfileImporter.swift",
+      "bytes": 9209,
+      "mode": "0o644",
+      "sha256": "cf440a27ec81da3bffed5502bbd53950fe7e507c9bc5b9a817e6b58b9aee137e"
+    },
+    {
+      "path": "澄路/Sources/Core/ProtectedCoreRestart.swift",
+      "bytes": 762,
+      "mode": "0o644",
+      "sha256": "84e59467477f68da69d4dce342614210101eec059bed8228828d42f34b17b8a7"
+    },
+    {
+      "path": "澄路/Sources/Core/ProtectedScreeningSession.swift",
+      "bytes": 2472,
+      "mode": "0o644",
+      "sha256": "4b808afc55581bb26ce19be452b83388a029b8f37b28598d752378ca8edcfbe2"
+    },
+    {
+      "path": "澄路/Sources/Core/ProtectionPolicy.swift",
+      "bytes": 16134,
+      "mode": "0o644",
+      "sha256": "711a8edd3168d87c425c07b4b3333c73aae42dd50cee450426a5a5175afafd2e"
+    },
+    {
+      "path": "澄路/Sources/Core/ProxyPlan.swift",
+      "bytes": 2598,
+      "mode": "0o644",
+      "sha256": "a13aaa39b41a84e79520656f638b8c09ea46f2a4c7e58ab822968fe2d68934be"
+    },
+    {
+      "path": "澄路/Sources/Core/ProxyRecoveryPolicy.swift",
+      "bytes": 2680,
+      "mode": "0o644",
+      "sha256": "ebeb15387a3a59b1dab2c4d28b58d66ea818400d27e151a9617ac9150a755a08"
+    },
+    {
+      "path": "澄路/Sources/Core/RecoverableSettings.swift",
+      "bytes": 5464,
+      "mode": "0o644",
+      "sha256": "fb2d34d20288ab9745c7d4f5bcde4a9283a6769a61d2b47cfee34cce0f829294"
+    },
+    {
+      "path": "澄路/Sources/Core/ReputationRenewalPolicy.swift",
+      "bytes": 769,
+      "mode": "0o644",
+      "sha256": "2244e0db83bc80728cb55af5fcd2161131e183df0eb78e1aa6bf18364274f448"
+    },
+    {
+      "path": "澄路/Sources/Core/ScreeningManagement.swift",
+      "bytes": 5331,
+      "mode": "0o644",
+      "sha256": "c82271a54e0ff17fade740f4b6eadf1a1a910e05a5f752bfa631f49c9efaa773"
+    },
+    {
+      "path": "澄路/Sources/Core/ServiceComponentIdentity.swift",
+      "bytes": 922,
+      "mode": "0o644",
+      "sha256": "fcdb6bb111ee16c812c4695586291d2037329b64abe04bc0d6ab5943c3568e3f"
+    },
+    {
+      "path": "澄路/Sources/Core/ServiceInstallTransaction.swift",
+      "bytes": 13703,
+      "mode": "0o644",
+      "sha256": "dccebd7107e25ae71963485fbbf940d50a2eb3b82a56b631a806b31f4d05888d"
+    },
+    {
+      "path": "澄路/Sources/Core/SignedConfiguration.swift",
+      "bytes": 3316,
+      "mode": "0o644",
+      "sha256": "3bdaa71d651a60ac1261a2a42733a5e8f448cb220a162bc4f76dc8417a0ce10a"
+    },
+    {
+      "path": "澄路/Sources/Core/SpeedTest.swift",
+      "bytes": 4640,
+      "mode": "0o644",
+      "sha256": "60a6950a9bd0c8535c595fd2040ee1910d43d0e029414acbff997bc3a1dea649"
+    },
+    {
+      "path": "澄路/Sources/Core/StaleProxyPolicy.swift",
+      "bytes": 1201,
+      "mode": "0o644",
+      "sha256": "792288ad35302921a9021ac9c4e651f8380bb990e48275da1ee96801e1bde147"
+    },
+    {
+      "path": "澄路/Sources/Core/TrafficLedger.swift",
+      "bytes": 5464,
+      "mode": "0o644",
+      "sha256": "a6c771f493151e22462cc685ffe7ee11602cff9aa478fc0b4fdf171639cf9d1e"
+    },
+    {
+      "path": "澄路/Sources/Core/TrayStatus.swift",
+      "bytes": 1704,
+      "mode": "0o644",
+      "sha256": "48b1235a02f1362945be4df1bfbf52d153a3a3ecd19ae32fe0a520f2a8e028f4"
+    },
+    {
+      "path": "澄路/Sources/Core/UpdateLaunch.swift",
+      "bytes": 4530,
+      "mode": "0o644",
+      "sha256": "bc6ec152b0f07ea50f4cfc321a5dd4b8eae00635679e75ef1cb972845d05efe0"
+    },
+    {
+      "path": "澄路/Sources/Core/UpdatePackage.swift",
+      "bytes": 8748,
+      "mode": "0o644",
+      "sha256": "aa38be40bf4b8b5cc55f89222d8a1d6e465ef020bac8208297295f4af40d5dbc"
+    },
+    {
+      "path": "澄路/Sources/Core/UpdateTransaction.swift",
+      "bytes": 19234,
+      "mode": "0o644",
+      "sha256": "b3bca248775d8a227cfbb30c03a17f611bd0f0a6064947f95ba785b203ec70d7"
+    },
+    {
+      "path": "澄路/Sources/Core/UserRemoval.swift",
+      "bytes": 11045,
+      "mode": "0o644",
+      "sha256": "b9d4b75ce1093197aa5bdbfdf5a825e6ac33ca758904562b7e91643e018e5f39"
+    },
+    {
+      "path": "澄路/Sources/Core/WebsiteActivation.swift",
+      "bytes": 7537,
+      "mode": "0o644",
+      "sha256": "906aca5a53fc4b652d03b6d2cc87d0aabe141e7c1dcc21f0621edd2790ca57aa"
+    },
+    {
+      "path": "澄路/Sources/Core/WebsiteActivationHTTP.swift",
+      "bytes": 2474,
+      "mode": "0o644",
+      "sha256": "ed1d817eb175a3b36dc48c422d05805641a7b1d4c03a372eedb35ae21630dfec"
+    },
+    {
+      "path": "澄路/Sources/Core/WebsiteAuthority.swift",
+      "bytes": 1983,
+      "mode": "0o644",
+      "sha256": "a98a5f032a2feb396a99ab81beb2aad1792fc6e3a03876060999f6e575185033"
+    },
+    {
+      "path": "澄路/Sources/Core/WebsiteBootstrapPolicy.swift",
+      "bytes": 4161,
+      "mode": "0o644",
+      "sha256": "63b5cd8e0e769839b268e632dacdb79c94310bca919f2ae276700699dc10bf24"
+    },
+    {
+      "path": "澄路/Sources/Core/WebsitePortalPolicy.swift",
+      "bytes": 1424,
+      "mode": "0o644",
+      "sha256": "e86ce63676c39e79911c983565cfc623584777d7aa2c0bf0a59375eba73c8a72"
+    },
+    {
+      "path": "澄路/Sources/Helper/main.swift",
+      "bytes": 10475,
+      "mode": "0o644",
+      "sha256": "1e7c6dd27e93653738c6d994354a096d8d7a9011d51f148a922f6c60777533fb"
+    },
+    {
+      "path": "澄路/Sources/System/GuardBusiness.swift",
+      "bytes": 3352,
+      "mode": "0o644",
+      "sha256": "c5314de6d2e20b69868ca29fff91e63274575a86e7a292c38087c66d2d487fc1"
+    },
+    {
+      "path": "澄路/Sources/System/GuardClock.swift",
+      "bytes": 3028,
+      "mode": "0o644",
+      "sha256": "5f3793cdc73a6aa5cea370e812860f4f5b9a2df5df4a69c3f2675ea46ac7c9b5"
+    },
+    {
+      "path": "澄路/Sources/System/GuardInstall.swift",
+      "bytes": 15138,
+      "mode": "0o644",
+      "sha256": "f06f6c396564a7b9002338fca297b21b4402acae65c2210b0a6377dc378dcdec"
+    },
+    {
+      "path": "澄路/Sources/System/GuardObservation.swift",
+      "bytes": 5465,
+      "mode": "0o644",
+      "sha256": "bbf9d350cd62ed4f0b8374bf3a61c86652508d28be839a44257ae746bbbf2359"
+    },
+    {
+      "path": "澄路/Sources/System/GuardService.swift",
+      "bytes": 72152,
+      "mode": "0o644",
+      "sha256": "501a9f1ec4b9a81cb9bb48c18b8028fa9d2c73d6c63fcce398ada55e9cad3435"
+    },
+    {
+      "path": "澄路/Sources/System/ProtectedScreeningWorker.swift",
+      "bytes": 4201,
+      "mode": "0o644",
+      "sha256": "52d667010d2cc402a5a5d6a5978791fe09be3b29b021088ee78af33a828b6a59"
+    },
+    {
+      "path": "澄路/Sources/System/StaleProxyOperations.swift",
+      "bytes": 5665,
+      "mode": "0o644",
+      "sha256": "7f98313f6fab8852d0d3b8f95433a14d5832c7cce78caacced6b4ffe63aee1a3"
+    },
+    {
+      "path": "澄路/Sources/System/SystemOperations.swift",
+      "bytes": 25946,
+      "mode": "0o644",
+      "sha256": "31381b4ee08e67e0ddd4f2021c675c9a76909553f75d1ed6bf6f173e1b733593"
+    },
+    {
+      "path": "澄路/Sources/System/WebsiteBootstrapWorker.swift",
+      "bytes": 2984,
+      "mode": "0o644",
+      "sha256": "72c89ccaaa145e1cd1e91585213da2802754428d495da22f4c945948a4f22f43"
+    },
+    {
+      "path": "澄路/Sources/Updater/main.swift",
+      "bytes": 5927,
+      "mode": "0o644",
+      "sha256": "2980d3953d7dad38b77665676fee61df3ebcdea31a27dfa9c6eab9970d6d9cbb"
+    },
+    {
+      "path": "澄路/THIRD_PARTY_NOTICES.md",
+      "bytes": 2631,
+      "mode": "0o644",
+      "sha256": "934526fef76943aac4aaecf37fab56e75b568ff4ed4671dcabbe718d292a618a"
+    },
+    {
+      "path": "澄路/Tests/account_login/main.swift",
+      "bytes": 2988,
+      "mode": "0o644",
+      "sha256": "8cae1edb382107f998e35ab44a945e27f2f0dc78130e8bc8df763380d1873167"
+    },
+    {
+      "path": "澄路/Tests/account_login_mail_card/main.swift",
+      "bytes": 2807,
+      "mode": "0o644",
+      "sha256": "fb07daa8bc87cad7772df1d5297e1c36e1d5d07dc4e3f2deca6cce13c744315f"
+    },
+    {
+      "path": "澄路/Tests/account_login_webkit/main.swift",
+      "bytes": 6417,
+      "mode": "0o644",
+      "sha256": "8b1dd917ae62f778efd7647f070bcda2726cd0fc66319323e5e9d9e74d792a7f"
+    },
+    {
+      "path": "澄路/Tests/account_window_ui/main.swift",
+      "bytes": 15060,
+      "mode": "0o644",
+      "sha256": "829fc4e0bad79c574143313df5f3603407028cb6edc593f3c4befb693a2baca9"
+    },
+    {
+      "path": "澄路/Tests/attachment_ui_fixture.mjs",
+      "bytes": 1882,
+      "mode": "0o644",
+      "sha256": "31a022826116059fc97edef99f7986648a07a346ee52a3466241fb250163143a"
+    },
+    {
+      "path": "澄路/Tests/browser_loopback/main.swift",
+      "bytes": 2879,
+      "mode": "0o644",
+      "sha256": "388ece2f7b6aff170bc7f4a4dc782621fd8836c7dfd3c578764f4ab94842883f"
+    },
+    {
+      "path": "澄路/Tests/business_agent_integration.py",
+      "bytes": 4885,
+      "mode": "0o644",
+      "sha256": "639d241911a35fc035c8d35de31fcec4fceb4e4346b0c590da3ed2bf1ec6aac4"
+    },
+    {
+      "path": "澄路/Tests/business_http/main.swift",
+      "bytes": 1418,
+      "mode": "0o644",
+      "sha256": "bd6902d262667e3262c906405fd85094ef0a677f6f101ef51db7374a1ddbbd7b"
+    },
+    {
+      "path": "澄路/Tests/business_http.py",
+      "bytes": 5018,
+      "mode": "0o644",
+      "sha256": "94ed6ac7778389cd065490a62e3ad453e12300fda3a0d59b0a94710ea03143f2"
+    },
+    {
+      "path": "澄路/Tests/captive_integration.py",
+      "bytes": 5384,
+      "mode": "0o644",
+      "sha256": "ede971ceb9ed097dd6daf42d5ecc9d85cc6218ad4748490e6569c122e046bf67"
+    },
+    {
+      "path": "澄路/Tests/claude_coverage/Fixture.swift",
+      "bytes": 5672,
+      "mode": "0o644",
+      "sha256": "dc8e32ae91a94c89e4d85ec0c90abd166fe66fb292ad381c8407600b8401cf24"
+    },
+    {
+      "path": "澄路/Tests/claude_coverage/main.swift",
+      "bytes": 10419,
+      "mode": "0o644",
+      "sha256": "cdadfe8476ff3e7ed1d3bc9e0e50d0c94a176ea5dda19c1bf288e9b46c918c8d"
+    },
+    {
+      "path": "澄路/Tests/claude_native_login/main.swift",
+      "bytes": 3779,
+      "mode": "0o644",
+      "sha256": "7df8ef971036958035478e9da349fc80d552e3f8f7dda98e629e7656134278d0"
+    },
+    {
+      "path": "澄路/Tests/claude_ui_fixture.mjs",
+      "bytes": 2888,
+      "mode": "0o644",
+      "sha256": "fd5c9af7d973e9a503638d633e5974dc29f6732700d5a599e3ba64cc124de9fa"
+    },
+    {
+      "path": "澄路/Tests/clock_network.py",
+      "bytes": 4085,
+      "mode": "0o644",
+      "sha256": "3a29350e9a2299523c2ad4386db41f1340f03341392483689af48c31085d3edf"
+    },
+    {
+      "path": "澄路/Tests/clock_probe/main.swift",
+      "bytes": 884,
+      "mode": "0o644",
+      "sha256": "b471700b1a9aac3fb8915fe0232f0a11411cecc11fcd3758109ca420f15cdff6"
+    },
+    {
+      "path": "澄路/Tests/coverage_chain/main.swift",
+      "bytes": 3773,
+      "mode": "0o644",
+      "sha256": "7beb56b360a5c366e0efa33d6498036ecf49ac03c5b2eb813045b437261f04dc"
+    },
+    {
+      "path": "澄路/Tests/coverage_chain.py",
+      "bytes": 3161,
+      "mode": "0o644",
+      "sha256": "c8353f7ebb747a9218a92e52d1b579713d125ea1477d30d6c3fb81fc8757a8b7"
+    },
+    {
+      "path": "澄路/Tests/coverage_sandbox_chain.mjs",
+      "bytes": 2146,
+      "mode": "0o644",
+      "sha256": "bfe609628240ef72c83da0fb53050fde4d0f2c31a01c34e2af3ee7d853eee47e"
+    },
+    {
+      "path": "澄路/Tests/coverage_sandbox_fixture.mjs",
+      "bytes": 3281,
+      "mode": "0o644",
+      "sha256": "dc9252e40e8f43390b178395719617e9b949f890418a9bd5a6b518b4c229d83f"
+    },
+    {
+      "path": "澄路/Tests/coverage_ui/Accessibility.swift",
+      "bytes": 1876,
+      "mode": "0o644",
+      "sha256": "2e3a0da3a5f43ef45a321507c0976b3eaeddcad0f7ee5bb4201348f8c79e9638"
+    },
+    {
+      "path": "澄路/Tests/coverage_ui/main.swift",
+      "bytes": 6208,
+      "mode": "0o644",
+      "sha256": "61fda8982b3d98a5357f74ad91a4adfd64c34aae531e08d1ef297a7e18a52320"
+    },
+    {
+      "path": "澄路/Tests/free_ip_screening/main.swift",
+      "bytes": 3107,
+      "mode": "0o644",
+      "sha256": "188082384f5e44070412f7824267d65792ccf1cdd971d390f8c5d3b0e8012d7a"
+    },
+    {
+      "path": "澄路/Tests/global_egress/main.swift",
+      "bytes": 851,
+      "mode": "0o644",
+      "sha256": "7a2efa28a2b522f75633ff32a1fe5523f4cf7c5ef1f6fefec241d2d3c378fb62"
+    },
+    {
+      "path": "澄路/Tests/global_egress_integration.py",
+      "bytes": 7028,
+      "mode": "0o644",
+      "sha256": "50264be42fb3f8d73874b629ce7678cccfc1030b46f6fe7426887308ff9a474b"
+    },
+    {
+      "path": "澄路/Tests/help_probe/main.swift",
+      "bytes": 4206,
+      "mode": "0o644",
+      "sha256": "3b7da490fd7e283d21680af6f4c0dbdce3785aaec7c93021229b00c768d3563e"
+    },
+    {
+      "path": "澄路/Tests/ingress_ui_fixture.mjs",
+      "bytes": 2020,
+      "mode": "0o644",
+      "sha256": "e6fa078f53521711c0d47f0284cf6c74e14fad0e36bcdfc0260bc2ea642fcfb5"
+    },
+    {
+      "path": "澄路/Tests/integration.py",
+      "bytes": 8349,
+      "mode": "0o644",
+      "sha256": "9db3f3fb0f4793bee77210d7c694d9aeec0cf11b8c434162bb5c3a0100e9b6e5"
+    },
+    {
+      "path": "澄路/Tests/local_screening_channel/main.swift",
+      "bytes": 6931,
+      "mode": "0o644",
+      "sha256": "3811b49a07f0115158490a512eb3966de63d713df8c72b990553199058c0b581"
+    },
+    {
+      "path": "澄路/Tests/main.swift",
+      "bytes": 53849,
+      "mode": "0o644",
+      "sha256": "a3a81c61e9308916b40caefd925280e58e6043b52526190ef624ca0500d254db"
+    },
+    {
+      "path": "澄路/Tests/native_attachment_fixture.mjs",
+      "bytes": 1507,
+      "mode": "0o644",
+      "sha256": "b386644640237578d2082e4315d9fa77d0677f5323841b1a6d1fbf5ad7db8a31"
+    },
+    {
+      "path": "澄路/Tests/native_authority_chain/main.swift",
+      "bytes": 5630,
+      "mode": "0o644",
+      "sha256": "1e99c69bf5047f984f88449eab3ecf0d3c29956da4269c0f7c70fabfbb77bd23"
+    },
+    {
+      "path": "澄路/Tests/native_authority_chain.py",
+      "bytes": 10169,
+      "mode": "0o644",
+      "sha256": "69c32a48b521d9c7ebc009902b52a3f15dc53495461064441d22b1628f493582"
+    },
+    {
+      "path": "澄路/Tests/network_conflict_system/main.swift",
+      "bytes": 352,
+      "mode": "0o644",
+      "sha256": "845fa0b3afd96cc40066434e73c64959ff747842270661f1fad042cf0e56d465"
+    },
+    {
+      "path": "澄路/Tests/network_conflicts/main.swift",
+      "bytes": 3277,
+      "mode": "0o644",
+      "sha256": "0b6b6002c1bbef9be52c78f8de2127a2639329a069f72a6edf88419cf58302dd"
+    },
+    {
+      "path": "澄路/Tests/network_risk_confirmation/main.swift",
+      "bytes": 8654,
+      "mode": "0o644",
+      "sha256": "42e902df2279a2ef8f4606487a6495d314ebd7e625dc4e86c39564e77cc4fa44"
+    },
+    {
+      "path": "澄路/Tests/network_status/main.swift",
+      "bytes": 10641,
+      "mode": "0o644",
+      "sha256": "96efacb54c54eb01fd3aef19715260ce182c7ad2b2e2f95ff1f06b3b4d6be687"
+    },
+    {
+      "path": "澄路/Tests/network_status_ui/main.swift",
+      "bytes": 13397,
+      "mode": "0o644",
+      "sha256": "28969c6540f2dfaa83005fd24df9c0d79180dacd39c6d52a5cbb685976cb01e2"
+    },
+    {
+      "path": "澄路/Tests/node_reputation/main.swift",
+      "bytes": 2888,
+      "mode": "0o644",
+      "sha256": "2a2e3214d7c22b17ef3e86e6839a8393edb2e1f1d6fa57ab69304b1eb0b6078a"
+    },
+    {
+      "path": "澄路/Tests/node_screening/main.swift",
+      "bytes": 6338,
+      "mode": "0o644",
+      "sha256": "594413990c819d8dfec32b2a9e1249386df66c8d2f0a8dd51522968c7c27601d"
+    },
+    {
+      "path": "澄路/Tests/node_screening_integration.py",
+      "bytes": 6878,
+      "mode": "0o644",
+      "sha256": "76dac1a84803c9c1e4c39d18c17052d986378239f48480258426f1dd602d1abb"
+    },
+    {
+      "path": "澄路/Tests/notifications_probe/main.swift",
+      "bytes": 9421,
+      "mode": "0o644",
+      "sha256": "075e62fcc4cd2a5f7085692c8eb34784ae779814b3f3ec9c5d261b6cab5214b3"
+    },
+    {
+      "path": "澄路/Tests/process_fixture/main.swift",
+      "bytes": 160,
+      "mode": "0o644",
+      "sha256": "9e0dfab74c907bb923b72f2795945f24a73714029bcdb3875fc04988cbf6fe69"
+    },
+    {
+      "path": "澄路/Tests/process_probe/main.swift",
+      "bytes": 5153,
+      "mode": "0o644",
+      "sha256": "8df5f9cf643567f35497de0d031881b3570be3560a08b31d9f2a42724f0ecc5a"
+    },
+    {
+      "path": "澄路/Tests/protected_screening/main.swift",
+      "bytes": 6001,
+      "mode": "0o644",
+      "sha256": "cf0c0db2a9c9059ec349d483ac7c909480eec38530954863bc182ae450ecdb7b"
+    },
+    {
+      "path": "澄路/Tests/refund_browser_fixture.mjs",
+      "bytes": 1565,
+      "mode": "0o644",
+      "sha256": "e4e26bcfcd603a35553e97f735c60995098928f1427955b7fe093f1a218d71b4"
+    },
+    {
+      "path": "澄路/Tests/refund_browser_integration.py",
+      "bytes": 4774,
+      "mode": "0o644",
+      "sha256": "f55efd11676dc55566d682a4379739213c5076f2983ae1f3db3304a80010f8be"
+    },
+    {
+      "path": "澄路/Tests/screening_management/main.swift",
+      "bytes": 3952,
+      "mode": "0o644",
+      "sha256": "c8faf07d68edc26f68788e1749196b570b520ddf687316f8b0378acc4e26f6da"
+    },
+    {
+      "path": "澄路/Tests/screening_management_integration.py",
+      "bytes": 8191,
+      "mode": "0o644",
+      "sha256": "5ab84f7d8e5c69ea637cf4db67e42e9d483532242814f1b2c1a1e6d7d40b601f"
+    },
+    {
+      "path": "澄路/Tests/security_upgrade/main.swift",
+      "bytes": 12850,
+      "mode": "0o644",
+      "sha256": "3b808bebd30e6c65bd34d53f3af510c7fdc51c3e94eea57a21a074fa9cc540b3"
+    },
+    {
+      "path": "澄路/Tests/service-install.test.mjs",
+      "bytes": 7891,
+      "mode": "0o644",
+      "sha256": "691f0a5a3ba40c6db120c3874d44aceac37314d0e548f457783648fd819f43e9"
+    },
+    {
+      "path": "澄路/Tests/service_install_permission.py",
+      "bytes": 2466,
+      "mode": "0o644",
+      "sha256": "87e73081bbe3f19c98220739156087c073b5bbbe8754f965444d4b9ab8f41615"
+    },
+    {
+      "path": "澄路/Tests/service_install_probe/main.swift",
+      "bytes": 4210,
+      "mode": "0o644",
+      "sha256": "644ee69eab14c33493e59bef1048905c474d3109c6e2dedf20b0d3a33ecfe7f1"
+    },
+    {
+      "path": "澄路/Tests/settings_recovery/main.swift",
+      "bytes": 6005,
+      "mode": "0o644",
+      "sha256": "0f45dcc679a46782b36f3b87bd8ec9ee79f3fffae36f2604b9685f5ca063af66"
+    },
+    {
+      "path": "澄路/Tests/speed_integration.py",
+      "bytes": 2106,
+      "mode": "0o644",
+      "sha256": "0b29e8ba07496e453198cb3096eb6cc5c3c28725a6067d4eee630c0a4d994dfb"
+    },
+    {
+      "path": "澄路/Tests/speed_probe/main.swift",
+      "bytes": 5557,
+      "mode": "0o644",
+      "sha256": "a5661849fc0f19035605505fa8d968f0f16d2f2314b64ea6e2c1e6c76eee24c3"
+    },
+    {
+      "path": "澄路/Tests/ticket_ui_fixture.mjs",
+      "bytes": 1646,
+      "mode": "0o644",
+      "sha256": "5b87d3712371e82f809d42514bc7ffc82600fc176c944cfe2334a303d92465bd"
+    },
+    {
+      "path": "澄路/Tests/traffic_probe/main.swift",
+      "bytes": 7227,
+      "mode": "0o644",
+      "sha256": "be9eb2f0d993f46a477a89c6b0c75824e6d64708bfcd48a03db07ffaeca1f87c"
+    },
+    {
+      "path": "澄路/Tests/tray_policy/main.swift",
+      "bytes": 3224,
+      "mode": "0o644",
+      "sha256": "fab6a4a113ad155e7f41f096e24c0004de5d9624c05995229fad63c736942099"
+    },
+    {
+      "path": "澄路/Tests/update-package.test.mjs",
+      "bytes": 6498,
+      "mode": "0o644",
+      "sha256": "21bd2144e0886ea7e453e865bba10d72ef5dbf3388ea17f2bbfb26535c6a0102"
+    },
+    {
+      "path": "澄路/Tests/update-transaction.test.mjs",
+      "bytes": 12464,
+      "mode": "0o644",
+      "sha256": "547c585ae88444de2b1d6c215d6739619da7e27e16905896833db6468d6f5d06"
+    },
+    {
+      "path": "澄路/Tests/update_app_fixture/main.swift",
+      "bytes": 653,
+      "mode": "0o644",
+      "sha256": "75ac250c46e843aaa2d20fa542d5b29ce3016719b1990ed25b5aa17d8191bda5"
+    },
+    {
+      "path": "澄路/Tests/update_probe/main.swift",
+      "bytes": 1048,
+      "mode": "0o644",
+      "sha256": "37d0de285aef7bde7256775d9825f4604119ffa1fe4ba47e80e2ac42b51dd240"
+    },
+    {
+      "path": "澄路/Tests/update_transaction_probe/main.swift",
+      "bytes": 1437,
+      "mode": "0o644",
+      "sha256": "4cbec27028af6a37e9456cf45b28de7cd3848e9c0df0ffedb531ca361cd1221c"
+    },
+    {
+      "path": "澄路/Tests/user_removal/main.swift",
+      "bytes": 8443,
+      "mode": "0o644",
+      "sha256": "d94a0697641f1c48f05dce61611c6187933c0a05267f74e2a14c97d029746059"
+    },
+    {
+      "path": "澄路/Tests/website_accounts/main.swift",
+      "bytes": 12650,
+      "mode": "0o644",
+      "sha256": "93c7c77698503ba2200d79094c67248edd5b8ca4619c8c532a8d7a1237ce96d3"
+    },
+    {
+      "path": "澄路/Tests/website_activation/main.swift",
+      "bytes": 8521,
+      "mode": "0o644",
+      "sha256": "8619369328d7ea37cbde91fedeb96cf3f050193c518ddcd34b9547f1fcb6873d"
+    },
+    {
+      "path": "澄路/Tests/website_authority/main.swift",
+      "bytes": 3227,
+      "mode": "0o644",
+      "sha256": "2ed6da467c32601a06ca04fc31ff9e8f6048da180c187b2342f99226f1b84376"
+    },
+    {
+      "path": "澄路/Tests/website_bootstrap/main.swift",
+      "bytes": 8313,
+      "mode": "0o644",
+      "sha256": "f07c173a4bb3f561089d57bfbca9ab7752b0d9ca5a757622358b690f43f5a6c0"
+    },
+    {
+      "path": "澄路/Tests/website_bootstrap_integration.py",
+      "bytes": 8295,
+      "mode": "0o644",
+      "sha256": "b7249cc4b219a6d54a800d25fc4dac0d4051d9a81ce5cfea91c0eb96376820ce"
+    },
+    {
+      "path": "澄路/docs/acceptance-cases.json",
+      "bytes": 121866,
+      "mode": "0o644",
+      "sha256": "74ba0bb0ac49494debd252cf1837a56d9f7f1fb79bfc6068bded1135a968e0c8"
+    },
+    {
+      "path": "澄路/docs/account-history-20261205.md",
+      "bytes": 2707,
+      "mode": "0o644",
+      "sha256": "8c34ee7c3d381f10373cc3a4b7712a6168c47d97dcd2de266f620af5ee4e69ba"
+    },
+    {
+      "path": "澄路/docs/account-replacement-20261205.md",
+      "bytes": 3772,
+      "mode": "0o644",
+      "sha256": "466c947a5fa8a06c82766489f99152cbea8a5fce68cbe92266081af709ccf986"
+    },
+    {
+      "path": "澄路/docs/archive/README-0.1.0.md",
+      "bytes": 6844,
+      "mode": "0o644",
+      "sha256": "c0e5efb0da23ef646d2799b85147007a94bdfc08ae15fe63ac0571362a8198df"
+    },
+    {
+      "path": "澄路/docs/archive/verification-0.1.0.md",
+      "bytes": 3880,
+      "mode": "0o644",
+      "sha256": "31e5a00470566f7361b245cced96e19fdca605ac0f1c78e35541fd7c733f2430"
+    },
+    {
+      "path": "澄路/docs/attachment-chunks-20261204.md",
+      "bytes": 2715,
+      "mode": "0o644",
+      "sha256": "bb45e0d4b81c045fd27905791210723927ab9c1c16e89ab8ac9c5c77cb5f5ccb"
+    },
+    {
+      "path": "澄路/docs/attachment-verification-20261204.md",
+      "bytes": 3168,
+      "mode": "0o644",
+      "sha256": "eeb06126a923eb78c9459800c2323a1221eeaa2c68b7306982de06b28c4ff036"
+    },
+    {
+      "path": "澄路/docs/claude-coverage.md",
+      "bytes": 8064,
+      "mode": "0o644",
+      "sha256": "2713230c406686da054f9a8a61b9dc8dab3a57bb62ec2523513893eecdb4c8ae"
+    },
+    {
+      "path": "澄路/docs/claude-network-evidence-20261204.md",
+      "bytes": 13983,
+      "mode": "0o644",
+      "sha256": "babb03420e99bfe84e903cadb14f3931998f507cdb75436f71219fe5f843bb17"
+    },
+    {
+      "path": "澄路/docs/coverage-admin-20261205.md",
+      "bytes": 2604,
+      "mode": "0o644",
+      "sha256": "24a22ea2ccaaaf0747ff493eccef3f425516c74f9ccb81defb0e5ccd6a117998"
+    },
+    {
+      "path": "澄路/docs/coverage-ledger-20261205.md",
+      "bytes": 4107,
+      "mode": "0o644",
+      "sha256": "ea40148fa4fbdba8ff7e9dd31982382bc9757917742e994df84c7a3e8ebee267"
+    },
+    {
+      "path": "澄路/docs/coverage-sandbox-20261205.md",
+      "bytes": 3592,
+      "mode": "0o644",
+      "sha256": "f41f5cedc6f664eb0f9839241ba66d6a6fc3179d46a55d18f6099a1d3449e180"
+    },
+    {
+      "path": "澄路/docs/current-delivery-gaps-20261205.md",
+      "bytes": 5348,
+      "mode": "0o644",
+      "sha256": "89238d1e640fc2d06ee7a1cabc8b1482a6a99fe56a5e0587bcb4c9295a5f31bf"
+    },
+    {
+      "path": "澄路/docs/design/business-console.md",
+      "bytes": 1360,
+      "mode": "0o644",
+      "sha256": "5096bdcd376790e0d0cd8f371bf55201ef65978248fe66636b646c62237aa8ac"
+    },
+    {
+      "path": "澄路/docs/design.md",
+      "bytes": 1348,
+      "mode": "0o644",
+      "sha256": "7f16f3e2a834093befca844b0fd3fb104d3a53cc5c7d7868075a5abdbafe2fd7"
+    },
+    {
+      "path": "澄路/docs/device-renewal-entry-20261205.md",
+      "bytes": 3192,
+      "mode": "0o644",
+      "sha256": "17cea09cbe5935910049c3f3c04396ee44e326498f764aae00c6c011f7b642df"
+    },
+    {
+      "path": "澄路/docs/fixed-upstream-20261205.md",
+      "bytes": 4612,
+      "mode": "0o644",
+      "sha256": "e0d0908e569ca37a90b27e4c9d5319ede7a9b315e54b120775fd3377ee9b72d0"
+    },
+    {
+      "path": "澄路/docs/formal-coverage-gap-20261205.md",
+      "bytes": 2195,
+      "mode": "0o644",
+      "sha256": "d2458f43ad0191d7518e6ef8c3dd2eefe30882a9979d649a61fb54e667165639"
+    },
+    {
+      "path": "澄路/docs/gmail-team-invite-20261205.md",
+      "bytes": 4738,
+      "mode": "0o644",
+      "sha256": "f66ad9212870920a14887ea76fb1c621e6fd2069b9b1145e0677032f2eaacf06"
+    },
+    {
+      "path": "澄路/docs/guard-business-http-20261205.md",
+      "bytes": 2510,
+      "mode": "0o644",
+      "sha256": "c55bf5f78a70ff3c2f8621d871a299a95177dc0699973a7cfb8f11415b5e59b5"
+    },
+    {
+      "path": "澄路/docs/implementation-state.md",
+      "bytes": 33331,
+      "mode": "0o644",
+      "sha256": "06908e132af637027ce0e4861555df295c3d12fb09d088eb8d6bf287ff2d6573"
+    },
+    {
+      "path": "澄路/docs/infrastructure-preparation.md",
+      "bytes": 16759,
+      "mode": "0o644",
+      "sha256": "b591a337b7dfd23b7e6f300b5ddeed3afba70e0497ca87a3a751d71b57aea483"
+    },
+    {
+      "path": "澄路/docs/ingress-business-bridge-20261204.md",
+      "bytes": 5385,
+      "mode": "0o644",
+      "sha256": "de9f5472d761a7ba4d62bc222e820544fc6638f5ec52f00274b87980c8173c46"
+    },
+    {
+      "path": "澄路/docs/ingress-scheduling-20261205.md",
+      "bytes": 4131,
+      "mode": "0o644",
+      "sha256": "e97432808d46d66722a5e74269b6afaebffe9800cf318bf72b609186371b2946"
+    },
+    {
+      "path": "澄路/docs/local-business-flows.md",
+      "bytes": 11597,
+      "mode": "0o644",
+      "sha256": "fd8fa901dbf7c0788afe0a424a679436dd1ba95899f49fa754885d5ed83ebb31"
+    },
+    {
+      "path": "澄路/docs/local-screening-channel-20261204.md",
+      "bytes": 4601,
+      "mode": "0o644",
+      "sha256": "707b4dead25f51f4a1afe2f46afe8ec5adb333d04edcc44cbd92e8aa20d7eb7a"
+    },
+    {
+      "path": "澄路/docs/local-updates.md",
+      "bytes": 5528,
+      "mode": "0o644",
+      "sha256": "6c8703b8b6184457fa89f3fb4083e411e2b018de36c240a3a8c7b9f72f82f5d6"
+    },
+    {
+      "path": "澄路/docs/macos-security-upgrade-20261204.md",
+      "bytes": 12080,
+      "mode": "0o644",
+      "sha256": "4021f99ad934d2cd5ac9ea673e32ae199fc34f0e4947fbb5a36f49dc605b6331"
+    },
+    {
+      "path": "澄路/docs/managed-network-compatibility-20261204.md",
+      "bytes": 3755,
+      "mode": "0o644",
+      "sha256": "1be107dbc153caf3d0484e1dd6dd5abe9c26aa5f71e4c348835574ce941afc56"
+    },
+    {
+      "path": "澄路/docs/multi-entry-20261205.md",
+      "bytes": 4370,
+      "mode": "0o644",
+      "sha256": "e1d81863c5dc092c53cbbebd8e962e88fe0407c51b0612db15b558dbfa9d56cf"
+    },
+    {
+      "path": "澄路/docs/multiple-attachments-20261204.md",
+      "bytes": 2290,
+      "mode": "0o644",
+      "sha256": "75e74f05c32e761be6c1fce9bfaff8fc6e171cf9b05826b55e96072da63acbd6"
+    },
+    {
+      "path": "澄路/docs/native-account-entry-20261205.md",
+      "bytes": 4326,
+      "mode": "0o644",
+      "sha256": "260a54dded882f5dd1c05f7fcdf1835e9536e15e6796473aec331b3b714734a0"
+    },
+    {
+      "path": "澄路/docs/native-account-window-20261205.md",
+      "bytes": 3231,
+      "mode": "0o644",
+      "sha256": "189e8780d802c5ace7566745e750b7d28612453dc76bf203a00b78d7f6d03aef"
+    },
+    {
+      "path": "澄路/docs/native-authority-chain-20261205.md",
+      "bytes": 4407,
+      "mode": "0o644",
+      "sha256": "ba433ffa40446a46094b816cf52c220d802e6c5a2adca7f5f13655d1952909fb"
+    },
+    {
+      "path": "澄路/docs/native-claude-login-20261204.md",
+      "bytes": 4936,
+      "mode": "0o644",
+      "sha256": "a4e5b1dc9a7caac11388519d874f6af050448c56ff491e5d454ba03a5bb8a28a"
+    },
+    {
+      "path": "澄路/docs/native-coverage-20261205.md",
+      "bytes": 3988,
+      "mode": "0o644",
+      "sha256": "bc387055b7883623fcf1e81d65294229735216afa6716e7e4229f4c9075bfc6c"
+    },
+    {
+      "path": "澄路/docs/native-device-activation-20261205.md",
+      "bytes": 7443,
+      "mode": "0o644",
+      "sha256": "405ea5242910d84576d1ff3df9d67d5dc93cd577001bf2a8b59b2018cb0c37af"
+    },
+    {
+      "path": "澄路/docs/native-integration-20261204.md",
+      "bytes": 1732,
+      "mode": "0o644",
+      "sha256": "8975820a3dd1861137561d2b987327786648fdbd91d4756dec9ead3ae7792292"
+    },
+    {
+      "path": "澄路/docs/native-network-status-20261205.md",
+      "bytes": 3506,
+      "mode": "0o644",
+      "sha256": "61dea35a15a98cd7b7a5f5bf6ac3693d5697f5e1aff5d7707be3ad85ec629d7f"
+    },
+    {
+      "path": "澄路/docs/network-conflicts.md",
+      "bytes": 1685,
+      "mode": "0o644",
+      "sha256": "b3fc451f6a929ca63f317ecd66e2e7291857172f847232d83a0fb6c8296fe0b0"
+    },
+    {
+      "path": "澄路/docs/network-diagnostics-20261205.md",
+      "bytes": 4446,
+      "mode": "0o644",
+      "sha256": "bff1c63b938d6d62058209dbc728caa4ee36ba9f49a44a6b9f1bad0cf60705e1"
+    },
+    {
+      "path": "澄路/docs/network-evidence-review-20261205.md",
+      "bytes": 11601,
+      "mode": "0o644",
+      "sha256": "2a502c27a48d3c224fd4603703ff07f103bc0a7823a55c7247f7aa7ec4f0f262"
+    },
+    {
+      "path": "澄路/docs/network-probe-sources.md",
+      "bytes": 3975,
+      "mode": "0o644",
+      "sha256": "8cab425538669ed67234297ffd9726c8f037dac821508c474ce8b06dc2fcb657"
+    },
+    {
+      "path": "澄路/docs/network-quota-notifications-20261205.md",
+      "bytes": 3907,
+      "mode": "0o644",
+      "sha256": "443dab9f639eeb70c141aea2984db541f35ab92c05bcb8897e9daeef1634883d"
+    },
+    {
+      "path": "澄路/docs/network-risk-confirmation-20261205.md",
+      "bytes": 3224,
+      "mode": "0o644",
+      "sha256": "ba1daad0a2138d0ae2ca58622b6cf81bd3f2fff252efbbfb46a5b9a3160760d8"
+    },
+    {
+      "path": "澄路/docs/node-screening.md",
+      "bytes": 6153,
+      "mode": "0o644",
+      "sha256": "958286ca3a5698ffb01657a5f1a9abb4b578a77925cf3ae874cc6ec6239f0d05"
+    },
+    {
+      "path": "澄路/docs/parity-ledger.md",
+      "bytes": 24605,
+      "mode": "0o644",
+      "sha256": "5b79742a2307b5016b4f20401ad7354411db57f10fe586004fb48dfac542e62e"
+    },
+    {
+      "path": "澄路/docs/protected-screening-management-20261204.md",
+      "bytes": 4580,
+      "mode": "0o644",
+      "sha256": "1f5b867cd37d34ed454d1db08282928fe769450e3fce5db764c1d523a0859f81"
+    },
+    {
+      "path": "澄路/docs/protection-review.md",
+      "bytes": 19184,
+      "mode": "0o644",
+      "sha256": "0a1a2318f55efb7a2506f78f70ef8d8cd3137606e193657a74dfb5fbd8531930"
+    },
+    {
+      "path": "澄路/docs/refund-revocation-gate-20261205.md",
+      "bytes": 4564,
+      "mode": "0o644",
+      "sha256": "a841e3c1165fa4d9d572245252036e8c8ebaac191090ae74431a217de053dc77"
+    },
+    {
+      "path": "澄路/docs/remote-ingress-control-20261205.md",
+      "bytes": 5690,
+      "mode": "0o644",
+      "sha256": "40e01e3197288a6b195193128c728836f1a3ff1f6e7e56326ccda232727be4f9"
+    },
+    {
+      "path": "澄路/docs/shared-network-authority-20261205.md",
+      "bytes": 3513,
+      "mode": "0o644",
+      "sha256": "2f45f2a2c562c3882d33a72c315b38acfcc04c0c2893441ef9dac23320b8a9e7"
+    },
+    {
+      "path": "澄路/docs/verification.md",
+      "bytes": 35079,
+      "mode": "0o644",
+      "sha256": "407a97d24f178f8ed1d4ad68c7ba11dcb6e74e304341e0cd04ce8c2698965f65"
+    },
+    {
+      "path": "澄路/docs/website-account-link.md",
+      "bytes": 965,
+      "mode": "0o644",
+      "sha256": "e67dd2e9cdee6687a9ea0f7742191dc0dbd5cceefab887eb8f328d43166653a9"
+    },
+    {
+      "path": "澄路/docs/website-bootstrap-20261205.md",
+      "bytes": 5138,
+      "mode": "0o644",
+      "sha256": "653cc7f76ccebc18262be9ef2ffeaf5074d4a970bb4ff27f5b58b315aff200c7"
+    },
+    {
+      "path": "澄路/docs/website-ingress-bridge-20261205.md",
+      "bytes": 3539,
+      "mode": "0o644",
+      "sha256": "4d4abb143228db0e19ddf2765d9b8dacdb19b4f5ba6bf351a808cc1791bef761"
+    },
+    {
+      "path": "澄路/docs/website-parity-20261204.md",
+      "bytes": 12015,
+      "mode": "0o644",
+      "sha256": "234e75bfa4d9f14520cd7100ea620f734e5a5fc239739a9bfb951e12d8c8dfb8"
+    },
+    {
+      "path": "澄路/docs/网络采购与上线清单-20261204.md",
+      "bytes": 7071,
+      "mode": "0o644",
+      "sha256": "84429ea52a39fefd40cd1d0c0163a8179e1f220ffca75db49a752f886a2cbfdc"
+    },
+    {
+      "path": "澄路/scripts/build-qa.sh",
+      "bytes": 681,
+      "mode": "0o644",
+      "sha256": "e1ed5086b52ac8839d920a8d415f909a3b265c0019ec6fb68d671325f97ced16"
+    },
+    {
+      "path": "澄路/scripts/build.sh",
+      "bytes": 4740,
+      "mode": "0o644",
+      "sha256": "3ee4206567144507da642f67c9cae0d3505be4bd8641d166179167e6b9234aa9"
+    },
+    {
+      "path": "澄路/scripts/check-pf.sh",
+      "bytes": 338,
+      "mode": "0o644",
+      "sha256": "88d7c550ab6946462c53412941c956926c086c1a1d052ef463f07cf330853f3c"
+    },
+    {
+      "path": "澄路/scripts/claude-demo.command",
+      "bytes": 172,
+      "mode": "0o644",
+      "sha256": "8ad1a18a648221a03580b93502d6e515b6cc5070461a08b70a11cd23d7efef53"
+    },
+    {
+      "path": "澄路/scripts/create-icon.swift",
+      "bytes": 2108,
+      "mode": "0o644",
+      "sha256": "ff7773c109ff26cbe4eb2b765af1ba5f7b74d80a75bc47b3af2411b313a32cda"
+    },
+    {
+      "path": "澄路/scripts/install-website-authority.py",
+      "bytes": 2455,
+      "mode": "0o644",
+      "sha256": "89710362049019c517de9dd0b617db31a6c00c2d0d1637a67694f73762526ec7"
+    },
+    {
+      "path": "澄路/scripts/package.sh",
+      "bytes": 7715,
+      "mode": "0o644",
+      "sha256": "0d64704eb7a3e92fe49a2e9ea6a70785285ddd068b79397eac7b86a12f1ad3f7"
+    },
+    {
+      "path": "澄路/scripts/release.mjs",
+      "bytes": 3598,
+      "mode": "0o644",
+      "sha256": "f47111a84d25c677141c0fce271f034e8a698d80ede6bd5ac6a2e9f0084fa3b5"
+    },
+    {
+      "path": "澄路/scripts/test-account-login.sh",
+      "bytes": 983,
+      "mode": "0o755",
+      "sha256": "c1d79c5bd33ac16587294966bb867b3e2f38712827ec9f238a36d744e91e1524"
+    },
+    {
+      "path": "澄路/scripts/test-account-window-ui.sh",
+      "bytes": 729,
+      "mode": "0o644",
+      "sha256": "279fcb0b616dab82d881b4920b68b9a01190fb60d132d9982866e8bdfd4dfa7b"
+    },
+    {
+      "path": "澄路/scripts/test-business-http.sh",
+      "bytes": 364,
+      "mode": "0o644",
+      "sha256": "c4a3560f9601e8e19462bcc9490f7a447473f5c29894391df37566311e6a8f4b"
+    },
+    {
+      "path": "澄路/scripts/test-coverage-ui.sh",
+      "bytes": 508,
+      "mode": "0o644",
+      "sha256": "9aa13191d2705e23cc20748886fb41b5d35d0f2eb9a11222ba1de4d312c7933c"
+    },
+    {
+      "path": "澄路/scripts/test-coverage.sh",
+      "bytes": 687,
+      "mode": "0o644",
+      "sha256": "fb067d230178821227077dfab997185373a09307f3fcbc2dc6724cd3c1e06b5a"
+    },
+    {
+      "path": "澄路/scripts/test-native-authority-chain.sh",
+      "bytes": 472,
+      "mode": "0o644",
+      "sha256": "d0bf09425d23074160e13bc5ed2b5926e8d440f5eeb8c716a725688d2baaa7eb"
+    },
+    {
+      "path": "澄路/scripts/test-network-status-ui.sh",
+      "bytes": 636,
+      "mode": "0o644",
+      "sha256": "f60cdc304a0721615015ba846af01d665b5dce96acb9044f0042d14bf9f9e6a1"
+    },
+    {
+      "path": "澄路/scripts/test-network-status.sh",
+      "bytes": 405,
+      "mode": "0o644",
+      "sha256": "112f1926fe951fb684dc63d48b8f6284e23f6e27f9dbf846f7d86b5b17eefb43"
+    },
+    {
+      "path": "澄路/scripts/test-website-authority.sh",
+      "bytes": 541,
+      "mode": "0o644",
+      "sha256": "2e590f9ce7666ef75a1a01546ea49859a558425bd3f48857d67f3590872c2e41"
+    },
+    {
+      "path": "澄路/scripts/test.sh",
+      "bytes": 8223,
+      "mode": "0o644",
+      "sha256": "0c73825ad62432806fab09e216cc5938f9b8f16cdf983b6e7655b156f07c39a4"
+    },
+    {
+      "path": "澄路/scripts/unpack-vps.py",
+      "bytes": 881,
+      "mode": "0o644",
+      "sha256": "cba506d0121f1860f53b2d5ff8ee2d88f2f2f1a478d9e9dcacb69e6e8c2df1d6"
+    },
+    {
+      "path": "澄路/scripts/verify-package.py",
+      "bytes": 3830,
+      "mode": "0o644",
+      "sha256": "ce42b7146708a7579019e7da53e09797da5b9bc18ad4123ceb0257a8b75051b5"
+    },
+    {
+      "path": "澄路官网/.gitignore",
+      "bytes": 260,
+      "mode": "0o644",
+      "sha256": "8979f20d25880be3c2af9501fadf1e95974ff6ee140a76cc60dcad6ca314b8bb"
+    },
+    {
+      "path": "澄路官网/ADMIN_UI_SPEC.md",
+      "bytes": 12588,
+      "mode": "0o644",
+      "sha256": "778052eb9476dc91676cfd4f3c58767f62b10d0768e23bf20356166abe59633e"
+    },
+    {
+      "path": "澄路官网/AUDIT.md",
+      "bytes": 26785,
+      "mode": "0o644",
+      "sha256": "be00079122b38782cd3809ff482a33f1cd1c70e8a429596c229e9eded6fc446e"
+    },
+    {
+      "path": "澄路官网/Claude原生登录接入.md",
+      "bytes": 4993,
+      "mode": "0o644",
+      "sha256": "bb3fefc6c9c4e9098645171e81c5beccc8f7ecc270a4143e08f44d4e5e75e80d"
+    },
+    {
+      "path": "澄路官网/README.md",
+      "bytes": 21530,
+      "mode": "0o644",
+      "sha256": "7fd8bd6451ed93d5b0473440bea8f389c232fc95704cf02dd717ff19fe986bb3"
+    },
+    {
+      "path": "澄路官网/VERIFICATION.md",
+      "bytes": 44239,
+      "mode": "0o644",
+      "sha256": "addf8d5898b27226e7a50b3764b734c7aaee3259e6c52c6a66fe500c353a76a1"
+    },
+    {
+      "path": "澄路官网/WEBSITE_ALIGNMENT.md",
+      "bytes": 7221,
+      "mode": "0o644",
+      "sha256": "2f4465b48de50ec88fce188d46ad28624fc473c15913e1b88e53519d1f013e5f"
+    },
+    {
+      "path": "澄路官网/account_login.py",
+      "bytes": 11903,
+      "mode": "0o644",
+      "sha256": "ad669e621d7497a62d5c978832cdcefd70bba48f9fa10ad297677ed486d8a7f8"
+    },
+    {
+      "path": "澄路官网/account_replacement.py",
+      "bytes": 6700,
+      "mode": "0o644",
+      "sha256": "f9b8b5f525768888122142a9d17b78325e9daead76a9734a769ffc2d2846a173"
+    },
+    {
+      "path": "澄路官网/account_vault.py",
+      "bytes": 12020,
+      "mode": "0o644",
+      "sha256": "828f9a50bbabf093ca55b33b135fa7ce0fd965bfae03d0b3a96c84a59f97f5c7"
+    },
+    {
+      "path": "澄路官网/claude_coverage.py",
+      "bytes": 18928,
+      "mode": "0o644",
+      "sha256": "2cedc3c000e64eaab04c51387351d3e2643a0593b71d890f7f215fe503553334"
+    },
+    {
+      "path": "澄路官网/claude_refunds.py",
+      "bytes": 11319,
+      "mode": "0o644",
+      "sha256": "8c794824d06732d008bf076159862e2be4c828d3802d0f33854e1c28323c5d7e"
+    },
+    {
+      "path": "澄路官网/client_authority.py",
+      "bytes": 29241,
+      "mode": "0o644",
+      "sha256": "55fd1e65378c3ff4d8a920412f7a369762c30d11115c20d02561d431d37f04fa"
+    },
+    {
+      "path": "澄路官网/client_forwarded_mail.py",
+      "bytes": 4170,
+      "mode": "0o644",
+      "sha256": "53189c4097fafd5b12afdf11fe3b7fed0498eed6d21e21eaeb275a32ee060f47"
+    },
+    {
+      "path": "澄路官网/client_login.py",
+      "bytes": 11410,
+      "mode": "0o644",
+      "sha256": "47a7ff74b1dbc5afd39fa606d640de49a49a15ecf1a4edae83dde9577b43ea53"
+    },
+    {
+      "path": "澄路官网/client_login_mail.py",
+      "bytes": 7883,
+      "mode": "0o644",
+      "sha256": "37defb966f7ad9cc8d2eb00dac0c7108ad7c120cbed7499fb394ae5dd65a96d3"
+    },
+    {
+      "path": "澄路官网/client_reputation.py",
+      "bytes": 5328,
+      "mode": "0o644",
+      "sha256": "ca9815aebf207d488f866b475a8412fa70ec20a360d6adeff97e38ae597d7f60"
+    },
+    {
+      "path": "澄路官网/cloudflare_mail.py",
+      "bytes": 4727,
+      "mode": "0o644",
+      "sha256": "ccaf9913a48475ad41664f86ad079d1aa16e72e87a025d98c2887de26426c71e"
+    },
+    {
+      "path": "澄路官网/customer_login_mail.py",
+      "bytes": 5679,
+      "mode": "0o644",
+      "sha256": "e97d4ac5ca24e9e9ebb493114b1c0899078683580851e8b00d70f9ce2a1b7d3d"
+    },
+    {
+      "path": "澄路官网/deploy/.dockerignore",
+      "bytes": 28,
+      "mode": "0o644",
+      "sha256": "5fe6ea5be08e13d72cd99fb6892379ee09f41ec22d854b0a918d0b4d379b8822"
+    },
+    {
+      "path": "澄路官网/deploy/Caddyfile",
+      "bytes": 298,
+      "mode": "0o644",
+      "sha256": "859ccfd982e6fc4435193997880067b03da78965515ec5ca3d348f72634a7991"
+    },
+    {
+      "path": "澄路官网/deploy/Dockerfile",
+      "bytes": 319,
+      "mode": "0o644",
+      "sha256": "cbba4a32f75a7711baeb02ac22c64cfc6fced68df29e3803a2a7afa191fb040a"
+    },
+    {
+      "path": "澄路官网/deploy/chenglu-backup.service.template",
+      "bytes": 556,
+      "mode": "0o644",
+      "sha256": "a80918e4cb810ada5784bdc4c75e5e74cd8a91a81515a4abfb0bb0e509d2d69d"
+    },
+    {
+      "path": "澄路官网/deploy/chenglu-backup.timer",
+      "bytes": 184,
+      "mode": "0o644",
+      "sha256": "a35b659da25fed1cc32ebf0499cfbf6f8a0dcf7ade7726aad0a8894415190ded"
+    },
+    {
+      "path": "澄路官网/deploy/chenglu-health.service.template",
+      "bytes": 712,
+      "mode": "0o644",
+      "sha256": "3df72ca848a7f133f072232e8d5fe9081f620bba751162afefc7a0d9a6acd9f5"
+    },
+    {
+      "path": "澄路官网/deploy/chenglu-health.timer",
+      "bytes": 171,
+      "mode": "0o644",
+      "sha256": "fd8f0b229b91b7329fdb2228940a952636dd81f89cefe6af850daedab05c4292"
+    },
+    {
+      "path": "澄路官网/deploy/chenglu.service.template",
+      "bytes": 805,
+      "mode": "0o644",
+      "sha256": "e8c115574e13a767a1028b4f54bba49a413f6fe45253086f08719b8223137235"
+    },
+    {
+      "path": "澄路官网/deploy/compose.existing-proxy.yaml",
+      "bytes": 198,
+      "mode": "0o644",
+      "sha256": "2ba028daf4b547370775f9e6c2135036dd9f9b83623c7cb12d677a3bf903e1b5"
+    },
+    {
+      "path": "澄路官网/deploy/compose.yaml",
+      "bytes": 1631,
+      "mode": "0o644",
+      "sha256": "34cae907f7babc8ead9b1a3b32caca34603679088684680044656a9ef8b3e162"
+    },
+    {
+      "path": "澄路官网/deploy/nginx-http.conf.template",
+      "bytes": 308,
+      "mode": "0o644",
+      "sha256": "1d1713a8a8b690e6d81408ee6b216a5834030af22f068c50479beff9c61689f5"
+    },
+    {
+      "path": "澄路官网/deploy/nginx-https.conf.template",
+      "bytes": 1084,
+      "mode": "0o644",
+      "sha256": "49877611693bbd37af7bb9a0eba8e492ba3fcc4adc47eae862a0a6aa72c5d9ac"
+    },
+    {
+      "path": "澄路官网/deploy/ops.example.json",
+      "bytes": 422,
+      "mode": "0o644",
+      "sha256": "7178fbacb2076e5ee0fea819c243effac11f3c929d1f3c0a240aacefd4025201"
+    },
+    {
+      "path": "澄路官网/deploy/复用现有服务器.md",
+      "bytes": 4608,
+      "mode": "0o644",
+      "sha256": "819697b707109567e828d107d311411d57614118ad57fac8e2234094769aa321"
+    },
+    {
+      "path": "澄路官网/deploy/运维启用与恢复.md",
+      "bytes": 4680,
+      "mode": "0o644",
+      "sha256": "0c421d7ac2bf80f1d504fba8cb7bedceb9b1cc25c0c26f4a2c6dab8abd74016e"
+    },
+    {
+      "path": "澄路官网/deploy/部署运行说明.md",
+      "bytes": 11887,
+      "mode": "0o644",
+      "sha256": "0471a8f8b12141232c7b88acde593156a1e2b309fd6f8c5e848b023e32930d9e"
+    },
+    {
+      "path": "澄路官网/dist/account-access.js",
+      "bytes": 4443,
+      "mode": "0o644",
+      "sha256": "f140ec0bbbd412cd498f31892a8b849a352674be994ce124a83b95121405ef5d"
+    },
+    {
+      "path": "澄路官网/dist/account-login-admin.js",
+      "bytes": 1480,
+      "mode": "0o644",
+      "sha256": "4434ed78dd8b09f657c1ddd71280e785e537cff1463b445bfe5b073c3db3da37"
+    },
+    {
+      "path": "澄路官网/dist/account.html",
+      "bytes": 1293,
+      "mode": "0o644",
+      "sha256": "7e3b79b400eba6ba5952996e101a0fe22885b3ad3da4add87717c529644d1026"
+    },
+    {
+      "path": "澄路官网/dist/admin.html",
+      "bytes": 1597,
+      "mode": "0o644",
+      "sha256": "ff90bacd2910e9cac9ec8a8389e311e8d9bd8d522b228fa77e7af4793b651d34"
+    },
+    {
+      "path": "澄路官网/dist/app.js",
+      "bytes": 14147,
+      "mode": "0o644",
+      "sha256": "3d6006958dfef11cd985cf42617c4cb8aee1aff6bec33195e1a8eaddd37aec21"
+    },
+    {
+      "path": "澄路官网/dist/auth-mail-ui.js",
+      "bytes": 2037,
+      "mode": "0o644",
+      "sha256": "b81fee3ded37c938c69135ad1947e88e2a8b8096ee515167efae70aa094832a9"
+    },
+    {
+      "path": "澄路官网/dist/catalog.json",
+      "bytes": 7993,
+      "mode": "0o644",
+      "sha256": "23a2cd4a5917f33bb922c3ea97951ff19dcb63295aaa7e77b83aae41fb60fe79"
+    },
+    {
+      "path": "澄路官网/dist/claude-refunds-ui.js",
+      "bytes": 9336,
+      "mode": "0o644",
+      "sha256": "23f5a96f8508739ab624e376225a464f0aa39eec959b8f047583c624af0bac1f"
+    },
+    {
+      "path": "澄路官网/dist/client-authority-ui.js",
+      "bytes": 5508,
+      "mode": "0o644",
+      "sha256": "1857c71267745cb6449f43828a91746310e03c5e123201e558f45f7c0756dcb5"
+    },
+    {
+      "path": "澄路官网/dist/client-login.html",
+      "bytes": 468,
+      "mode": "0o644",
+      "sha256": "8789238fb39a487aab29b10434864100fcfcfed1bc6cb1d8bb9feda4aa7c950a"
+    },
+    {
+      "path": "澄路官网/dist/client-login.js",
+      "bytes": 847,
+      "mode": "0o644",
+      "sha256": "80e19e41bb1b2d0bf99bbd95aa27c044d53a380b2519969055c7d0a83f5a3e0d"
+    },
+    {
+      "path": "澄路官网/dist/config.js",
+      "bytes": 226,
+      "mode": "0o644",
+      "sha256": "11042be5ac0c8a02c8009c19daf5f61ddfb0e69f385ac398df9c22b7bc6b4e4f"
+    },
+    {
+      "path": "澄路官网/dist/coverage-admin-ui.js",
+      "bytes": 6859,
+      "mode": "0o644",
+      "sha256": "311eae67d1111b4eef7aaacafc1711c1473a7473d228486add5f803592ffe74d"
+    },
+    {
+      "path": "澄路官网/dist/credentials-ui.js",
+      "bytes": 7132,
+      "mode": "0o644",
+      "sha256": "c3edb84fe84df390f0cf4fa068cf5b1e68f6e104757ea13cfac700355692b31a"
+    },
+    {
+      "path": "澄路官网/dist/icon.svg",
+      "bytes": 189,
+      "mode": "0o644",
+      "sha256": "cbfcbda3772ef2c92ca46572241df447029539dafebde87361e2394dbaad2461"
+    },
+    {
+      "path": "澄路官网/dist/index.html",
+      "bytes": 969,
+      "mode": "0o644",
+      "sha256": "1190b568bf730f31c328a14451015cbc8a1933d8e8e5dda29ae752e0db6eaa2f"
+    },
+    {
+      "path": "澄路官网/dist/ingress-ui.js",
+      "bytes": 7121,
+      "mode": "0o644",
+      "sha256": "1ffdac05d70eaa871ea4c0ed926556e6e280d82357eac4e8415f45ca79a02b40"
+    },
+    {
+      "path": "澄路官网/dist/integrations-ui.js",
+      "bytes": 16423,
+      "mode": "0o644",
+      "sha256": "2e7e6e08a3cc77b704532372d7de910d55adca442c1aff0ded1888c85c1aae79"
+    },
+    {
+      "path": "澄路官网/dist/mailbox-jobs-ui.js",
+      "bytes": 5160,
+      "mode": "0o644",
+      "sha256": "ce17febd5c11fdd8e89f147ad005e0ddea44766e6132060b2daa89dfe3983a72"
+    },
+    {
+      "path": "澄路官网/dist/ops-ui.js",
+      "bytes": 22476,
+      "mode": "0o644",
+      "sha256": "ce34ab451c3af94f500644144da360c1ee99b70106652e20325e48d0b499a4fc"
+    },
+    {
+      "path": "澄路官网/dist/portal-shop.js",
+      "bytes": 4441,
+      "mode": "0o644",
+      "sha256": "3fcd761a47e37bbbd4031f3a3f19fc38d06e5c8acf4c572db8e94071f35221fd"
+    },
+    {
+      "path": "澄路官网/dist/portal-sync.js",
+      "bytes": 1965,
+      "mode": "0o644",
+      "sha256": "193408d4aa044faa0d04ea6fbdcc5a00b1eb04ffd0152a1dbcd50b206b6bc0f6"
+    },
+    {
+      "path": "澄路官网/dist/portal.css",
+      "bytes": 31894,
+      "mode": "0o644",
+      "sha256": "447aff255e52dff1f41b6797cea5da990b9c466ef736b46810355f34c946b730"
+    },
+    {
+      "path": "澄路官网/dist/portal.js",
+      "bytes": 36515,
+      "mode": "0o644",
+      "sha256": "84368289a5ce071cba51ac7b5315fd4f287d8812c580bbe28651008bd826ce3f"
+    },
+    {
+      "path": "澄路官网/dist/procurement-ui.js",
+      "bytes": 9154,
+      "mode": "0o644",
+      "sha256": "aa69361b00680b2c267349eecc7c613dae10711cfbe3d12731d9e77a6c2096b1"
+    },
+    {
+      "path": "澄路官网/dist/registration-results-ui.js",
+      "bytes": 6138,
+      "mode": "0o644",
+      "sha256": "4f3c5e110b99be082ede8018ff0a3de68b283b4896b05506f536b6a1edc29863"
+    },
+    {
+      "path": "澄路官网/dist/service-lifecycle-ui.js",
+      "bytes": 7846,
+      "mode": "0o644",
+      "sha256": "fde8f661d9dc39b6fb4ebbd6ec5ef17860d0b000a80c302a50c8677b159fe993"
+    },
+    {
+      "path": "澄路官网/dist/shared.js",
+      "bytes": 16882,
+      "mode": "0o644",
+      "sha256": "8aed9d7904621287f17cb269c9158739635f6f1f674a98a623b4dc92099d7fb0"
+    },
+    {
+      "path": "澄路官网/dist/store.js",
+      "bytes": 3778,
+      "mode": "0o644",
+      "sha256": "915c9aad9acd98d9e1cb8e95e3de6de96746fb9ee4694c8aadf6fc222407c864"
+    },
+    {
+      "path": "澄路官网/dist/storefront-admin-ui.js",
+      "bytes": 6766,
+      "mode": "0o644",
+      "sha256": "809b8e51650118feafc6798d92a67ae1d9fe5482a4ab3269921c7bc390b8d42d"
+    },
+    {
+      "path": "澄路官网/dist/storefront-content.json",
+      "bytes": 5169,
+      "mode": "0o644",
+      "sha256": "513e07cbf03dc94a9c5d759fc43b0f5e16c04469130256d1a4dba997842ef77c"
+    },
+    {
+      "path": "澄路官网/dist/storefront.js",
+      "bytes": 72838,
+      "mode": "0o644",
+      "sha256": "42590e0d5a93dde664c79e814b87e954669a8ad8562c9cc11224144165efbb17"
+    },
+    {
+      "path": "澄路官网/dist/style.css",
+      "bytes": 61600,
+      "mode": "0o644",
+      "sha256": "df2f084f283f8f2d29e76c6accdb3592dd19af7417904662ce51c6fe7f142fb2"
+    },
+    {
+      "path": "澄路官网/dist/supply-automation-ui.js",
+      "bytes": 7896,
+      "mode": "0o644",
+      "sha256": "45e06055ae60d6ecc6a4a170b39599f0fb900b5b6051ca7f679373b171b06ac1"
+    },
+    {
+      "path": "澄路官网/email_auth.py",
+      "bytes": 12480,
+      "mode": "0o644",
+      "sha256": "da4b123ab837bf491deeeb1c764b7678ad7d16afa52f901fd4f4b1966bbae183"
+    },
+    {
+      "path": "澄路官网/free_ip_screening.py",
+      "bytes": 12382,
+      "mode": "0o644",
+      "sha256": "b92f981763eadf115fa700d8546e77f6c0d1aed2802aa3c89c24139eea370080"
+    },
+    {
+      "path": "澄路官网/ingress_authority.py",
+      "bytes": 32742,
+      "mode": "0o644",
+      "sha256": "6c566feadbe1acfbbc70de2e4897c9cc165b661aa2918d16ba0ef04df144f86a"
+    },
+    {
+      "path": "澄路官网/ingress_transport.py",
+      "bytes": 4324,
+      "mode": "0o644",
+      "sha256": "21f44907c94dce1264c3fb1b3739f91eaaa008eaa83237c283d91e4d890f0ac6"
+    },
+    {
+      "path": "澄路官网/ingress_worker.py",
+      "bytes": 1630,
+      "mode": "0o644",
+      "sha256": "877ff3795b789cce4ed52da10de7d5654e9b0b20fe7ae6f81f06068d3f6075b3"
+    },
+    {
+      "path": "澄路官网/integration_config.py",
+      "bytes": 4360,
+      "mode": "0o644",
+      "sha256": "35f8374721141595b3e28f81cff384ff1b3e5945c348631773c3da4cb1c7166f"
+    },
+    {
+      "path": "澄路官网/integrations.example.json",
+      "bytes": 1569,
+      "mode": "0o644",
+      "sha256": "7b05ee52a56afe2929e29d11cbc7c37aa55d6c3133e0678629114ccab561abf7"
+    },
+    {
+      "path": "澄路官网/launch_framework.py",
+      "bytes": 5418,
+      "mode": "0o644",
+      "sha256": "a78bc7b3ef7de469ab9c8a1caf4f00c4f4c65973cc15ffed1fe38ede28c6debd"
+    },
+    {
+      "path": "澄路官网/mail_diagnostics.py",
+      "bytes": 5180,
+      "mode": "0o644",
+      "sha256": "ed57d42e8a5a358bfdff3ad4f1136c32e9486d52aa6cdfd00e790361187406f3"
+    },
+    {
+      "path": "澄路官网/mailbox_codes.py",
+      "bytes": 9558,
+      "mode": "0o644",
+      "sha256": "8d69680105fd9e4339fd54e45839b40e8b3b96a9fa30a9cc4ec2383e43683f49"
+    },
+    {
+      "path": "澄路官网/mailbox_jobs.py",
+      "bytes": 10930,
+      "mode": "0o644",
+      "sha256": "f6db48167cd695652f7c577315aa67bee51a1a54f576a69fe88bbe5c82d94fb8"
+    },
+    {
+      "path": "澄路官网/network_diagnostics.py",
+      "bytes": 1599,
+      "mode": "0o644",
+      "sha256": "ebaa2e7145e585bc856a39f658319deb54c99cbb8d7439ed9d3bc555f09c65de"
+    },
+    {
+      "path": "澄路官网/network_notices.py",
+      "bytes": 2393,
+      "mode": "0o644",
+      "sha256": "eac79b4674fe4164ceafb3406fee8f782ef2dc297abfee8d4038c2ce2558d675"
+    },
+    {
+      "path": "澄路官网/operations.py",
+      "bytes": 26126,
+      "mode": "0o644",
+      "sha256": "8e9407c7da5e60e2d35d7e64c8661b9c32c6629b34543993014c28e9c48f9f74"
+    },
+    {
+      "path": "澄路官网/operations_dashboard.py",
+      "bytes": 3006,
+      "mode": "0o644",
+      "sha256": "1620d63351fa8cfdc90a5f126271620ce22958c247d2eafaad1808a7e47d5084"
+    },
+    {
+      "path": "澄路官网/ops/README.md",
+      "bytes": 1472,
+      "mode": "0o644",
+      "sha256": "1085a35d0b713fcaff7e98fa65bc826a07aad8f75f6a480238ae9e749d164c76"
+    },
+    {
+      "path": "澄路官网/ops/launch-evidence.example.json",
+      "bytes": 36,
+      "mode": "0o644",
+      "sha256": "16494f2fc122b8d7b15f07da57cd2cc94a77193b411b49ac044b498210fc000f"
+    },
+    {
+      "path": "澄路官网/ops/launch-plan.json",
+      "bytes": 10892,
+      "mode": "0o644",
+      "sha256": "4c2e5734bb2cc30f7e8635bc2586838f5bb218913e816da2c0d910c920839b07"
+    },
+    {
+      "path": "澄路官网/ops_runtime.py",
+      "bytes": 12077,
+      "mode": "0o644",
+      "sha256": "58779c61b01ddd34db0e4469226295e8f49f7cd475c931af9574629933effa0a"
+    },
+    {
+      "path": "澄路官网/payments.py",
+      "bytes": 15072,
+      "mode": "0o644",
+      "sha256": "10fd6ce680e176ce0f8137ea82b99b4c2100af7925573a0d3d6604dfd43d9ae7"
+    },
+    {
+      "path": "澄路官网/pickup.py",
+      "bytes": 4011,
+      "mode": "0o644",
+      "sha256": "0386211d9df149f5408e1ba33ec8681b498cf5ea1c273674272a46242eced343"
+    },
+    {
+      "path": "澄路官网/procurement.py",
+      "bytes": 9842,
+      "mode": "0o644",
+      "sha256": "3dc3f4bc8fcf5b9be024810ac1a8644570f96be8f6dbbe058b3ca501e702d6c1"
+    },
+    {
+      "path": "澄路官网/registration.py",
+      "bytes": 6627,
+      "mode": "0o644",
+      "sha256": "ae8d0106122612848127a1c2961efc4d41097d382efb4fb38a55429a3e4399d2"
+    },
+    {
+      "path": "澄路官网/requirements-integrations.lock.txt",
+      "bytes": 223,
+      "mode": "0o644",
+      "sha256": "19890bc2cb3abc6284a7e0ee36412eb5e36cfe3d480aaa5d1c94898229f2322e"
+    },
+    {
+      "path": "澄路官网/requirements-registration.txt",
+      "bytes": 19,
+      "mode": "0o644",
+      "sha256": "19e271c3fd062130440450e812fcec6b8c1abe26b3132e4552319c79f6d9ee04"
+    },
+    {
+      "path": "澄路官网/runtime_config.py",
+      "bytes": 2163,
+      "mode": "0o644",
+      "sha256": "74fc5e7d4ec5643bf45032b7cf15b437d1a1e7786410b38a13274335be0640af"
+    },
+    {
+      "path": "澄路官网/scripts/build_registration_kit.py",
+      "bytes": 4531,
+      "mode": "0o644",
+      "sha256": "0dc8e752d06d6831383dad30944b6b17d202ec01cb6cb2dbef0eb32b24963cbb"
+    },
+    {
+      "path": "澄路官网/scripts/check_cloudflare_mail.py",
+      "bytes": 4289,
+      "mode": "0o644",
+      "sha256": "9eafc1c0e11dae886b243a8684dec4f0180354ee38ac3ee2443c6dc5a9e09619"
+    },
+    {
+      "path": "澄路官网/scripts/check_delivery_prerequisites.py",
+      "bytes": 3548,
+      "mode": "0o644",
+      "sha256": "08f96e3e878c5bc3dbba87a12567a825ae9383f462820ee9daeaff6241b436c5"
+    },
+    {
+      "path": "澄路官网/scripts/check_launch_readiness.py",
+      "bytes": 3086,
+      "mode": "0o644",
+      "sha256": "94fe7923fd4dabfa87f362461bfce93478341f9948dcc7ba71d32271cfbc9cd1"
+    },
+    {
+      "path": "澄路官网/scripts/database_admin.py",
+      "bytes": 13792,
+      "mode": "0o644",
+      "sha256": "10ffccf523ffd646224cc8273d7b1bd6cb43de820dd666c8e040618b8b4b80e4"
+    },
+    {
+      "path": "澄路官网/scripts/email_domain.py",
+      "bytes": 1198,
+      "mode": "0o644",
+      "sha256": "3ce4c3b2783720c3ed3399d7419ea663bc30b0f184e91e811fd2083ddc96c777"
+    },
+    {
+      "path": "澄路官网/scripts/export_client_authority.py",
+      "bytes": 1799,
+      "mode": "0o644",
+      "sha256": "f5b4258b9148261dc34e60619884705ac80542b1b7676d17376cb8a007387f01"
+    },
+    {
+      "path": "澄路官网/scripts/operate.py",
+      "bytes": 1805,
+      "mode": "0o644",
+      "sha256": "f75a98c72941e1a6c0de1a93849628f74b3112dab0168b3a4b8308e1cfff57ae"
+    },
+    {
+      "path": "澄路官网/scripts/prepare_deployment.py",
+      "bytes": 6942,
+      "mode": "0o644",
+      "sha256": "d401a6dd7f5a1f61dcf9f902354dca5d87c648c5485ce4324742bcedf0faf729"
+    },
+    {
+      "path": "澄路官网/scripts/provision_mailboxes.py",
+      "bytes": 7679,
+      "mode": "0o644",
+      "sha256": "0b01d8495cdf46d70e06f6756d736147594683c3ecc712b646c5f905ad7e5cd8"
+    },
+    {
+      "path": "澄路官网/scripts/register_accounts.py",
+      "bytes": 18361,
+      "mode": "0o644",
+      "sha256": "4012d7682168d406883dc3dcbbdd20dfedd122ba9eed35ce273756410d578ed0"
+    },
+    {
+      "path": "澄路官网/scripts/setup_integrations.py",
+      "bytes": 797,
+      "mode": "0o644",
+      "sha256": "a02d1692141800efb8444a1b507f788e9784981bb6b1ad97f1aa2744c9ccfcbf"
+    },
+    {
+      "path": "澄路官网/scripts/supply_worker.py",
+      "bytes": 10220,
+      "mode": "0o644",
+      "sha256": "cc0f4fb8f249423256f67914f75cc7325a2d3ec0868f5c141e45e7adf75ed174"
+    },
+    {
+      "path": "澄路官网/scripts/verify_free_screening.py",
+      "bytes": 2416,
+      "mode": "0o644",
+      "sha256": "6a5391b8b38a461b4ab2726708cd155aed5983214ec54545367481746695d66d"
+    },
+    {
+      "path": "澄路官网/server.py",
+      "bytes": 58666,
+      "mode": "0o644",
+      "sha256": "3e79150288cbd7f22f90f690eb2ac2777e1cb50be05f6011753b3e29846defbd"
+    },
+    {
+      "path": "澄路官网/service_lifecycle.py",
+      "bytes": 19742,
+      "mode": "0o644",
+      "sha256": "aa6f4b2756d4f32a8be35f5db0a0f157aa8f94da41403448088b1205368ef7c6"
+    },
+    {
+      "path": "澄路官网/storefront_admin.py",
+      "bytes": 6943,
+      "mode": "0o644",
+      "sha256": "ff6b46a1797e86001a13e6fb77fbbd36a627085368746901b09a9b2cf3d61f18"
+    },
+    {
+      "path": "澄路官网/storefront_checkout.py",
+      "bytes": 5089,
+      "mode": "0o644",
+      "sha256": "42526494c033f33e7d6a9ce6f431d93635da9ff59449df374ead5be9bc286e49"
+    },
+    {
+      "path": "澄路官网/supply_automation.py",
+      "bytes": 10764,
+      "mode": "0o644",
+      "sha256": "58f352bda5878c813b9fe8d5ac712803528c361c68a12f44f3b487d3f662be31"
+    },
+    {
+      "path": "澄路官网/tests/browser_claude_refund_check.py",
+      "bytes": 6570,
+      "mode": "0o644",
+      "sha256": "d13d165743c2785dc05b100709bd426dfc98daabe2dfcdc4d34913588d27036f"
+    },
+    {
+      "path": "澄路官网/tests/browser_coverage_admin_check.py",
+      "bytes": 7835,
+      "mode": "0o644",
+      "sha256": "78a252bf7a09c22b3fb875a9706312b68e765256f910d3ae8c3080e072a32c3c"
+    },
+    {
+      "path": "澄路官网/tests/browser_coverage_ledger_check.py",
+      "bytes": 5321,
+      "mode": "0o644",
+      "sha256": "710bae1a728c6e281be87ec48a63d7f97e01043eb0311810bd6530ffed2d48a8"
+    },
+    {
+      "path": "澄路官网/tests/browser_device_renewal_check.py",
+      "bytes": 4891,
+      "mode": "0o644",
+      "sha256": "8f372322a82001eab79a6dbd0e2bf914bf846bc5359998ac71495b9af15bfb38"
+    },
+    {
+      "path": "澄路官网/tests/browser_ingress_check.py",
+      "bytes": 6350,
+      "mode": "0o644",
+      "sha256": "292cd3b69aa9ed513c890aa7f8af5e702db6f35b08e2389477fa701530d8e066"
+    },
+    {
+      "path": "澄路官网/tests/browser_lifecycle_check.py",
+      "bytes": 4394,
+      "mode": "0o644",
+      "sha256": "e9619370ca2554c09d14caa3c6b1c790f73591b7734da5f6fe9dda843df4dfba"
+    },
+    {
+      "path": "澄路官网/tests/browser_replacement_check.py",
+      "bytes": 3239,
+      "mode": "0o644",
+      "sha256": "100179ca574e106d0e8e6840c500ee255a6c13d0c07477837f3bb6aff6ea8186"
+    },
+    {
+      "path": "澄路官网/tests/browser_storefront_check.py",
+      "bytes": 8093,
+      "mode": "0o644",
+      "sha256": "ca251efc64cf776c6ff7fcdc793a13fa20271a4bf256928291031b7a3c4808b0"
+    },
+    {
+      "path": "澄路官网/tests/browser_supply_check.py",
+      "bytes": 3440,
+      "mode": "0o644",
+      "sha256": "91ef9e550a120e2868cf19ce9d2e6df0f0fc45b51f7a7b638e838fe044f9f903"
+    },
+    {
+      "path": "澄路官网/tests/e2e_cloudflare.py",
+      "bytes": 10118,
+      "mode": "0o644",
+      "sha256": "14ae77be85a4bb580e784896b891a0c902c2c6294decf2ba75c208b852ecce79"
+    },
+    {
+      "path": "澄路官网/tests/e2e_customer_login_mail.py",
+      "bytes": 5979,
+      "mode": "0o644",
+      "sha256": "eeeb71c4d39ee3afe6ad7491ee32b3c73ece5131d44fe4d66c0afbbf9bd9fd39"
+    },
+    {
+      "path": "澄路官网/tests/e2e_dashboard.py",
+      "bytes": 4166,
+      "mode": "0o644",
+      "sha256": "9794b97fb61951c0d580d1892d8728cde142982c305c28560c1a3046acd0be4f"
+    },
+    {
+      "path": "澄路官网/tests/e2e_payment_cashier.py",
+      "bytes": 5496,
+      "mode": "0o644",
+      "sha256": "7eee9f746b3c1511555330632c7d321ae046dc26f2aaf7fff9e9a72053761f4e"
+    },
+    {
+      "path": "澄路官网/tests/e2e_portal_boot.py",
+      "bytes": 2515,
+      "mode": "0o644",
+      "sha256": "0e2aedbab2fce9f062b42d306b1b00371b24fa0d9b5dc5f13d01bd94b0e6e70f"
+    },
+    {
+      "path": "澄路官网/tests/e2e_workflow.py",
+      "bytes": 27543,
+      "mode": "0o644",
+      "sha256": "f9fcf9c51a707d720e3a6f9cd8d6a382f2045a5d6e46ff17f90a5473f65b7de7"
+    },
+    {
+      "path": "澄路官网/tests/ingress_fixture.mjs",
+      "bytes": 1171,
+      "mode": "0o644",
+      "sha256": "8a6c2112f52cfc111c54935add58b687242c714e3f3242ed2770e562d2776d5b"
+    },
+    {
+      "path": "澄路官网/tests/remote_ingress_fixture.mjs",
+      "bytes": 1762,
+      "mode": "0o644",
+      "sha256": "f287c887533089cc36cae332491ed4523318fe5889ba4c4901a157c7a82dff7b"
+    },
+    {
+      "path": "澄路官网/tests/test_account_access.py",
+      "bytes": 5326,
+      "mode": "0o644",
+      "sha256": "8ae8621ef2fda24763d156c37e4d8606bb14dec9baf3e800b5bd9b74fdd597b0"
+    },
+    {
+      "path": "澄路官网/tests/test_account_replacement.py",
+      "bytes": 14435,
+      "mode": "0o644",
+      "sha256": "e020b296f82a2ccdca39fd4e30609ab21486be2e6a426f69c3b700b12e25e2e2"
+    },
+    {
+      "path": "澄路官网/tests/test_claude_coverage.py",
+      "bytes": 21025,
+      "mode": "0o644",
+      "sha256": "d8413d6c81b01058190cc863c71eb1825dd1edaac492c4fee579f120953254f0"
+    },
+    {
+      "path": "澄路官网/tests/test_claude_refunds.py",
+      "bytes": 17883,
+      "mode": "0o644",
+      "sha256": "6260feb20126dcd2e4dfbc6dbe2614a2612512aa621e1821e375deee8803ff47"
+    },
+    {
+      "path": "澄路官网/tests/test_client_account_history.py",
+      "bytes": 6907,
+      "mode": "0o644",
+      "sha256": "80e10d147af71fecc9dd0102d6244adb249b764a3caaecd11e0378583ba428c7"
+    },
+    {
+      "path": "澄路官网/tests/test_client_activation_receipt.py",
+      "bytes": 12410,
+      "mode": "0o644",
+      "sha256": "0e87ae16bc768147fe8119df610a7f90a424dd35e83c4a8d11635855a4ca21d9"
+    },
+    {
+      "path": "澄路官网/tests/test_client_authority.py",
+      "bytes": 17106,
+      "mode": "0o644",
+      "sha256": "1c7d544a3b5e575891a99bbf1ba03fc3e4d0d65d2da5443429da4a78238a866a"
+    },
+    {
+      "path": "澄路官网/tests/test_client_native_login.py",
+      "bytes": 16218,
+      "mode": "0o644",
+      "sha256": "6d5eceb08561d1b72b910178b32d5e6476c5edd89eed6086c245358bc6852a05"
+    },
+    {
+      "path": "澄路官网/tests/test_cloudflare_mail.py",
+      "bytes": 9815,
+      "mode": "0o644",
+      "sha256": "ebf84a14346b3c5ee69c62f32ebeb73756ad7000cbd9081e73b6354d8442c47e"
+    },
+    {
+      "path": "澄路官网/tests/test_credentials.py",
+      "bytes": 8362,
+      "mode": "0o644",
+      "sha256": "7caff678d2ced9bf97d88b569f387bd7b9f85922de3ca54d47d11761374ce788"
+    },
+    {
+      "path": "澄路官网/tests/test_customer_login_mail.py",
+      "bytes": 14442,
+      "mode": "0o644",
+      "sha256": "a085bbdf3b1fac2fbe164b1469f7d31cc6cbc04bfbf17a50f4dba80dcb4dca9f"
+    },
+    {
+      "path": "澄路官网/tests/test_delivery_readiness.py",
+      "bytes": 6493,
+      "mode": "0o644",
+      "sha256": "84fade0dee50567ed10216d89545c16049546f1959d71da729659c0577dccf27"
+    },
+    {
+      "path": "澄路官网/tests/test_deployment.py",
+      "bytes": 12885,
+      "mode": "0o644",
+      "sha256": "871257d1c9db9ba2081baa3fae03d334cbb715b012c4869602d7ad4f66b2a8e5"
+    },
+    {
+      "path": "澄路官网/tests/test_device_automatic_login.py",
+      "bytes": 6016,
+      "mode": "0o644",
+      "sha256": "1ad2451a29a29299455b07d91d8d5bfb0d09ffee77dcd26a2e98316820b5614a"
+    },
+    {
+      "path": "澄路官网/tests/test_device_network_status.py",
+      "bytes": 9158,
+      "mode": "0o644",
+      "sha256": "4a5fb67b55c09839000fa461590fcf208e83d21259a89cf27fc34d9f3272385e"
+    },
+    {
+      "path": "澄路官网/tests/test_device_renewal_entry.py",
+      "bytes": 5877,
+      "mode": "0o644",
+      "sha256": "ca52e3d66e20ce4150a3aef59d7825517c483581e27bdee132e5d33dab615b7f"
+    },
+    {
+      "path": "澄路官网/tests/test_email_auth.py",
+      "bytes": 13685,
+      "mode": "0o644",
+      "sha256": "25c4788b311dcb1e51ff227a135c1c83786a2476933fc33318fb0630091012f7"
+    },
+    {
+      "path": "澄路官网/tests/test_free_ip_screening.py",
+      "bytes": 4649,
+      "mode": "0o644",
+      "sha256": "ba340402df749073a35768426210a009381eac3a52ae93324c3bc1a9f397866a"
+    },
+    {
+      "path": "澄路官网/tests/test_ingress_authority.py",
+      "bytes": 27691,
+      "mode": "0o644",
+      "sha256": "0939d634ffccb13410d597c288db321d3c2bffae41084ee6a9defcd0a0a36a93"
+    },
+    {
+      "path": "澄路官网/tests/test_ingress_scheduling.py",
+      "bytes": 4015,
+      "mode": "0o644",
+      "sha256": "1b2e41b9f182cf649296e3d9894a1929621c4ffb28818d121e081004a54ea5da"
+    },
+    {
+      "path": "澄路官网/tests/test_integrations.py",
+      "bytes": 10270,
+      "mode": "0o644",
+      "sha256": "859b3c230887cd0bc2eebfebf46eaa3dcb85af1bc3acbc48d35615c620e4bd11"
+    },
+    {
+      "path": "澄路官网/tests/test_launch_framework.py",
+      "bytes": 6590,
+      "mode": "0o644",
+      "sha256": "6f3083ae5f64a935eacf18ae9d44aeeb325283638f54228051c3689dac1df078"
+    },
+    {
+      "path": "澄路官网/tests/test_mail_diagnostics.py",
+      "bytes": 5767,
+      "mode": "0o644",
+      "sha256": "7f7ba94f407bdc44e87a6cff0f6643840e0414647cb33b891429ddcb784a1af6"
+    },
+    {
+      "path": "澄路官网/tests/test_mail_sender_profiles.py",
+      "bytes": 4569,
+      "mode": "0o644",
+      "sha256": "0f7e132ee54464f6053a34651888b46b5291cb5202dcb0282907b22e1b037eac"
+    },
+    {
+      "path": "澄路官网/tests/test_mailbox_jobs.py",
+      "bytes": 8241,
+      "mode": "0o644",
+      "sha256": "6f27b2c7bd2bb5ad5d71e566d2c10be8f0385460e6141c5eaa3b5a4bc12c2bda"
+    },
+    {
+      "path": "澄路官网/tests/test_native_gmail_login.py",
+      "bytes": 15102,
+      "mode": "0o644",
+      "sha256": "3d473e146d39894b63a56bae50557d6a086c4d07abd11f8e9198e593aaf6dcaa"
+    },
+    {
+      "path": "澄路官网/tests/test_network_diagnostics.py",
+      "bytes": 2491,
+      "mode": "0o644",
+      "sha256": "4ba63a7033184450cbb4d16107316b978ee1c8100caa2fc51436889f306d1912"
+    },
+    {
+      "path": "澄路官网/tests/test_one_click_lifecycle.py",
+      "bytes": 6536,
+      "mode": "0o644",
+      "sha256": "4cdafec86cb32466f23bdaeb3f4db4f83739240befc4a94bfa06d9931d9f9964"
+    },
+    {
+      "path": "澄路官网/tests/test_operations.py",
+      "bytes": 16850,
+      "mode": "0o644",
+      "sha256": "cd775fea53a772810b3fdf5d123c16a34fff2092b16a109853f6d5a591cca1c6"
+    },
+    {
+      "path": "澄路官网/tests/test_operations_dashboard.py",
+      "bytes": 4600,
+      "mode": "0o644",
+      "sha256": "e19d53268128957e48fe8bdb8b8df5d15297b328e153957eb6cea0764ba1415c"
+    },
+    {
+      "path": "澄路官网/tests/test_ops_runtime.py",
+      "bytes": 8634,
+      "mode": "0o644",
+      "sha256": "b9eb6f9f855414e23a3224af4a6b3a139dc20776c9e47f572d084f428bd4a1f7"
+    },
+    {
+      "path": "澄路官网/tests/test_payment_cashier.py",
+      "bytes": 7441,
+      "mode": "0o644",
+      "sha256": "39e8cfd1acc576ad5a7712761d3f873d66f4ac0222ef077e920b331e43810117"
+    },
+    {
+      "path": "澄路官网/tests/test_procurement.py",
+      "bytes": 11060,
+      "mode": "0o644",
+      "sha256": "0985c24f42a04b815eaf25dd1e81a85c7610fe52ea4781e078a591a8fa1ea997"
+    },
+    {
+      "path": "澄路官网/tests/test_recovery.py",
+      "bytes": 4565,
+      "mode": "0o644",
+      "sha256": "240c04c4e2b8ce09bfec0730b35ca2936733bc00fac28545a550dd91f3877894"
+    },
+    {
+      "path": "澄路官网/tests/test_registration_details.py",
+      "bytes": 6271,
+      "mode": "0o644",
+      "sha256": "805bed87614cf50b72bdeace75e5d23cf170e6adf2fbc095d391f98a40ac38f8"
+    },
+    {
+      "path": "澄路官网/tests/test_registration_verification.py",
+      "bytes": 2174,
+      "mode": "0o644",
+      "sha256": "cf96615de8cebb4112724771dd614bd76cad9f9a04eafe6b7d688918852d23c6"
+    },
+    {
+      "path": "澄路官网/tests/test_remote_ingress.py",
+      "bytes": 8380,
+      "mode": "0o644",
+      "sha256": "7a37ba7ff04e27dd32d647f4fe27a0efef7e4352af3b4812540bab825c5a88d7"
+    },
+    {
+      "path": "澄路官网/tests/test_reputation_receipts.py",
+      "bytes": 9035,
+      "mode": "0o644",
+      "sha256": "cb3d7714d81aec8d511f5f6da92eeb112d2a3b11daac616a2e27a1baff3a8bcd"
+    },
+    {
+      "path": "澄路官网/tests/test_screening_reputation.py",
+      "bytes": 6433,
+      "mode": "0o644",
+      "sha256": "5dca95cc5350a6850ec1404ba988d623687bd3b959cb2b297235450dcc749c90"
+    },
+    {
+      "path": "澄路官网/tests/test_service_lifecycle.py",
+      "bytes": 14613,
+      "mode": "0o644",
+      "sha256": "26ec4239dc2feb8fa2a0df736681348e6b3495e5367e1d95a0df4891c50ed0de"
+    },
+    {
+      "path": "澄路官网/tests/test_shared_network.py",
+      "bytes": 9632,
+      "mode": "0o644",
+      "sha256": "3bd038d240e333df7531c61e361e99f36522bfb22a5baf5dcaebdbdee3b53e0c"
+    },
+    {
+      "path": "澄路官网/tests/test_storefront_admin.py",
+      "bytes": 6706,
+      "mode": "0o644",
+      "sha256": "4253485be8c295ac25c619a18fb97aa3c9e76f5ffa09fd389c0181bab48f17f9"
+    },
+    {
+      "path": "澄路官网/tests/test_storefront_checkout.py",
+      "bytes": 3419,
+      "mode": "0o644",
+      "sha256": "5be3f16f9c0393441b37f8da70e153c51868baba2bffc06a6d92101654541fe8"
+    },
+    {
+      "path": "澄路官网/tests/test_supply_automation.py",
+      "bytes": 11201,
+      "mode": "0o644",
+      "sha256": "3da571a81edae16931edf69a10da442c0e200a61e0e1abc3324d5b3606262460"
+    },
+    {
+      "path": "澄路官网/tests/test_supply_worker_session.py",
+      "bytes": 3434,
+      "mode": "0o644",
+      "sha256": "7421c3710ccef269b3077fe5c997cf871b450ec2ccf083ce4a18b301886cb6ad"
+    },
+    {
+      "path": "澄路官网/tests/test_workflow.py",
+      "bytes": 12463,
+      "mode": "0o644",
+      "sha256": "695ea64d8524f8693b093f70c5686be3337b433d4aef9442c365971449a1e730"
+    },
+    {
+      "path": "澄路官网/前后台联动使用说明.md",
+      "bytes": 4626,
+      "mode": "0o644",
+      "sha256": "e47df66084e83e6932d37fbab22621f779cf4d293ec7502a1ec994ba962b64b2"
+    },
+    {
+      "path": "澄路官网/启动澄路.command",
+      "bytes": 759,
+      "mode": "0o755",
+      "sha256": "db559e7c63a9cf431318f52262af68251769d4fec2251537ef035a2de9778327"
+    },
+    {
+      "path": "澄路官网/启动账号供给.command",
+      "bytes": 630,
+      "mode": "0o700",
+      "sha256": "cec9c54dd1d4c95a823003e10adc6009ff6c7f0cfa156fb4da4a6b9f31163acf"
+    },
+    {
+      "path": "澄路官网/官网与客户端统一授权接入.md",
+      "bytes": 12995,
+      "mode": "0o644",
+      "sha256": "cbb288cc079ea934eca44cf58d52a38fa4ec047b64336fa447f5689911247fed"
+    },
+    {
+      "path": "澄路官网/官网入口执行器联调.md",
+      "bytes": 5767,
+      "mode": "0o644",
+      "sha256": "03bc1aea175f82bfadcbe873326d642dd12dbe602ab60ea1614ab2027e9fb8c0"
+    },
+    {
+      "path": "澄路官网/接入配置指南.md",
+      "bytes": 32810,
+      "mode": "0o644",
+      "sha256": "8ea89185c58d9d7b9aaf808ffee520f56f74c947547839cafb81563d4b178f65"
+    },
+    {
+      "path": "澄路官网/支付宝扫码接入说明.md",
+      "bytes": 13505,
+      "mode": "0o644",
+      "sha256": "9a0e32bc8c62ae67965de09e4dbe3b31bb30336ee6cf13030cdde6a6f7fc4015"
+    },
+    {
+      "path": "澄路官网/注册取件与客户端联动.md",
+      "bytes": 7174,
+      "mode": "0o644",
+      "sha256": "51ae6eac229413f34c4f0941bacd93e2456e6bc182d6a4cba6edf7fdcb225ae4"
+    },
+    {
+      "path": "澄路官网/注册结果字段与适配.md",
+      "bytes": 4310,
+      "mode": "0o644",
+      "sha256": "ac6843b5b672e999e39a52af6a30f6ee63efe2e893e0752abb97391d1516a0a4"
+    },
+    {
+      "path": "澄路官网/账号供给自动化说明.md",
+      "bytes": 7845,
+      "mode": "0o644",
+      "sha256": "9188373de883834a23bfccf16ce1349bf3bfe11a316219030925db4d5dca7e4b"
+    }
+  ],
+  "credential_pattern_findings": [],
+  "source_files_modified_by_snapshot": false,
+  "network_used": false,
+  "source_drift_during_copy": [],
+  "excluded": [
+    "live configuration and databases",
+    "credentials and private keys",
+    "build outputs and prior delivery packages",
+    "raw operational evidence",
+    "Node/Mihomo binaries",
+    "regenerable public IP database cache",
+    "reference application extracted artifacts"
+  ]
+}
