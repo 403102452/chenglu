@@ -61,7 +61,7 @@ enum NodeScreeningRunner {
             let id=try NodeScreeningPolicy.identity(node),name=String((node["name"] as? String ?? "未命名线路").prefix(100))
             guard seen.insert(id).inserted else{continue}
             do{var clean=try NodePolicy.sanitize(JSONSerialization.data(withJSONObject:["proxies":[node]]))[0];clean["name"]="scan-"+id;valid.append((id,name,clean))}
-            catch{results.append(NodeScreeningResult(id:id,name:name,verdict:.excluded,reason:"节点协议或安全参数不受支持，未发起连接。",ipv4:nil,country:nil,latencies:[],httpStatus:nil))}
+            catch{results.append(NodeScreeningResult(id:id,name:name,verdict:.excluded,reason:(error as? ChengluError)?.localizedDescription ?? "节点协议或安全参数不受支持，未发起连接。",ipv4:nil,country:nil,latencies:[],httpStatus:nil))}
         }
         if valid.isEmpty{return NodeScreeningReport(profileID:profileID,sourceDigest:NodeScreeningPolicy.digest(source),target:target,measuredAt:Date(),results:results)}
         let mixed=try freePort();var controller=try freePort();while controller==mixed{controller=try freePort()}

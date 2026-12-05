@@ -12,8 +12,26 @@ import Foundation
     var count=0
     func check(_ name:String,_ value:Bool){guard value else{fatalError(name)};count+=1;print("PASS "+name)}
     func rejects(_ name:String,_ f:()throws->Void){do{try f();fatalError(name)}catch{count+=1;print("PASS "+name)}}
+    let bindingFolder=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at:bindingFolder,withIntermediateDirectories:true)
+    defer{try? FileManager.default.removeItem(at:bindingFolder)}
+    let bindingFile=bindingFolder.appendingPathComponent("business-device-id")
+    do{_ = try ScreeningBinding.deviceID(at:bindingFile);fatalError("missing binding accepted")}
+    catch{check("missing binding gives actionable device guidance",error.localizedDescription==ScreeningBinding.guidance)}
+    try Data("invalid".utf8).write(to:bindingFile)
+    rejects("malformed binding cannot reach credential lookup"){_ = try ScreeningBinding.deviceID(at:bindingFile)}
+    let boundDevice=UUID()
+    try Data((boundDevice.uuidString+"\n").utf8).write(to:bindingFile)
+    check("valid binding tolerates trailing newline",try ScreeningBinding.deviceID(at:bindingFile)==boundDevice)
     let node:[String:Any]=["name":"Fixture","type":"socks5","server":"127.0.0.1","port":12345],other:[String:Any]=["name":"Fixture","type":"socks5","server":"127.0.0.1","port":12346]
     let id=try NodeScreeningPolicy.identity(node),oid=try NodeScreeningPolicy.identity(other)
+    let hopping:[String:Any]=["name":"Hy2","type":"hysteria2","server":"example.com","port":13248,"ports":"28000-28999","hop-interval":30,"password":"fixture"]
+    let pinned=try NodePolicy.sanitize(JSONSerialization.data(withJSONObject:["proxies":[hopping]]))[0]
+    check("hysteria hopping pins an advertised port without broad PF rules",pinned["port"] as? Int==28000 && pinned["ports"]==nil && pinned["hop-interval"]==nil)
+    check("hysteria normalized identity stays stable",try NodeScreeningPolicy.identity(hopping)==NodeScreeningPolicy.identity(pinned))
+    for invalid in ["0","65536","30-20","1,,2","1-2-3","443;all","-1"] {
+        rejects("reject invalid hopping range "+invalid){_ = try NodePolicy.fixedHysteriaPort(invalid)}
+    }
     func evaluate(_ addresses:[String]=["8.8.8.8","8.8.8.8","8.8.8.8"],_ status:Int?=200,_ challenge:Bool=false,_ times:[Double]=[0.1,0.2,0.15])->NodeScreeningResult{NodeScreeningPolicy.evaluate(id:id,name:"Fixture",addresses:addresses,country:"US",latencies:times,targetStatus:status,challenge:challenge)}
     check("consistent sampled IPv4 and entry success pass basic checks only",evaluate().verdict == .passed && evaluate().reason.contains("未验证"))
     check("one failed observation stays unknown",evaluate(["8.8.8.8","8.8.8.8"]).verdict == .unknown)

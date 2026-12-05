@@ -28,7 +28,12 @@ extension AppModel {
         }
         return ("无准入出口", "上次检测未发现同时通过基础与信誉检查的出口", .danger, false)
     }
-    func scanProfile(_ profile:Profile,target:ScreeningTarget) {
+    private func screeningDeviceToken(_ device:UUID)throws->String {
+        do{return try KeychainStore.get(device,allowInteraction:false)}
+        catch{throw ChengluError.message("本机设备凭据不可读取，请到业务中心重新绑定设备；无需重新导入订阅。")}
+    }
+    func scanProfile(_ profile:Profile,target:ScreeningTarget,diagnosticOnly:Bool=false) {
+        guard !diagnosticOnly || !systemProtectionActive else{errorMessage="系统防护开启时请使用完整检测与筛选。";return}
         guard !screeningBusy,!importBusy,!phase.isBusy,!phase.isConnected,(!systemProtectionActive || preactivationActive || guardStatus.phase=="blocked"),!guardBusy else{errorMessage="请先进入开通前阻断或手动阻断，再检测节点。系统防护将保持开启。";return}
         importBusy=true;screeningBusy=true;screeningProgress="正在准备独立检测…"
         screeningTask=Task { [weak self] in
@@ -38,22 +43,23 @@ extension AppModel {
                 let file=Paths.profiles.appendingPathComponent(profile.fileName),source=try Data(contentsOf:file)
                 let nodes=try NodeScreeningPolicy.rawNodes(await ProtectionBridge.rawProvider(source))
                 var management:ScreeningManagement?
-                if BusinessRuntime.shared.websiteManaged {
+                if diagnosticOnly {
+                    self.screeningProgress="正在检测线路连通性；本次不签发连接准入。"
+                }else if BusinessRuntime.shared.websiteManaged {
                     let authority=try WebsiteAuthority.read(BusinessRuntime.shared.folder)
                     // Local HTTP authorities are test environments, never root network exceptions.
                     if authority.localTest != true {
-                        let id=try String(contentsOf:Paths.root.appendingPathComponent("business-device-id"),encoding:.utf8)
-                        guard let device=UUID(uuidString:id) else{throw ChengluError.message("请先绑定本机设备。")}
-                        management=ScreeningManagement(origin:authority.origin,publicKeyPEM:authority.publicKeyPEM,deviceID:id,deviceToken:try KeychainStore.get(device,allowInteraction:false))
+                        let device=try ScreeningBinding.deviceID(at:Paths.root.appendingPathComponent("business-device-id"))
+                        management=ScreeningManagement(origin:authority.origin,publicKeyPEM:authority.publicKeyPEM,deviceID:device.uuidString,deviceToken:try screeningDeviceToken(device))
                         try management?.validate()
                     }
                 }else{
                     await BusinessRuntime.shared.start()
+                    guard BusinessRuntime.shared.ready else{throw ChengluError.message(BusinessRuntime.shared.detail)}
                     let health=try JSONSerialization.jsonObject(with:await BusinessRuntime.shared.request("/health")) as? [String:Any]
                     guard health?["screeningChannel"] as? String=="encrypted-v1" else{throw ChengluError.message("本机业务后台需要更新。请到业务中心点击“重启后台”后重新检测，阻断防护可保持开启。")}
-                    let id=try String(contentsOf:Paths.root.appendingPathComponent("business-device-id"),encoding:.utf8)
-                    guard let device=UUID(uuidString:id) else{throw ChengluError.message("请先绑定本机设备。")}
-                    management=ScreeningManagement(origin:LocalScreeningChannel.origin,publicKeyPEM:try BusinessRuntime.shared.publicKey(),deviceID:id,deviceToken:try KeychainStore.get(device,allowInteraction:false),localSandbox:true)
+                    let device=try ScreeningBinding.deviceID(at:Paths.root.appendingPathComponent("business-device-id"))
+                    management=ScreeningManagement(origin:LocalScreeningChannel.origin,publicKeyPEM:try BusinessRuntime.shared.publicKey(),deviceID:device.uuidString,deviceToken:try screeningDeviceToken(device),localSandbox:true)
                     try management?.validate()
                 }
                 var report:NodeScreeningReport
@@ -82,8 +88,9 @@ extension AppModel {
                     report=try await NodeScreeningRunner.run(nodes:nodes,source:source,profileID:profile.id,target:target,engine:Paths.engine,helper:Paths.helper,root:Paths.runtime,management:management){done,total in self.screeningProgress="正在检测 \(done)/\(total) 条线路；可随时取消"}
                 }
                 if report.reputation==nil{report.reputation=[:]}
-                if management==nil,let rawID=try? String(contentsOf:Paths.root.appendingPathComponent("business-device-id"),encoding:.utf8),let device=UUID(uuidString:rawID),let token=try? KeychainStore.get(device,allowInteraction:false) {
+                if !diagnosticOnly,management==nil,let rawID=try? String(contentsOf:Paths.root.appendingPathComponent("business-device-id"),encoding:.utf8),let device=UUID(uuidString:rawID),let token=try? KeychainStore.get(device,allowInteraction:false) {
                     await BusinessRuntime.shared.start()
+                    guard BusinessRuntime.shared.ready else{throw ChengluError.message(BusinessRuntime.shared.detail)}
                     for ip in report.exits {
                         try Task.checkCancellation();self.screeningProgress="正在查询 \(ip) 的 IP 信誉…"
                         if let raw=try? await BusinessRuntime.shared.request("/device/screening-reputation",token:token,body:["ip":ip,"sourceDigest":report.sourceDigest,"reportId":report.id.uuidString]),let envelope=try? JSONDecoder().decode(SignedEnvelope.self,from:raw) {report.reputation?[ip]=envelope}
@@ -91,6 +98,13 @@ extension AppModel {
                 }
                 try Task.checkCancellation()
                 guard let index=self.profiles.firstIndex(where:{$0.id==profile.id}),try Data(contentsOf:file)==source else{throw ChengluError.message("订阅已改变，本次报告未应用。")}
+                if diagnosticOnly {
+                    try PrivateFiles.write(JSONEncoder().encode(report),to:Paths.root.appendingPathComponent("node-screening/\(profile.id.uuidString)-diagnosis.json"))
+                    self.screeningReport=report
+                    self.screeningProgress="线路检测完成：基础检查通过 \(report.results.filter{$0.verdict == .passed}.count)/\(report.results.count) 条。此结果不含签名信誉准入，不改变已锁定出口；连接前仍需绑定设备并完成完整筛选。"
+                    self.log("线路基础检测完成",self.screeningProgress)
+                    return
+                }
                 try PrivateFiles.write(JSONEncoder().encode(report),to:self.screeningFile(profile.id))
                 self.screeningReport=report;self.profiles[index].screeningEnabled=true
                 let previous=self.profiles[index].screenedExitIPv4
@@ -184,7 +198,7 @@ struct NodeScreeningView: View {
                             .font(.system(size: 24, weight: .semibold))
                         StatusPill(text: profile.name, icon: profile.isSubscription ? "link" : "doc.text", tone: .accent)
                     }
-                    Text("使用独立回环内核并发探测各节点的公网 IPv4 一致性、目标 HTTPS 可达性与服务端签名 IP 信誉，仅将同一固定出口组内通过的线路载入连接池。")
+                    Text("使用独立回环内核探测公网 IPv4 一致性、目标 HTTPS 可达性与签名 IP 信誉。Hysteria2 跳跃端口固定为订阅范围内的首个端口，确保与系统防护规则一致。")
                         .font(.system(size: 12.5))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -216,6 +230,12 @@ struct NodeScreeningView: View {
 
                         if model.screeningBusy {
                             Button("取消检测") { model.screeningTask?.cancel() }
+                        }
+
+                        if !model.systemProtectionActive {
+                            Button("仅检测线路") { model.scanProfile(profile,target:target,diagnosticOnly:true) }
+                                .disabled(!canStartScan)
+                                .help("无需设备绑定；只检测连通性，不授予连接准入。")
                         }
 
                         Button {

@@ -596,7 +596,7 @@ final class AppModel: ObservableObject {
 
     @MainActor func cleanStaleProxy(undo:Bool)async {
         guard !working,!guardBusy else{return};working=true;defer{working=false}
-        do{try await ProtectionBridge.ensureInstalled();try await ProtectionBridge.control(undo ? "proxy-undo":"proxy-clean");log(undo ? "已撤销残留代理清理":"已关闭失效的本机残留代理",undo ? "其他软件后续更改保留。":"原设置已备份，2 分钟内可撤销。");await refreshGuardState()}
+        do{try await ProtectionBridge.ensureInstalled();try await ProtectionBridge.control(undo ? "proxy-undo":"proxy-clean");log(undo ? "已撤销残留代理清理":"残留代理检查完成",undo ? "其他软件后续更改保留。":"如发现失效的本机代理已关闭并备份，2 分钟内可撤销；没有可清理项时保持原设置。");await refreshGuardState()}
         catch{errorMessage=friendly(error)}
     }
     func browserSecurityCheck(bundleID:String?=nil) async {

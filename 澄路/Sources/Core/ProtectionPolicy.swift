@@ -88,6 +88,22 @@ struct GuardStatus: Codable {
 /// Only this closed JSON schema may reach a root-owned engine. External YAML,
 /// provider paths, scripts, certificates on disk and arbitrary engine fields never do.
 enum NodePolicy {
+    // A protected core may use only the exact port admitted by PF. Normalize
+    // Hysteria port hopping to the first advertised port, never a broad range.
+    static func fixedHysteriaPort(_ raw:Any)throws->Int {
+        guard let text=raw as? String,!text.isEmpty,text.count<=2048 else{throw ChengluError.message("Hysteria2端口范围无效。")}
+        let parts=text.split(separator:",",omittingEmptySubsequences:false)
+        guard parts.count<=64 else{throw ChengluError.message("Hysteria2端口范围过多。")}
+        var first:Int?
+        for part in parts {
+            let bounds=part.split(separator:"-",omittingEmptySubsequences:false)
+            guard (1...2).contains(bounds.count),bounds.allSatisfy({$0.range(of:#"^[0-9]{1,5}$"#,options:.regularExpression) != nil}),
+                  let low=Int(bounds[0]),(1...65535).contains(low),
+                  let high=Int(bounds.last!),low<=high,high<=65535 else{throw ChengluError.message("Hysteria2端口范围无效。")}
+            if first==nil{first=low}
+        }
+        return first!
+    }
     static let allowedTypes: Set<String> = ["ss","vmess","vless","trojan","hysteria2","socks5","http","tuic"]
     static let strings: Set<String> = ["name","type","server","uuid","password","username","cipher","flow","servername","sni","client-fingerprint","obfs","obfs-password","congestion-controller","udp-relay-mode"]
     static let booleans: Set<String> = ["udp","tls","skip-cert-verify","disable-sni","reduce-rtt","fast-open"]
@@ -98,7 +114,7 @@ enum NodePolicy {
         for item in input {
             guard let type=item["type"] as? String,allowedTypes.contains(type),let server=item["server"] as? String,!server.isEmpty, server.count <= 253,server.range(of:#"^[A-Za-z0-9.-]+$"#,options:.regularExpression) != nil, let port=item["port"] as? Int,(1...65535).contains(port), let name=item["name"] as? String,!name.isEmpty,name.count<=100,!names.contains(name), !["DIRECT","REJECT",ConfigFactory.choice,ConfigFactory.automatic].contains(name) else {throw ChengluError.message("节点类型、IPv4/域名、端口或名称不符合防护模式要求。")}
             names.insert(name)
-            let allowed=strings.union(booleans).union(numbers).union(["network","ws-opts","grpc-opts","reality-opts","alpn"])
+            let allowed=strings.union(booleans).union(numbers).union(["network","ws-opts","grpc-opts","reality-opts","alpn"]).union(type=="hysteria2" ? ["ports","hop-interval"] : [])
             guard Set(item.keys).isSubset(of:allowed) else {throw ChengluError.message("节点包含防护模式尚未支持的扩展字段；请导出标准节点或使用分享链接。")}
             var node=[String:Any]()
             for (key,value) in item {
@@ -121,6 +137,7 @@ enum NodePolicy {
             // Certificate validation is mandatory in the system protection profile.
             guard (node["skip-cert-verify"] as? Bool) != true else {throw ChengluError.message("系统防护模式不接受关闭TLS证书校验的节点。")}
             node["skip-cert-verify"]=false
+            if type=="hysteria2",let ports=item["ports"]{node["port"]=try fixedHysteriaPort(ports)}
             result.append(node)
         }
         return result
