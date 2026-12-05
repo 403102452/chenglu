@@ -62,13 +62,20 @@ final class GuardService {
             GuardIPC.configure(client)
             DispatchQueue.global(qos:.userInitiated).async {defer{close(client)};var uid:uid_t=0;var gid:gid_t=0
                 guard getpeereid(client,&uid,&gid)==0,(uid==0 || uid==NetworkSystem.consoleUID) else {try? GuardIPC.writeMessage(client,["ok":false,"error":"无权访问当前用户防护会话。"]);return}
-                do {let request=try GuardIPC.readMessage(client);let response=try self.queue.sync{try self.transaction(request,peer:uid)};try GuardIPC.writeMessage(client,["ok":true,"data":response])}
+                do {let request=try GuardIPC.readMessage(client)
+                    var trusted=false
+                    if ["preactivation-access","preactivation-set"].contains(request["action"] as? String ?? ""),
+                       let grant=try? PreactivationGrant.read(GuardPaths.root.appendingPathComponent("preactivation-client.json")),
+                       let hash=try? PreactivationAuthorization.peerHash(socket:client) {
+                        trusted=grant.permits(uid:uid,console:NetworkSystem.consoleUID,codeHash:hash)
+                    }
+                    let response=try self.queue.sync{try self.transaction(request,peer:uid,preactivationTrusted:trusted)};try GuardIPC.writeMessage(client,["ok":true,"data":response])}
                 catch {try? GuardIPC.writeMessage(client,["ok":false,"error":error.localizedDescription])}
             }
         }
     }
-    private func transaction(_ request:[String:Any],peer:uid_t)throws->[String:Any] {
-        do{return try handle(request,peer:peer)}catch{
+    private func transaction(_ request:[String:Any],peer:uid_t,preactivationTrusted:Bool=false)throws->[String:Any] {
+        do{return try handle(request,peer:peer,preactivationTrusted:preactivationTrusted)}catch{
             // Once a network mutation begins, failures must close the physical path
             // immediately instead of waiting for the periodic health check.
             if peer==0,journal.desired != "idle",["website-config","website-activate","switch","pause","wifi-login","resume","block","start","preactivate"].contains(request["action"] as? String ?? "") {
@@ -106,8 +113,24 @@ final class GuardService {
         var object=(try? JSONSerialization.jsonObject(with:JSONEncoder().encode(status)) as? [String:Any]) ?? [:]
         object["serviceVersion"]=GuardPaths.version;object["serviceExecutableDigest"]=executableDigest;object["serviceEngineDigest"]=engineDigest;return object
     }
-    private func handle(_ req:[String:Any],peer:uid_t)throws->[String:Any] {
+    private func handle(_ req:[String:Any],peer:uid_t,preactivationTrusted:Bool=false)throws->[String:Any] {
         let action=req["action"] as? String ?? ""
+        if action=="preactivation-access" {
+            return ["trusted":preactivationTrusted,"status":statusObject()]
+        }
+        if action=="preactivation-set" {
+            let enabled=try PreactivationControlPolicy.validate(req,uid:peer,console:NetworkSystem.consoleUID,owner:journal.ownerUID,desired:journal.desired,trusted:preactivationTrusted)
+            guard screeningProcess==nil else{throw ChengluError.message("请先取消节点检测，再切换开通前阻断。")}
+            do {
+                if enabled{try startPreactivation(uid:peer)}else{try restore()}
+            }catch {
+                if journal.desired != "idle"{closeAfterFailure(error)}
+                throw error
+            }
+            // Return the resulting state directly; no duplicate process/route
+            // scans or another authorization helper before updating the UI.
+            return statusObject()
+        }
         // Installation checks process identity/liveness, not network readiness.
         // Keep this root-only; normal status/start/login retain conflict checks.
         if action=="installation-status" {
