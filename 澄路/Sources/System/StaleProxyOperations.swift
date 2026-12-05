@@ -37,7 +37,8 @@ extension NetworkSystem {
             let conflicts=try networkConflicts(includeProxies:false)
             var pairs=[String:[String:Any]]()
             for (id,value) in current{let applied=try StaleProxyPolicy.disabled(value,activeConflicts:conflicts,reachable:proxyListening);if !NSDictionary(dictionary:value).isEqual(to:applied){pairs[id]=["original":value,"applied":applied];expected[id]=applied}}
-            guard !pairs.isEmpty else{throw ChengluError.message("未发现可以确认失效的本机残留代理。")}
+            // Nothing to clean is a successful no-op, not an administrator error.
+            guard !pairs.isEmpty else{return}
             try GuardPaths.write(PropertyListSerialization.data(fromPropertyList:["created":Date(),"services":pairs,"committed":false],format:.binary,options:0),to:file)
         }
         for (id,value) in expected{guard let proto=protocols[id],SCNetworkProtocolSetConfiguration(proto,value as CFDictionary) else{throw ChengluError.message("代理变更未完成，原快照已保留，可重试撤销。")}}
