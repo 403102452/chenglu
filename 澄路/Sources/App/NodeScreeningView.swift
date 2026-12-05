@@ -13,10 +13,10 @@ extension AppModel {
         guard let source = try? Data(contentsOf: Paths.profiles.appendingPathComponent(profile.fileName)),
               let data = try? Data(contentsOf: screeningFile(profile.id)),
               let report = try? JSONDecoder().decode(NodeScreeningReport.self, from: data) else {
-            return ("待检测筛选", "首次连接前需检测节点并锁定固定出口 IP", .caution, false)
+            return ("可直接连接", "激活后使用固定线路；站点与信誉体检可单独执行", .caution, FileManager.default.fileExists(atPath:Paths.profiles.appendingPathComponent(profile.fileName).path))
         }
         guard report.current(source: source, profileID: profile.id) else {
-            return ("报告已过期", "订阅已变更或超过 24 小时有效期，请复检", .caution, false)
+            return ("体检待更新", "订阅已变更或超过 24 小时；可固定连接并重新体检", .caution, true)
         }
         let eligible = reputationExits(report)
         if let ip = profile.screenedExitIPv4, eligible.contains(ip) {
@@ -26,14 +26,14 @@ extension AppModel {
         if !eligible.isEmpty {
             return ("待选出口 IP", "已有 \(eligible.count) 个候选出口通过，请打开筛选确认", .caution, false)
         }
-        return ("无准入出口", "上次检测未发现同时通过基础与信誉检查的出口", .danger, false)
+        return ("体检待确认", "站点或信誉未全部确认；可固定连接，已确认高风险仍会排除", .caution, true)
     }
     var screeningBindingMissing:Bool {
         (try? ScreeningBinding.deviceID(at:Paths.root.appendingPathComponent("business-device-id"))) == nil
     }
     private func screeningDeviceToken(_ device:UUID)throws->String {
         do{return try KeychainStore.get(device,allowInteraction:false)}
-        catch{throw ChengluError.message("本机设备凭据不可读取，请到业务中心重新绑定设备；无需重新导入订阅。")}
+        catch{throw ChengluError.message("客户端授权凭据不可读取，请重新输入激活码；无需重新导入订阅。")}
     }
     func scanProfile(_ profile:Profile,target:ScreeningTarget,diagnosticOnly:Bool=false) {
         guard !diagnosticOnly || !systemProtectionActive else{screeningFailure="系统防护开启时请使用完整检测与筛选。";return}
@@ -110,7 +110,7 @@ extension AppModel {
                 if diagnosticOnly {
                     try PrivateFiles.write(JSONEncoder().encode(report),to:Paths.root.appendingPathComponent("node-screening/\(profile.id.uuidString)-diagnosis.json"))
                     self.screeningReport=report
-                    self.screeningProgress="线路检测完成：基础检查通过 \(report.results.filter{$0.verdict == .passed}.count)/\(report.results.count) 条。此结果不含签名信誉准入，不改变已锁定出口；连接前仍需绑定设备并完成完整筛选。"
+                    self.screeningProgress="线路检测完成：基础检查通过 \(report.results.filter{$0.verdict == .passed}.count)/\(report.results.count) 条。此结果不含签名信誉准入，不改变已锁定出口；激活后可固定连接；站点体检与信誉结论分别展示。"
                     self.log("线路基础检测完成",self.screeningProgress)
                     return
                 }
@@ -119,7 +119,7 @@ extension AppModel {
                 let previous=self.profiles[index].screenedExitIPv4
                 let eligible=self.reputationExits(report)
                 self.profiles[index].screenedExitIPv4=previous.flatMap{eligible.contains($0) ? $0 : nil} ?? eligible.first
-                self.save();self.screeningProgress=eligible.isEmpty ? "检测已结束，暂时没有同时通过基础检查和真实信誉检测的出口。请检查免费检测数据状态与设备绑定。" : "检测完成。未通过或待复检的线路已排除，原始订阅保留。"
+                self.save();self.screeningProgress=eligible.isEmpty ? "检测已结束，暂时没有同时通过基础检查和真实信誉检测的出口。请查看站点响应及信誉数据；这不代表订阅本身无法连接。" : "检测完成。未通过或待复检的线路已排除，原始订阅保留。"
                 self.log("节点筛选完成","基础检测通过 \(report.results.filter{$0.verdict == .passed}.count)/\(report.results.count) 条，信誉准入出口 \(eligible.count) 个。")
             } catch is CancellationError {self.screeningProgress="已取消，本次未应用；之前的报告保留。"}
             catch {self.screeningProgress="";self.screeningFailure="检测未完成，原报告保留。\n" + error.localizedDescription}
@@ -245,7 +245,7 @@ struct NodeScreeningView: View {
                         if !model.systemProtectionActive {
                             Button("仅检测线路") { model.scanProfile(profile,target:target,diagnosticOnly:true) }
                                 .disabled(!canStartScan)
-                                .help("无需设备绑定；只检测连通性，不授予连接准入。")
+                                .help("仅检查连通性；不会查询签名信誉或自动切换线路。")
                         }
 
                         Button {
@@ -266,18 +266,18 @@ struct NodeScreeningView: View {
                             .font(.system(size: 11.5))
                             .foregroundStyle(.secondary)
                     } else {
-                        Text("最多 6 组并发探测，订阅地址与节点凭据绝不发往外部检测站；报告 24 小时内有效，需已绑定本机设备。")
+                        Text("最多 6 组并发探测，订阅地址与节点凭据绝不发往外部检测站；报告 24 小时内有效；客户端激活后自动取得签名授权。")
                             .font(.system(size: 11.5))
                             .foregroundStyle(.secondary)
                     }
 
                     if model.screeningBindingMissing {
                         VStack(alignment:.leading,spacing:8) {
-                            Text(model.systemProtectionActive ? "尚未绑定本机设备。请先完成设备绑定，再运行完整筛选；当前阻断继续保持。" : "尚未绑定本机设备。可先检测线路连通性；完整筛选和连接需完成设备绑定。")
+                            Text(model.systemProtectionActive ? "客户端尚未激活。请输入激活码后再运行签名体检；当前阻断继续保持。" : "客户端尚未激活。请输入激活码，无需单独绑定设备。")
                                 .font(.system(size:12.5)).foregroundStyle(Style.caution)
-                            Button("前往设备绑定") {
+                            Button("输入激活码") {
                                 dismiss()
-                                model.businessSection="account";model.businessNavigationID=UUID()
+                                model.clientActivated=false;model.activationChecked=true
                             }.disabled(model.screeningBusy)
                         }
                     }
@@ -368,7 +368,7 @@ struct NodeScreeningView: View {
                                 .disabled(!model.screeningSelectionAllowed || !model.screeningReportCurrent(profile) || selectedIP.isEmpty)
                             }
                         } else {
-                            Label("当前没有同时通过三次出口一致性、入口可达性与签名 IP 信誉核验的出口。请检查设备绑定状态或更换节点后复检。", systemImage: "exclamationmark.triangle.fill")
+                            Label("当前没有同时通过三次出口一致性、入口可达性与签名 IP 信誉核验的出口。体检不影响已激活用户固定连接订阅；请查看各项原因，勿把未确认视为通过。", systemImage: "exclamationmark.triangle.fill")
                                 .font(.system(size: 12.5))
                                 .foregroundStyle(Style.caution)
                         }
@@ -461,7 +461,7 @@ struct NodeScreeningView: View {
                         .foregroundStyle(Style.accent)
                     Text("尚无当前配置的筛选报告")
                         .font(.system(size: 17, weight: .semibold))
-                    Text("自带节点首次连接前必须完成检测与固定出口锁定；官网分配并经服务端签名核验的托管出口可直接连接。")
+                    Text("激活后可直接连接自带订阅并固定线路；站点验证、出口一致性与信誉检查在这里单独展示。")
                         .font(.system(size: 12.5))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)

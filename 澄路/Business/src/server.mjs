@@ -1,4 +1,5 @@
 import {ScreeningChannel} from './screening-channel.mjs';
+import {ClientActivation} from './client-activation.mjs';
 import {AttachmentUploads} from './attachment-uploads.mjs';
 import {deviceNetworkStatus} from './network-status.mjs';
 import {deviceNotifications} from './notifications.mjs';
@@ -36,6 +37,7 @@ export function createServer({folder=process.env.CHENGLU_BUSINESS_HOME||join(her
   const ingress=new IngressProvisioning(business,ingressOptions);
   const coverage=new ClaudeCoverage(business,{protection,...coverageOptions});
   const screeningChannel=new ScreeningChannel(business,coverage);
+  const clientActivation=new ClientActivation(business);
   const deviceCoverage=new DeviceCoverage(coverage);
   const server=http.createServer(async(req,res)=>{
     const send=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data))};
@@ -77,6 +79,15 @@ export function createServer({folder=process.env.CHENGLU_BUSINESS_HOME||join(her
           else throw new Fault(404,'探测通道不存在');
           send(200,{data:value});return;
         }finally{res.removeListener('close',closed)}
+      }
+      if(path==='/api/client/activate'&&method==='POST'){
+        if(req.headers.origin!==undefined||req.headers['sec-fetch-site']!==undefined)throw new Fault(403,'激活码仅由本机客户端提交');
+        if(Buffer.byteLength(raw)>4096)throw new Fault(413,'激活请求过大');
+        send(200,{data:clientActivation.activate(body)});return;
+      }
+      if(path==='/api/admin/client-licenses'&&method==='POST'){
+        const admin=business.auth((req.headers.authorization||'').replace(/^Bearer /,''));
+        send(200,{data:clientActivation.issue(admin,body)});return;
       }
       let result;
       if(path==='/api/health'&&method==='GET')result={ok:true,mode:business.mode,time:Date.now(),version:'0.3.0',pid:process.pid,managed:process.env.CHENGLU_AGENT_MANAGED==='1',instanceId:store.keys.instanceId,payments:'sandbox-only',productionConfigured:false,screeningChannel:'encrypted-v1'};

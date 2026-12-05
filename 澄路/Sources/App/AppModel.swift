@@ -5,6 +5,13 @@ import ServiceManagement
 
 @MainActor
 final class AppModel: ObservableObject {
+    @Published var clientActivated=false
+    @Published var activationChecked=false
+    @Published var activationBusy=false
+    @Published var activationDetail="正在检查客户端授权…"
+    var activationRetryCode=""
+    var activationRequestDate=Date.distantPast
+    var activationRequestID=UUID().uuidString
     lazy var coverage=ClaudeCoverageModel(dependencies:.live)
     @Published var businessSection="account"
     @Published var businessNavigationID=UUID()
@@ -99,8 +106,8 @@ final class AppModel: ObservableObject {
     var selectedProfile: Profile? { profiles.first { $0.id == preferences.selectedProfileID } }
     var trayStatus:TrayStatus {TrayStatus(guardStatus,reachable:guardStatusReadable,busy:guardBusy || phase.isBusy || importBusy || working,owner:getuid())}
     var canRequestConnection: Bool { preferenceStorage.writable && profileStorage.writable && selectedProfile != nil && !phase.isBusy && !importBusy && !needsRecovery && engine?.isRunning != true && (!systemProtectionActive || preactivationActive) && !guardBusy && !screeningBusy }
-    var canConnect:Bool {canRequestConnection && selectedProfile.map {profileScreeningSummary($0).ready} == true}
-    var connectionActionTitle:String {selectedProfile.map {profileScreeningSummary($0).ready} == true ? "连接已选出口" : "检测并锁定出口"}
+    var canConnect:Bool {canRequestConnection && clientActivated}
+    var connectionActionTitle:String {clientActivated ? (fullProtection ? "连接固定线路" : "连接本地固定代理") : "请先激活客户端"}
     var hasActiveSession: Bool { engine?.isRunning == true || systemApplied || needsRecovery || systemProtectionActive }
     var statusDetail: String {
         if systemProtectionActive {return guardStatus.detail}
@@ -134,7 +141,7 @@ final class AppModel: ObservableObject {
         if let data=try? Data(contentsOf:Paths.root.appendingPathComponent("speed-history.json")),let saved=try? JSONDecoder().decode([SpeedMeasurement].self,from:data){speedHistory=Array(saved.filter{$0.valid}.suffix(100))}else if let sample=speedMeasurement{speedHistory=[sample]}
         if let data=try? Data(contentsOf:Paths.root.appendingPathComponent("doctor-reports.json")),let reports=try? JSONDecoder().decode([DoctorReport].self,from:data){doctorReports=reports;if let report=reports.first{diagnostics=report.items;currentReportID=report.id}}
         guard startBackgroundTasks else{return}
-        Task {if FileManager.default.fileExists(atPath:Paths.root.appendingPathComponent("business-device-id").path),Bundle.main.object(forInfoDictionaryKey:"ChengluRecovery") as? Bool != true{await BusinessRuntime.shared.start()};await refreshGuardState(attach:true)}
+        Task {await refreshGuardState(attach:true)}
         Task {await refreshPreactivationAccess()}
         Task { if let result = try? await Runner.run(Paths.engine.path, ["-v"]) { engineVersion = result.output.components(separatedBy: .newlines).first ?? "Mihomo" } }
     }
@@ -217,8 +224,9 @@ final class AppModel: ObservableObject {
     }
 
     func connect() async {
+        guard clientActivated else{activationChecked=true;activationDetail="请先输入商家提供的激活码。";return}
         guard preferenceStorage.writable && profileStorage.writable else {errorMessage = localStorageNotice;return}
-        fullProtection=true // Public traffic always uses the system-wide protected egress.
+        do{_ = try await clientPermit();clientActivated=true}catch{clientActivated=false;activationChecked=true;activationDetail=friendly(error);return}
         if fullProtection {await connectProtected();return}
         guard !systemProtectionActive else {errorMessage="请先彻底停止系统防护，再使用本地代理模式。";return}
         guard !phase.isBusy && !phase.isConnected && !importBusy, let profile = selectedProfile else { return }
@@ -229,11 +237,11 @@ final class AppModel: ObservableObject {
         do {
             try PortCheck.requireAvailable(preferences.mixedPort)
             try PortCheck.requireAvailable(preferences.controllerPort)
-            let (content,_)=try await screenedProvider(profile)
+            let (content,_)=try await connectionProvider(profile)
             try await validateProvider(content)
             try PrivateFiles.write(content, to: Paths.runtime.appendingPathComponent("provider.yaml"))
             let secret = UUID().uuidString + UUID().uuidString
-            let config = try ConfigFactory.make(providerFile: "provider.yaml", mixedPort: preferences.mixedPort, controllerPort: preferences.controllerPort, secret: secret, allowLAN: preferences.allowLAN)
+            let config = try FixedProxyConfig.make(nodes:NodeScreeningPolicy.rawNodes(await ProtectionBridge.rawProvider(content)),selected:profile.selectedLine,port:preferences.mixedPort,controller:preferences.controllerPort,secret:secret)
             let configURL = Paths.runtime.appendingPathComponent("config.json")
             try PrivateFiles.write(config, to: configURL)
             // 仅管理本实例启动的子进程；不会终止 Clash 或其他代理。
@@ -252,19 +260,14 @@ final class AppModel: ObservableObject {
             guard ready, process.isRunning else { throw ChengluError.message("内核未能启动。请检查配置或更换本地端口；其他代理可能正在占用端口。") }
             try await refreshNodes()
             guard !nodes.isEmpty else { throw ChengluError.message("配置中没有可用节点。请导入包含实际节点的订阅或配置。") }
-            // 上次 cache 可能保留已删除节点；明确恢复自动选线。
-            _ = try await api.request("/proxies/" + APIClient.segment(ConfigFactory.choice), method: "PUT", body: ["name": ConfigFactory.automatic])
-            selectedNode = ConfigFactory.automatic
-            if preferences.systemProxy {
-                // 授权或写入期间失败也保留恢复入口，直到恢复成功才清标记。
-                try PrivateFiles.write(Data("\(preferences.mixedPort)".utf8), to: Paths.proxyMarker)
-                needsRecovery = true
-                try await Runner.authorizeProxy("enable", port: preferences.mixedPort)
-                systemApplied = true
-            }
+            let fixed=try LinePolicy.selection(profile.selectedLine ?? selectedNode,names:nodes.map(\.name))
+            guard selectedNode==fixed else{throw ChengluError.message("内核没有保持指定固定线路，已停止连接。")}
+            rememberLine(fixed)
+            // Loopback-only mode never changes the user's system proxy/DNS/TUN.
+            systemApplied=false
             guard process.isRunning else { throw ChengluError.message("连接内核已退出，请恢复网络后重试。") }
             phase = .connected; connectedAt = Date(); uploadTotal = 0; downloadTotal = 0; previousTotals = nil; history = []; failures = 0
-            log("连接已建立", preferences.systemProxy ? "系统代理模式" : "本地代理模式")
+            log("本地固定代理已建立", "仅 127.0.0.1:\(preferences.mixedPort)，现有系统代理和 TUN 保持不变。")
             startPolling()
         } catch {
             if !systemApplied { await stopEngine() }
@@ -365,15 +368,22 @@ final class AppModel: ObservableObject {
     }
     private func refreshNodes() async throws {
         guard let api = client else { return }
-        let provider = try await api.request("/providers/proxies/user")
-        let list = provider["proxies"] as? [[String: Any]] ?? []
+        let group = try await api.request("/proxies/" + APIClient.segment(ConfigFactory.choice))
+        let list:[[String:Any]]
+        if systemProtectionActive {
+            let provider=try await api.request("/providers/proxies/user")
+            list=provider["proxies"] as? [[String:Any]] ?? []
+        }else{
+            let response=try await api.request("/proxies")
+            let all=response["proxies"] as? [String:[String:Any]] ?? [:]
+            list=(group["all"] as? [String] ?? []).compactMap{all[$0]}
+        }
         nodes = list.compactMap { item in
             guard let name = item["name"] as? String else { return nil }
             let records = item["history"] as? [[String: Any]] ?? []
             let delay = (records.last?["delay"] as? NSNumber)?.intValue
             return NodeInfo(name: name, type: item["type"] as? String ?? "Proxy", delay: (delay ?? 0) > 0 ? delay : nil, alive: item["alive"] as? Bool ?? true)
         }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        let group = try await api.request("/proxies/" + APIClient.segment(ConfigFactory.choice))
         selectedNode = group["now"] as? String ?? ConfigFactory.automatic
         if selectedNode == ConfigFactory.automatic {
             let auto = try await api.request("/proxies/" + APIClient.segment(ConfigFactory.automatic))
@@ -381,7 +391,7 @@ final class AppModel: ObservableObject {
         } else { actualNode = selectedNode }
     }
     func selectNode(_ name: String) async {
-        guard canSelectLine, !lineSwitchBusy, let api = client, name==ConfigFactory.automatic || nodes.contains(where:{$0.name==name}) else { return }
+        guard canSelectLine, !lineSwitchBusy, let api = client, (name==ConfigFactory.automatic && fullProtection && selectedProfile?.managedExitID != nil) || nodes.contains(where:{$0.name==name}) else { return }
         lineSwitchBusy=true;defer{lineSwitchBusy=false}
         cancelSpeedMeasurement(reason:"正在切换线路，测速已取消。")
         do {
@@ -724,20 +734,15 @@ final class AppModel: ObservableObject {
         }
     }
     private func connectProtected() async {
+        guard clientActivated else{activationChecked=true;activationDetail="请输入激活码后再连接。";return}
         guard preferenceStorage.writable && profileStorage.writable else {errorMessage=localStorageNotice;return}
         guard !phase.isBusy,!importBusy,!screeningBusy,!guardBusy,engine?.isRunning != true,let profile=selectedProfile else{return}
         guard !needsRecovery else{errorMessage="请先恢复上一版的系统代理，再开启系统防护。";return}
-        // Preparation is navigation, not a failed connection. Keep any existing
-        // blocking rules/session intact, before phase changes or privileged work.
-        guard profileScreeningSummary(profile).ready else {
-            requestedScreeningProfile=profile
-            return
-        }
         guardBusy=true;phase = .connecting;defer{guardBusy=false}
         do {
             try requireProfileStorage()
             try preferenceStorage.requireUnchanged()
-            let (content,screenedIP)=try await screenedProvider(profile)
+            let (content,screenedIP)=try await connectionProvider(profile)
             let provider=try await ProtectionBridge.canonicalProvider(content)
             guardOptions.reputationExpiresAt=nil
             if let ip=screenedIP,let report=try? JSONDecoder().decode(NodeScreeningReport.self,from:Data(contentsOf:screeningFile(profile.id))),let receipt=reputationReceipt(report,ip:ip){guardOptions.reputationExpiresAt=Date(timeIntervalSince1970:receipt.expiresAt/1000)}
@@ -751,6 +756,10 @@ final class AppModel: ObservableObject {
             try await ProtectionBridge.ensureInstalled()
             let action=systemProtectionActive && !preactivationActive ? "switch" : "start"
             var extra=[String:Any]()
+            if profile.managedExitID==nil {
+                let permit=try await clientPermit()
+                extra["subscriptionPermit"]=try JSONSerialization.jsonObject(with:JSONEncoder().encode(permit))
+            }
             if let ip=screenedIP,let report=try? JSONDecoder().decode(NodeScreeningReport.self,from:Data(contentsOf:screeningFile(profile.id))),let receipt=report.reputation?[ip] {
                 let deviceID=try String(contentsOf:Paths.root.appendingPathComponent("business-device-id"),encoding:.utf8)
                 guard let device=UUID(uuidString:deviceID) else{throw ChengluError.message("设备绑定无效。")}
@@ -943,7 +952,6 @@ final class AppModel: ObservableObject {
             try PrivateFiles.write(Data(device.utf8),to:Paths.root.appendingPathComponent("business-device-id"))
             log("设备已绑定","设备凭据已写入钥匙串。")
             working=false
-            await syncBusinessConfiguration()
             return nil
         }catch{working=false;errorMessage=friendly(error);return errorMessage}
     }
@@ -954,8 +962,8 @@ final class AppModel: ObservableObject {
         guard businessSyncAllowed else{errorMessage=configurationLockDetail;return}
         working=true;importBusy=true;defer{working=false;importBusy=false}
         do {
-            let rawID=try String(contentsOf:Paths.root.appendingPathComponent("business-device-id"),encoding:.utf8)
-            guard let device=UUID(uuidString:rawID) else{throw ChengluError.message("请先在设备与授权中绑定本机。")}
+            let device=try ScreeningBinding.deviceID(at:Paths.root.appendingPathComponent("business-device-id"))
+            let rawID=try String(contentsOf:Paths.root.appendingPathComponent("business-device-id"),encoding:.utf8).trimmingCharacters(in:.whitespacesAndNewlines)
             let token=try KeychainStore.get(device),runtime=BusinessRuntime.shared
             let revisionURL=Paths.root.appendingPathComponent("business-config-revision")
             let floor=businessConfigRevision(deviceID:rawID)
@@ -983,9 +991,16 @@ final class AppModel: ObservableObject {
     }
 
     func clearHistory() { events = []; try? FileManager.default.removeItem(at: Paths.root.appendingPathComponent("events.json")) }
-    private func friendly(_ error: Error) -> String {
+    func friendly(_ error: Error) -> String {
         if let known = error as? ChengluError { return known.localizedDescription }
-        if (error as NSError).domain == NSURLErrorDomain { return "网络请求未完成，请检查订阅地址或当前网络后重试。" }
-        return "操作未完成，请检查文件权限、配置或磁盘空间后重试。"
+        if error is DecodingError {return "后台响应格式与客户端不兼容，请重启对应版本的后台后重试。"}
+        let ns=error as NSError
+        if ns.domain==NSCocoaErrorDomain {
+            if ns.code==NSFileReadNoSuchFileError || ns.code==NSFileNoSuchFileError{return "所需配置或授权文件不存在，请重新激活或导入对应配置。"}
+            if ns.code==NSFileReadNoPermissionError || ns.code==NSFileWriteNoPermissionError{return "应用无法读写所需文件，请检查本机数据目录权限。"}
+            if ns.code==NSFileWriteOutOfSpaceError{return "磁盘空间不足，未保存本次修改。"}
+        }
+        if ns.domain==NSURLErrorDomain {return "网络请求未完成（错误码 \(ns.code)），请检查当前网络后重试。"}
+        return "操作未完成（\((error as NSError).domain) / \((error as NSError).code)），请保留错误编号以便排查。"
     }
 }

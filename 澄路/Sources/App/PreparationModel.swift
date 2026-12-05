@@ -4,7 +4,7 @@ import Foundation
 extension AppModel {
     var preparationUsesBusiness:Bool {
         if let route=preferences.preparationRoute{return route=="managed"}
-        return selectedProfile?.managedExitID != nil || FileManager.default.fileExists(atPath:Paths.root.appendingPathComponent("business-device-id").path)
+        return selectedProfile?.managedExitID != nil
     }
     func refreshPreparation()async {
         guard !preparationBusy else{return};preparationBusy=true;defer{preparationBusy=false;preparationRefreshedAt=Date()}
@@ -13,9 +13,9 @@ extension AppModel {
         if let profile=selectedProfile,let attributes=try? FileManager.default.attributesOfItem(atPath:Paths.profiles.appendingPathComponent(profile.fileName).path),attributes[.type] as? FileAttributeType == .typeRegular,let size=attributes[.size] as? NSNumber,size.intValue>0,size.intValue<=ProfileImporter.maximumBytes {preparationProfilePresent=true;preparationProfileID=profile.id}
         let browser=BrowserProtection.evidence();preparationBrowserConfigured=browser.configured;preparationBrowserDetail=browser.detail
         preparationBusiness=nil
-        guard preparationUsesBusiness else{preparationBusinessDetail="自带出口可直接使用，不要求购买本机测试套餐。";return}
+        guard preparationUsesBusiness else{preparationBusinessDetail="客户端激活后，自带出口可直接使用，无需单独绑定设备。";return}
         let file=Paths.root.appendingPathComponent("business-device-id")
-        guard let raw=try? String(contentsOf:file,encoding:.utf8),let device=UUID(uuidString:raw) else{preparationBusinessDetail="尚未绑定本机测试设备，请到业务中心完成购买或试用及设备绑定。";return}
+        guard let raw=try? String(contentsOf:file,encoding:.utf8),let device=UUID(uuidString:raw) else{preparationBusinessDetail="客户端尚未激活，请输入商家提供的激活码。";return}
         do {
             let runtime=BusinessRuntime.shared;await runtime.refresh()
             guard runtime.ready else{throw ChengluError.message("本机业务后台未连接，不能确认授权或账号交付；可到业务中心启动服务后重试。")}
@@ -30,9 +30,8 @@ extension AppModel {
         let now=Date(),managed=preparationUsesBusiness
         let deviceID=try? String(contentsOf:Paths.root.appendingPathComponent("business-device-id"),encoding:.utf8)
         let business=preparationBusiness.flatMap{$0.valid(deviceID:deviceID,now:now) ? $0 : nil}
-        let businessDetail=preparationBusiness != nil && business==nil ? "上次授权和交付确认已失效，请刷新状态。" : preparationBusinessDetail
         var items=[PreparationItem]()
-        items.append(.init(id:"license",title:managed ? "本机授权与设备" : "使用方式",state:managed ? (business==nil ? .pending : .ready) : .notRequired,detail:managed ? (business==nil ? businessDetail : "当前设备授权有效；仅本机测试权益。") : "自带出口无需购买测试套餐。",action:managed ? "设备与授权" : "添加出口"))
+        items.append(.init(id:"license",title:"客户端授权",state:clientActivated ? .ready : .pending,detail:clientActivated ? "激活码已验证，无需额外填写设备绑定。" : "请输入商家提供的激活码。",action:"客户端授权"))
         let filePresent=preparationProfilePresent && preparationProfileID==selectedProfile?.id
         let routeMatches=selectedProfile.map{managed ? $0.managedExitID != nil : $0.managedExitID==nil} ?? false
         items.append(.init(id:"exit",title:"当前出口",state:selectedProfile==nil ? .pending : !routeMatches ? .attention : filePresent ? .ready : .unknown,detail:selectedProfile==nil ? (managed ? "后台可用出口\(business?.availableExits ?? 0)个；添加或分配后同步到客户端，并选择出口。" : "尚未选择配置，请导入自己的节点或订阅。") : !routeMatches ? "当前配置与所选使用方式不同，请切换使用方式或选择对应出口。" : filePresent ? "已保存“\(selectedProfile!.name)”的配置文件；可连接性在下一步确认。" : "配置文件不存在或无法读取，请重新导入或同步。",action:managed ? "管理与同步出口" : "查看配置"))

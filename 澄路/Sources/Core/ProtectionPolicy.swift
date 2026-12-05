@@ -42,6 +42,7 @@ struct GuardOptions: Codable {
     var exceptions: [String] = []
     var expectedExitIPv4: String? = nil
     var reputationExpiresAt: Date? = nil
+    var clientLicenseExpiresAt: Date? = nil
     var protectClaudeDuringPause = true
     var pauseUntil: Date? = nil
     var mixedPort = 18790
@@ -52,6 +53,7 @@ struct GuardOptions: Codable {
         guard exceptions.count <= 32,exceptions.allSatisfy(IPv4.isPrivateCIDR) else {throw ChengluError.message("全局出口不允许公网直连例外；仅接受私有局域网IPv4 CIDR，每份配置最多32条。")}
         if let ip=expectedExitIPv4, !ip.isEmpty, !IPv4.isAddress(ip) {throw ChengluError.message("预期出口必须是IPv4地址。")}
         guard label.count <= 100 else {throw ChengluError.message("出口名称过长。")}
+        if let expiry=clientLicenseExpiresAt{guard expiry.timeIntervalSince1970.isFinite,(allowExpiredReputation || expiry>Date()) else{throw ChengluError.message("客户端授权已过期，请联系发码方续期。")}}
         if let expiry=reputationExpiresAt{guard expiry.timeIntervalSince1970.isFinite,(allowExpiredReputation || expiry>Date()),expiry.timeIntervalSinceNow<=ReputationRenewalPolicy.lifetime+5 else{throw ChengluError.message("IP 信誉已过期或有效期无效，请重新检测。")}}
     }
 }

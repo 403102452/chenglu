@@ -333,7 +333,17 @@ final class GuardService {
     private func admission(_ req:[String:Any],binding:BusinessBinding?,provider:Data,options:inout GuardOptions)throws->ReputationBinding? {
         // Both callers replace this field from a freshly verified configuration
         // via prepareBusiness; no caller-provided managedTrusted flag is used.
+        options.clientLicenseExpiresAt=nil
         if binding?.managedTrusted==true{options.reputationExpiresAt=nil;return nil}
+        if let value=req["subscriptionPermit"] {
+            let permit=try JSONDecoder().decode(SubscriptionPermit.self,from:JSONSerialization.data(withJSONObject:value))
+            let entitlement=try permit.verified()
+            let names=try NodePolicy.sanitize(provider).compactMap{($0["name"] as? String).map{"节点 / "+$0}}
+            guard try LinePolicy.selection(options.selectedLine,names:names) != ConfigFactory.automatic else{throw ChengluError.message("直接使用自带订阅时请固定一条线路；自动优选需完整筛选。")}
+            options.clientLicenseExpiresAt=entitlement.license.expiresAt.map{Date(timeIntervalSince1970:$0/1000)}
+            options.reputationExpiresAt=nil
+            return nil
+        }
         guard let raw=req["reputation"],let ip=options.expectedExitIPv4 else{throw ChengluError.message("自带节点需要有效的签名信誉回执。")}
         let context=try JSONDecoder().decode(ReputationBinding.self,from:JSONSerialization.data(withJSONObject:raw))
         let receipt=try context.verified(ip:ip)
@@ -690,6 +700,7 @@ final class GuardService {
         try? journal.save()
     }
     private func checkHealth()throws {
+        if let expiry=journal.options.clientLicenseExpiresAt,expiry<=Date(){throw ChengluError.message("客户端授权已过期，固定线路保持阻断，请续期后手动重连。")}
         try inspectNetworkConflicts()
         if let binding=journal.business {guard let expiry=binding.expiresAt,expiry>Date() else{throw ChengluError.message("设备签名配置已过期，保持阻断直到后台重新验证。")}}
         let observed=try observedExit()

@@ -39,7 +39,7 @@ struct ScreeningManagement:Codable {
     }
     @MainActor func query(ip:String,report:NodeScreeningReport,port:Int,credential:String,folder:URL)async throws->SignedEnvelope {
         try validate()
-        guard IPv4.isPublicAddress(ip),report.target == .claude else{throw ChengluError.message("信誉检测出口无效。")}
+        guard IPv4.isPublicAddress(ip) else{throw ChengluError.message("信誉检测出口无效。")}
         if localSandbox==true{return try await LocalScreeningChannel.query(context:self,ip:ip,report:report,port:port,credential:credential,folder:folder)}
         let id=UUID().uuidString,body=folder.appendingPathComponent("reputation-"+id+".json"),config=folder.appendingPathComponent("reputation-"+id+".curl")
         defer{try? FileManager.default.removeItem(at:body);try? FileManager.default.removeItem(at:config)}

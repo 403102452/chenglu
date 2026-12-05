@@ -9,8 +9,8 @@ extension AppModel {
             guard try Data(contentsOf:url)==source else{catalogs[profile.id]=nil;catalogErrors[profile.id]="订阅已变化，请重新读取。";return}
             catalogs[profile.id]=rows;catalogErrors[profile.id]=nil
             preparedLines[profile.id]=[]
-            if profile.managedExitID==nil,profileScreeningSummary(profile).ready {
-                let (provider,_)=try await screenedProvider(profile)
+            if profile.managedExitID==nil {
+                let (provider,_)=try await connectionProvider(profile)
                 preparedLines[profile.id]=try NodePolicy.sanitize(provider).compactMap{($0["name"] as? String).map{"节点 / "+$0}}
             }else if profile.managedExitID != nil,profileScreeningSummary(profile).ready {
                 // Selection is an intent only. The privileged start path still
@@ -49,7 +49,7 @@ struct SubscriptionLinesView:View {
                     let candidates=rows.filter{$0.exclusion==nil}.count
                     Text("已识别 \(rows.count) 个条目 · \(candidates) 条候选线路 · \(rows.count-candidates) 个占位、重复或不支持条目")
                         .font(.system(size:12,weight:.medium))
-                    Text("识别成功不等于可连接。仅通过固定出口、目标可达与签名信誉检查的线路进入连接池；未测成的保留为待检测。")
+                    Text("激活后可固定选择一条线路直接连接。检测单独展示连通性、站点验证与信誉；已确认高风险的线路会排除，未测成不代表纯净度低。")
                         .font(.system(size:12)).foregroundStyle(.secondary)
                     if let lines=model.preparedLines[profile.id],!lines.isEmpty,(!model.canSelectLine || model.guardStatus.phase=="blocked") {
                         Menu("手动选择固定线路") {

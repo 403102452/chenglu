@@ -16,9 +16,9 @@ import Foundation
         func verifyPreparation(_ name:String)async throws {
             let before=try guardBytes(),options=try Data(contentsOf:optionsFile),phase=model.phase
             model.requestedScreeningProfile=nil;model.errorMessage=nil
-            check(name+" offers preparation",model.canRequestConnection && !model.canConnect && model.connectionActionTitle=="检测并锁定出口")
+            check(name+" offers preparation",model.canRequestConnection && !model.canConnect && model.connectionActionTitle=="请先激活客户端")
             await model.connect()
-            check(name+" opens selected profile",model.requestedScreeningProfile?.id==profile.id)
+            check(name+" requests activation without touching network",model.requestedScreeningProfile==nil && model.activationChecked && model.activationDetail.contains("激活码"))
             check(name+" leaves session and options untouched",try guardBytes()==before && Data(contentsOf:optionsFile)==options && model.phase==phase && !model.guardBusy)
             check(name+" does not queue failure alert",model.errorMessage==nil)
         }
@@ -28,7 +28,7 @@ import Foundation
         try await verifyPreparation("missing report under preactivation")
         let expired=NodeScreeningReport(profileID:profile.id,sourceDigest:NodeScreeningPolicy.digest(source),target:.claude,measuredAt:Date().addingTimeInterval(-86401),results:[])
         try PrivateFiles.write(JSONEncoder().encode(expired),to:model.screeningFile(profile.id))
-        check("expired report explained",model.profileScreeningSummary(profile).badge=="报告已过期")
+        check("expired report explained",model.profileScreeningSummary(profile).badge=="体检待更新" && model.profileScreeningSummary(profile).ready)
         try await verifyPreparation("expired report")
         let changed=NodeScreeningReport(profileID:profile.id,sourceDigest:NodeScreeningPolicy.digest(Data("other".utf8)),target:.claude,measuredAt:Date(),results:[])
         try PrivateFiles.write(JSONEncoder().encode(changed),to:model.screeningFile(profile.id))
@@ -50,7 +50,7 @@ import Foundation
         model.profiles.append(other);model.preferences.selectedProfileID=other.id;model.save()
         await model.switchProtectedProfile(profile)
         check("failed preparation retains original profile",model.preferences.selectedProfileID==other.id && model.guardStatus.label=="原出口" && model.guardStatus.firewallLoaded)
-        check("switch requests target preparation",model.requestedScreeningProfile?.id==profile.id)
+        check("unactivated switch requires activation without scanning",model.requestedScreeningProfile==nil && model.activationDetail.contains("激活码"))
         model.guardStatus=GuardStatus();model.phase = .disconnected;model.screeningBusy=false;model.guardBusy=false;model.importBusy=false
         model.preferences.selectedProfileID=profile.id
         let line="节点 / fixture A"

@@ -35,7 +35,7 @@ enum LocalScreeningChannel {
     }
     @MainActor static func exchange(context:ScreeningManagement,ip:String,report:NodeScreeningReport,port:Int,credential:String,send:(String,Data)async throws->SignedEnvelope)async throws->SignedEnvelope {
         try context.validate()
-        guard context.localSandbox==true,context.origin==origin,IPv4.isPublicAddress(ip),report.target == .claude,(1024...65535).contains(port),credential.range(of:#"^scan:[A-Fa-f0-9]{8}(?:-[A-Fa-f0-9]{4}){3}-[A-Fa-f0-9]{12}$"#,options:.regularExpression) != nil else{throw ChengluError.message("本机信誉探测参数无效。")}
+        guard context.localSandbox==true,context.origin==origin,IPv4.isPublicAddress(ip),(1024...65535).contains(port),credential.range(of:#"^scan:[A-Fa-f0-9]{8}(?:-[A-Fa-f0-9]{4}){3}-[A-Fa-f0-9]{12}$"#,options:.regularExpression) != nil else{throw ChengluError.message("本机信誉探测参数无效。")}
         let nonce=UUID().uuidString
         let envelope=try await send("start",JSONSerialization.data(withJSONObject:["nonce":nonce]))
         let challenge=try Challenge.verify(envelope,keyPEM:context.publicKeyPEM,nonce:nonce)
