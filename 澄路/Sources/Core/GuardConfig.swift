@@ -12,6 +12,8 @@ enum GuardConfig {
         var providerNodes=nodes
         for i in providerNodes.indices {providerNodes[i]["name"]="节点 / " + (nodes[i]["name"] as? String ?? "")}
         let names=providerNodes.compactMap{$0["name"] as? String}
+        let selected=try LinePolicy.selection(options.selectedLine,names:names)
+        let choices=[selected]+([ConfigFactory.automatic]+names).filter{$0 != selected}
         var rules=["IP-CIDR6,::/0,REJECT,no-resolve","IP-CIDR,1.1.1.1/32,"+ConfigFactory.choice+",no-resolve"]
         if paused {
         for cidr in PFPolicy.claudeIPv4Ranges+claudeIPv4.map({$0+"/32"}) {rules.append("IP-CIDR,\(cidr),\(ConfigFactory.choice),no-resolve")}
@@ -30,7 +32,7 @@ enum GuardConfig {
             "dns":["enable":true,"listen":"127.0.0.1:53","ipv6":false,"enhanced-mode":"fake-ip","fake-ip-range":"198.18.0.1/16","respect-rules":true,"use-hosts":false,"use-system-hosts":false,"nameserver":["https://1.1.1.1/dns-query#"+ConfigFactory.choice],"proxy-server-nameserver":["rcode://refused"],"default-nameserver":["tcp://127.0.0.1:9"],"fake-ip-filter":["*.local","localhost"]],
             "sniffer":["enable":true,"sniff":["TLS":["ports":[443]],"HTTP":["ports":[80,8080]],"QUIC":["ports":[443]]],"force-dns-mapping":true,"parse-pure-ip":true,"override-destination":false],
             "proxies":providerNodes,
-            "proxy-groups":[["name":ConfigFactory.choice,"type":"select","proxies":[ConfigFactory.automatic]+names,"empty-fallback":"REJECT"],["name":ConfigFactory.automatic,"type":"select","proxies":names,"empty-fallback":"REJECT"]],
+            "proxy-groups":[["name":ConfigFactory.choice,"type":"select","proxies":choices,"empty-fallback":"REJECT"],["name":ConfigFactory.automatic,"type":"select","proxies":names,"empty-fallback":"REJECT"]],
             "rules":rules
         ]
         if !captiveResolvers.isEmpty {

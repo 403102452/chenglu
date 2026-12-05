@@ -14,6 +14,7 @@ struct Profile: Codable, Identifiable, Equatable {
     var managedExitID: String? = nil
     var screeningEnabled:Bool?=nil
     var screenedExitIPv4:String?=nil
+    var selectedLine:String?=nil
     var fileName: String { id.uuidString + ".yaml" }
 }
 
@@ -145,6 +146,8 @@ struct SpeedMeasurement:Codable {
     let bytes:Int64
     let seconds:Double
     var context:SpeedContext?=nil
+    var direction:SpeedDirection?=nil
+    var transferDirection:SpeedDirection{direction ?? .download}
     var megabitsPerSecond:Double{Double(bytes)*8/seconds/1_000_000}
     var valid:Bool{bytes==5_000_000 && seconds.isFinite && seconds>0 && seconds<=20.5 && megabitsPerSecond.isFinite && !node.isEmpty && measuredAt.timeIntervalSince1970.isFinite}
 }

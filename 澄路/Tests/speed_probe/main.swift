@@ -5,8 +5,8 @@ import Darwin
 struct SpeedProbe {
     @MainActor static func main()async throws {
         let args=CommandLine.arguments
-        if args.count>=3,args[1]=="--download",let port=Int(args[2]) {
-            let task=Task{try await SpeedDownload.run(port:port)}
+        if args.count>=3,["--download","--upload"].contains(args[1]),let port=Int(args[2]) {
+            let task=Task{try await args[1]=="--upload" ? SpeedUpload.run(port:port) : SpeedDownload.run(port:port)}
             if args.contains("--cancel"){try await Task.sleep(nanoseconds:500_000_000);task.cancel()}
             do{let r=try await task.value;print("status=\(r.status) output=\(r.output)");exit(r.status==0 ? 0 : 2)}
             catch is CancellationError{print("cancelled");exit(3)}
@@ -29,6 +29,13 @@ struct SpeedProbe {
         var legacy=try JSONSerialization.jsonObject(with:JSONEncoder().encode(sample)) as! [String:Any];legacy.removeValue(forKey:"context")
         let old=try JSONDecoder().decode(SpeedMeasurement.self,from:JSONSerialization.data(withJSONObject:legacy))
         check("legacy saved result remains readable but cannot pass current diagnostics",old.valid&&old.context==nil && !SpeedTestPolicy.current(old,context:context,now:now))
+        let upload=try SpeedTestPolicy.sample(status:0,output:"5000000 2.5 200",context:context,now:now,direction:.upload)
+        check("upload statistics preserve direction and measured route",upload.transferDirection == .upload && upload.megabitsPerSecond==16 && upload.context==context)
+        let command=try SpeedUpload.arguments(port:18790,payload:URL(fileURLWithPath:"/tmp/synthetic sample"))
+        check("upload is bounded synthetic POST through current local proxy",command.contains("@/tmp/synthetic sample") && command.contains("http://127.0.0.1:18790") && command.contains("%{size_upload} %{time_total} %{http_code}") && command.last=="https://speed.cloudflare.com/__up?bytes=5000000" && !command.contains("--location") && !command.contains("--insecure") && command.contains("20") && command.contains("65536"))
+        rejects("invalid upload port cannot fall back to direct"){_ = try SpeedUpload.arguments(port:0,payload:URL(fileURLWithPath:"/tmp/fixture"))}
+        var oldDirection=try JSONSerialization.jsonObject(with:JSONEncoder().encode(sample)) as! [String:Any];oldDirection.removeValue(forKey:"direction")
+        check("legacy speed samples remain downloads",try JSONDecoder().decode(SpeedMeasurement.self,from:JSONSerialization.data(withJSONObject:oldDirection)).transferDirection == .download)
         let folder=FileManager.default.temporaryDirectory.appendingPathComponent("chenglu-speed-test-"+UUID().uuidString)
         try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:false);defer{try? FileManager.default.removeItem(at:folder)}
         let pidFile=folder.appendingPathComponent("pid")
