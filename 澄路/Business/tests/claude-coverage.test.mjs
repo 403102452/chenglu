@@ -62,7 +62,7 @@ test('device screening response is signed, bound to source/device, and simulatio
 });
 test('Swift consumes server signatures and rejects forged, stale, mismatched and fixture connection receipts',async t=>{
  const x=setup(t),e=await x.scan(),r=x.decode(e);writeFileSync(join(x.folder,'receipt.json'),JSON.stringify(e));writeFileSync(join(x.folder,'key.pem'),x.s.keys.publicKey);writeFileSync(join(x.folder,'context.json'),JSON.stringify({...r,now:x.now()}));
- const output=execFileSync('.build/node-reputation-probe',[x.folder],{encoding:'utf8',timeout:10000});assert(output.includes('12 reputation receipt checks passed'));writeFileSync('test-output/node-reputation-core.txt',output);
+ const output=execFileSync('.build/node-reputation-probe',[x.folder],{encoding:'utf8',timeout:10000});assert(output.includes('14 reputation receipt checks passed'));writeFileSync('test-output/node-reputation-core.txt',output);
 });
 test('coverage requires agreement, current owned account, passing reputation and independent guard/Claude probes',async t=>{
  const x=setup(t),r=x.decode(await x.scan()),input={screenId:r.id,accountId:x.account.id,accepted:true,confirmTest:true,policyVersion:coveragePolicy.version,requestKey:randomUUID()};
