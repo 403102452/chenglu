@@ -15,6 +15,9 @@ func receipt(_ e:SignedEnvelope?=nil,_ d:String?=nil,_ r:NodeScreeningReport?=ni
 }
 let value=try receipt()
 check("Node signed receipt verifies in Swift",value.verdict=="passed")
+check("UUID case does not reject signed reputation",try receipt(nil,device.uppercased()).verdict==value.verdict)
+var chatReport=NodeScreeningReport(profileID:report.profileID,sourceDigest:report.sourceDigest,target:.chatgpt,measuredAt:now,results:[]);chatReport.id=report.id
+check("IP reputation is independent of target-site challenge",try receipt(nil,nil,chatReport).verdict==value.verdict)
 check("simulated reputation never authorizes a real connection",!value.eligibleForConnection)
 reject("signature tampering is rejected"){_ = try receipt(SignedEnvelope(payload:Data("{}".utf8).base64EncodedString(),signature:envelope.signature,keyId:envelope.keyId))}
 reject("other device cannot reuse receipt"){_ = try receipt(nil,UUID().uuidString)}
