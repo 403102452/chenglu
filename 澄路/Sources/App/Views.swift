@@ -395,7 +395,7 @@ struct MainView: View {
             }
 
             StatusPill(
-                text: model.fullProtection ? "全机 TUN 防护" : model.systemApplied ? "系统代理" : "本地连接",
+                text: model.fullProtection ? "全机 TUN 防护" : model.systemApplied ? "系统代理" : "本地固定代理",
                 icon: model.fullProtection ? "shield.lefthalf.filled" : "link",
                 tone: model.phase.isConnected ? .accent : .neutral
             )
@@ -791,7 +791,7 @@ struct MainView: View {
                     topologyNode(
                         icon: "shield.lefthalf.filled",
                         label: "系统接管层",
-                        value: model.systemProtectionActive ? (model.guardStatus.tunnel ?? "PF + TUN") : (model.fullProtection ? "待启动特权防护" : "系统代理"),
+                        value: model.systemProtectionActive ? (model.guardStatus.tunnel ?? "PF + TUN") : (model.fullProtection ? "待启动特权防护" : "本地固定代理"),
                         sub: model.preactivationActive ? "仅允许局域网" : (model.guardStatus.firewallLoaded ? "故障自动阻断已挂载" : "连接时自动装载规则"),
                         active: model.systemProtectionActive || model.phase.isConnected
                     )
@@ -1018,7 +1018,7 @@ struct MainView: View {
             Button {
                 Task { await model.connect() }
             } label: {
-                Label(model.phase.isBusy ? "正在连接…" : "开启系统防护", systemImage: "power")
+                Label(model.phase.isBusy ? "正在连接…" : model.connectionActionTitle, systemImage: "power")
                     .font(.system(size: 13.5, weight: .semibold))
                     .padding(.horizontal, 14)
                     .padding(.vertical, 6)
@@ -1229,8 +1229,8 @@ struct MainView: View {
 
             if !model.canSelectLine {
                 emptyState(
-                    "检测通过后连接与选择线路",
-                    detail: "筛选通过后的节点组由连接内核加载。请先在概览页启动连接，即可在此查看各条线路延迟与手动固定线路。",
+                    "连接后查看与切换固定线路",
+                    detail: "激活后可直接连接自己的订阅。请先在概览页连接，之后可分别测速并手动选择固定线路。",
                     symbol: "arrow.triangle.branch"
                 ) {
                     Button("前往概览连接") { page = .overview }
@@ -1240,14 +1240,14 @@ struct MainView: View {
                 if model.guardStatus.phase=="blocked" {Text(model.selectedNode==ConfigFactory.automatic ? "当前出口池不可用，系统保持阻断。可改为固定线路后手动重试。" : "固定线路当前不可用。可手动选择下方其他已准入线路；系统不会自行切换。").foregroundStyle(Style.caution)}
                 // 模式双卡选择
                 HStack(spacing: 12) {
-                    modeChoiceCard(
+                    if model.fullProtection && model.selectedProfile?.managedExitID != nil { modeChoiceCard(
                         selected: model.selectedNode == ConfigFactory.automatic,
                         icon: "sparkles",
                         title: "自动优选（可选）",
                         subtitle: "当前实际承载：" + (model.actualNode.isEmpty ? "自动选择中" : model.actualNode.replacingOccurrences(of: "节点 / ", with: ""))
                     ) {
                         Task { await model.selectNode(ConfigFactory.automatic) }
-                    }
+                    }}
 
                     modeChoiceCard(
                         selected: model.selectedNode != ConfigFactory.automatic,
@@ -1349,7 +1349,7 @@ struct MainView: View {
 
     private var profiles: some View {
         VStack(alignment: .leading, spacing: 20) {
-            sectionHeading("出口配置与节点筛选", subtitle: "每个账户最多保存 5 份出口配置。自带订阅地址加密保存在 macOS 钥匙串，连接前须先检测筛选并锁定单个出口 IP。") {
+            sectionHeading("出口配置与节点筛选", subtitle: "每个账户最多保存 5 份出口配置。自带订阅地址加密保存在 macOS 钥匙串，客户端激活后可直接连接自带订阅并固定线路；站点与信誉体检可单独执行。") {
                 HStack(spacing: 10) {
                     if businessRuntime.ready {
                         Button {
@@ -1781,6 +1781,14 @@ struct MainView: View {
 
             Form {
                 if settingsCategory == "all" || settingsCategory == "protection" {
+                    Section("连接方式") {
+                        Picker("连接方式",selection:$model.fullProtection) {
+                            Text("全机 TUN 防护").tag(true)
+                            Text("本地固定代理（保留现有代理）").tag(false)
+                        }.disabled(model.hasActiveSession || model.phase.isBusy || model.guardBusy)
+                        Text(model.fullProtection ? "连接时接管全机网络；存在其他代理隧道时不会强行接管。" : "仅提供 127.0.0.1:\(model.preferences.mixedPort) 的 HTTP / SOCKS 代理，不修改系统代理、DNS 或 TUN。需要在使用它的应用中指定该端口；此模式不提供全机防泄漏。")
+                            .font(.system(size:12)).foregroundStyle(.secondary)
+                    }
                     Section("开通前先断网（等待出口期间防直连泄漏）") {
                         Toggle("只允许局域网，等待出口开通", isOn: Binding(get: { model.preactivationActive }, set: { enabled in Task { await model.setPreactivation(enabled) } }))
                             .disabled(model.guardBusy || model.working || model.phase.isBusy || (model.hasActiveSession && !model.preactivationActive))

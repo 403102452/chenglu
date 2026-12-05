@@ -49,7 +49,7 @@ struct ChengluApp:App {
     private var title:String {uninstaller ? "澄路卸载" : recovery ? "澄路网络恢复" : (Bundle.main.object(forInfoDictionaryKey:"ChengluValidation") as? Bool == true ? "澄路验证" : "澄路")}
     var body:some Scene {
         Window(title,id:"main") {
-            Group {if uninstaller {UninstallView()}else if recovery {RecoveryView()}else{MainView()}}
+            Group {if uninstaller {UninstallView()}else if recovery {RecoveryView()}else{ClientRootView()}}
                 .environmentObject(model)
                 .preferredColorScheme(model.preferences.appearance == "dark" ? .dark : model.preferences.appearance == "light" ? .light : nil)
                 .onAppear{if !uninstaller{AppDelegate.model=model;if let section=AppDelegate.pendingNotificationSection{model.businessSection=section;model.businessNavigationID=UUID();AppDelegate.pendingNotificationSection=nil};AppUpdater.shared.windowReady(model:model);BusinessNotifications.shared.start(model:model)}}
