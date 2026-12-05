@@ -64,7 +64,7 @@ for BUNDLE in "$APP" "$RECOVERY" "$UNINSTALLER"; do
   codesign --force --sign - "$BUNDLE/Contents/MacOS/ChengluCLI"
   codesign --force --sign - "$BUNDLE/Contents/MacOS/ChengluUpdater"
   codesign --force --sign - "$BUNDLE/Contents/MacOS/ChengluHelper"
-  codesign --force --deep --sign - "$BUNDLE"
+  codesign --force --options runtime --sign - "$BUNDLE"
   codesign --verify --deep --strict "$BUNDLE"
 done
 echo "Built: $APP"

@@ -12,9 +12,10 @@ enum SystemCommand {
         let handle=try FileHandle(forWritingTo:file);defer{try? handle.close();try? FileManager.default.removeItem(at:file)}
         p.standardOutput=handle;p.standardError=handle;p.standardInput=FileHandle.nullDevice
         p.environment=["PATH":"/usr/bin:/bin:/usr/sbin:/sbin","HOME":"/var/root","LC_ALL":"C"]
-        try p.run();let deadline=CaptivePolicy.continuousSeconds()+timeout
-        while p.isRunning && CaptivePolicy.continuousSeconds()<deadline {Thread.sleep(forTimeInterval:0.05)}
-        if p.isRunning {p.terminate();Thread.sleep(forTimeInterval:0.1);if p.isRunning{kill(p.processIdentifier,SIGKILL)};p.waitUntilExit();throw ChengluError.message("系统操作超时；恢复记录已保留。")}
+        let completed=DispatchSemaphore(value:0)
+        p.terminationHandler={_ in completed.signal()}
+        try p.run()
+        if completed.wait(timeout:.now()+timeout) == .timedOut {p.terminate();Thread.sleep(forTimeInterval:0.1);if p.isRunning{kill(p.processIdentifier,SIGKILL)};p.waitUntilExit();throw ChengluError.message("系统操作超时；恢复记录已保留。")}
         p.waitUntilExit();let reader=try FileHandle(forReadingFrom:file);defer{try? reader.close()};let data=try reader.read(upToCount:1024*1024) ?? Data()
         return CommandResult(code:p.terminationStatus,output:String(decoding:data,as:UTF8.self))
     }
@@ -26,7 +27,7 @@ enum SystemCommand {
 enum GuardPaths {
     static let root=URL(fileURLWithPath:"/Library/Application Support/Chenglu/System")
     static let versions=root.appendingPathComponent("versions")
-    static let version="0.3.0"
+    static let version="0.3.1"
     static var installed:URL {versions.appendingPathComponent(version)}
     static var engine:URL {installed.appendingPathComponent("mihomo")}
     static var helper:URL {installed.appendingPathComponent("ChengluHelper")}
@@ -208,6 +209,9 @@ enum NetworkSystem {
         try journal.save();try applyDNS(applied.filter{current[$0.key] != nil})
     }
     static func restoreDNS(_ journal:GuardJournal)throws {
+        // Preactivation never takes over DNS. Avoid enumerating/applying network
+        // services when there is no owned snapshot; partial snapshots still fail.
+        if journal.originalDNS==nil && journal.appliedDNS==nil{return}
         let values=try DNSRecoveryPolicy.restoration(original:journal.originalDNS,applied:journal.appliedDNS,current:dnsConfigurations(includeDisabled:true))
         try applyDNS(values)
     }

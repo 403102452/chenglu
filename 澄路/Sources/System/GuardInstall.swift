@@ -21,6 +21,12 @@ enum GuardInstall {
                 guard version.compare(GuardPaths.version,options:.numeric) != .orderedDescending else{throw ChengluError.message("已安装的后台版本更新，拒绝降级。")}
             }
         }
+        // Installation is already administrator-authorized. Pin the exact app
+        // code identity, after the new daemon passed its transactional checks.
+        if Bundle(url:bundle)?.bundleIdentifier=="com.fengyu.chenglu" {
+            let grant=try PreactivationGrant(uid:uid,codeHash:PreactivationAuthorization.installedAppHash(bundle))
+            try GuardPaths.write(JSONEncoder().encode(grant),to:GuardPaths.root.appendingPathComponent("preactivation-client.json"))
+        }
         print("系统服务已安装并通过启动确认。")
     }
     private static func registration(helper:String)->[String:Any] {["Label":"com.fengyu.chenglu.daemon","ProgramArguments":[helper,"service"],"UserName":"root","GroupName":"wheel","RunAtLoad":true,"KeepAlive":true,"ThrottleInterval":10,"ProcessType":"Background","Umask":63,"StandardOutPath":"/dev/null","StandardErrorPath":"/dev/null"]}

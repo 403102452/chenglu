@@ -52,6 +52,8 @@ final class AppModel: ObservableObject {
     @Published var guardOptions = GuardOptions()
     @Published var guardStatus = GuardStatus() {didSet{coverage.observe(guardStatus);if guardStatus.generation != oldValue.generation || guardStatus.mixedPort != oldValue.mixedPort{cancelSpeedMeasurement(reason:"防护会话改变，测速已取消。")}}}
     @Published var guardBusy = false
+    @Published var preactivationProgress=""
+    @Published var preactivationAuthorized=false
     @Published var guardStatusReadable=false {didSet{if !guardStatusReadable{coverage.observe(nil,readable:false)}}}
     @Published var preparationBusy=false
     @Published var preparationBusiness:PreparationBusiness?
@@ -127,6 +129,7 @@ final class AppModel: ObservableObject {
         if let data=try? Data(contentsOf:Paths.root.appendingPathComponent("doctor-reports.json")),let reports=try? JSONDecoder().decode([DoctorReport].self,from:data){doctorReports=reports;if let report=reports.first{diagnostics=report.items;currentReportID=report.id}}
         guard startBackgroundTasks else{return}
         Task {if FileManager.default.fileExists(atPath:Paths.root.appendingPathComponent("business-device-id").path),Bundle.main.object(forInfoDictionaryKey:"ChengluRecovery") as? Bool != true{await BusinessRuntime.shared.start()};await refreshGuardState(attach:true)}
+        Task {await refreshPreactivationAccess()}
         Task { if let result = try? await Runner.run(Paths.engine.path, ["-v"]) { engineVersion = result.output.components(separatedBy: .newlines).first ?? "Mihomo" } }
     }
 
@@ -683,6 +686,9 @@ final class AppModel: ObservableObject {
             if systemProtectionActive {observeProtectionState(phase:"unknown",mode:"unknown");phase = .failed("后台暂时无响应，不能确认防护状态。请使用独立恢复工具或等待后台恢复。")}
             return
         }
+        applyGuardState(current,attach:attach)
+    }
+    private func applyGuardState(_ current:GuardStatus,attach:Bool=false) {
         guardStatusReadable=true
         observeProtectionState(phase:current.phase,mode:current.mode)
         let previouslyActive=systemProtectionActive
@@ -789,12 +795,43 @@ final class AppModel: ObservableObject {
         do {if ["timezone","preactivate"].contains(action){try await ProtectionBridge.ensureInstalled()};try await ProtectionBridge.control(action,extra:extra);await refreshGuardState(attach:true);log("系统防护状态已更新",action)}
         catch{await refreshGuardState(attach:true);errorMessage=friendly(error)}
     }
+    func refreshPreactivationAccess()async {
+        let access=try? await ProtectionBridge.request(["action":"preactivation-access"])
+        preactivationAuthorized=access?["trusted"] as? Bool==true
+    }
+    func preparePreactivation()async {
+        guard !guardBusy,!hasActiveSession,!working,!importBusy,!screeningBusy else{return}
+        guardBusy=true;defer{guardBusy=false}
+        preactivationProgress="正在安装并授权本版本的开关；当前网络保持不变…"
+        do {
+            try await ProtectionBridge.install()
+            await refreshPreactivationAccess()
+            guard preactivationAuthorized else{throw ChengluError.message("后台尚未确认本版本的开关授权，请重试。")}
+            preactivationProgress="本版本已授权，日常开关无需重复输入密码。"
+        }catch{preactivationProgress="安装未完成："+friendly(error);errorMessage=friendly(error)}
+    }
     func setPreactivation(_ enabled:Bool) async {
-        guard !guardBusy,!working,!importBusy,!phase.isBusy else{return}
-        if enabled {
-            guard !hasActiveSession else{errorMessage="请先停止当前连接，再开启开通前阻断。";return}
-            await guardAction("preactivate")
-        }else if preactivationActive{_ = await stopProtected()}
+        guard !guardBusy,!working,!importBusy,!screeningBusy,!phase.isBusy else{return}
+        if enabled && hasActiveSession && !preactivationActive {errorMessage="请先停止当前连接，再开启开通前阻断。";return}
+        guard enabled || preactivationActive else{return}
+        guardBusy=true;defer{guardBusy=false}
+        let started=ProcessInfo.processInfo.systemUptime
+        preactivationProgress=enabled ? "正在开启公网阻断…" : "正在关闭阻断并恢复网络…"
+        coverage.interrupt(reason:enabled ? "paused":"disconnected")
+        cancelSpeedMeasurement(reason:"防护开关正在切换，测速已取消。")
+        do {
+            let current=try await ProtectionBridge.setPreactivation(enabled){self.preactivationProgress=$0}
+            if enabled {preactivationAuthorized=true}
+            applyGuardState(current,attach:enabled)
+            phase = .disconnected
+            let duration=ProcessInfo.processInfo.systemUptime-started
+            preactivationProgress=String(format:enabled ? "公网阻断已生效 · %.2f 秒" : "阻断已关闭，网络已恢复 · %.2f 秒",duration)
+            log(enabled ? "开通前阻断已启用":"开通前阻断已关闭",preactivationProgress)
+        }catch {
+            await refreshGuardState(attach:true)
+            preactivationProgress="操作未完成："+friendly(error)
+            errorMessage=friendly(error)
+        }
     }
     private func stopProtected() async -> Bool {
         guard !guardBusy else{return false};guardBusy=true;phase = .disconnecting;defer{guardBusy=false}
