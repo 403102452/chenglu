@@ -37,6 +37,7 @@ enum IPv4 {
 }
 
 struct GuardOptions: Codable {
+    var selectedLine:String?=nil
     var allowLAN = true
     var exceptions: [String] = []
     var expectedExitIPv4: String? = nil
@@ -88,6 +89,26 @@ struct GuardStatus: Codable {
 /// Only this closed JSON schema may reach a root-owned engine. External YAML,
 /// provider paths, scripts, certificates on disk and arbitrary engine fields never do.
 enum NodePolicy {
+    /// Older subscriptions may repeat ws-path/ws-headers beside ws-opts.
+    /// Normalize only these known aliases; conflicting values remain an error.
+    static func normalizeWebSocketAliases(_ input:[String:Any])throws->[String:Any] {
+        guard input["ws-path"] != nil || input["ws-headers"] != nil else{return input}
+        guard input["network"] as? String=="ws",["vmess","vless","trojan"].contains(input["type"] as? String ?? "") else{throw ChengluError.message("旧版 WebSocket 字段需要明确的 WS 传输节点。")}
+        var item=input,options=[String:Any]()
+        if let raw=input["ws-opts"]{guard let parsed=raw as? [String:Any] else{throw ChengluError.message("WebSocket选项不正确。")};options=parsed}
+        if let raw=input["ws-path"] {
+            guard let path=raw as? String else{throw ChengluError.message("旧版 WS 路径无效。")}
+            if let existing=options["path"]{guard existing as? String==path else{throw ChengluError.message("订阅的新旧 WS 路径冲突，请更新订阅。")}}
+            options["path"]=path
+        }
+        if let raw=input["ws-headers"] {
+            guard let headers=raw as? [String:String] else{throw ChengluError.message("旧版 WS 请求头无效。")}
+            if let existing=options["headers"]{guard existing as? [String:String]==headers else{throw ChengluError.message("订阅的新旧 WS 请求头冲突，请更新订阅。")}}
+            options["headers"]=headers
+        }
+        item.removeValue(forKey:"ws-path");item.removeValue(forKey:"ws-headers");item["ws-opts"]=options
+        return item
+    }
     // A protected core may use only the exact port admitted by PF. Normalize
     // Hysteria port hopping to the first advertised port, never a broad range.
     static func fixedHysteriaPort(_ raw:Any)throws->Int {
@@ -111,7 +132,8 @@ enum NodePolicy {
     static func sanitize(_ data:Data) throws -> [[String:Any]] {
         guard data.count <= 4*1024*1024, let object=try JSONSerialization.jsonObject(with:data) as? [String:Any],let input=object["proxies"] as? [[String:Any]], !input.isEmpty,input.count <= 256 else {throw ChengluError.message("防护模式需要1–256个JSON节点。")}
         var names=Set<String>();var result=[[String:Any]]()
-        for item in input {
+        for original in input {
+            let item=try normalizeWebSocketAliases(original)
             guard let type=item["type"] as? String,allowedTypes.contains(type),let server=item["server"] as? String,!server.isEmpty, server.count <= 253,server.range(of:#"^[A-Za-z0-9.-]+$"#,options:.regularExpression) != nil, let port=item["port"] as? Int,(1...65535).contains(port), let name=item["name"] as? String,!name.isEmpty,name.count<=100,!names.contains(name), !["DIRECT","REJECT",ConfigFactory.choice,ConfigFactory.automatic].contains(name) else {throw ChengluError.message("节点类型、IPv4/域名、端口或名称不符合防护模式要求。")}
             names.insert(name)
             let allowed=strings.union(booleans).union(numbers).union(["network","ws-opts","grpc-opts","reality-opts","alpn"]).union(type=="hysteria2" ? ["ports","hop-interval"] : [])

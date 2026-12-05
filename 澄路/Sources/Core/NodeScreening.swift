@@ -63,6 +63,7 @@ enum NodeScreeningPolicy {
         let allowed=Set(report.results.filter{$0.verdict == .passed && $0.ipv4==exit}.map(\.id))
         var selected=[[String:Any]](),seen=Set<String>(),names=Set<String>()
         for var node in nodes {
+            guard !SubscriptionCatalog.metadata(node["name"] as? String ?? "") else{continue}
             let id=try identity(node);guard allowed.contains(id),seen.insert(id).inserted else{continue}
             let base=node["name"] as? String ?? "线路";var name=base,index=2
             while names.contains(name){name=String(base.prefix(80))+" (\(index))";index+=1}
