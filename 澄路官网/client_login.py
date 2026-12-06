@@ -68,14 +68,19 @@ def listing(c,bearer,directory=None):
         state=display_state(a,now)
         if state is None:continue
         if service_lifecycle.blocked(c,l['order_id'],'membership'):state='refund_pending'
-        invite=False
+        invite=False;tier="Claude"
         if directory and state=='assigned':
             import account_vault
             try:
                 _,credentials=account_vault.stored_values(c,a,directory)
                 invite=allows_link(credentials.get('pickup_url'),'invite')
+                tier=credentials.get('tier','Claude')
             except OpsError:pass
-        rows.append({'id':a['id'],'label':'Claude','email':a['email'],'tier':'Claude','state':state,'expiresAt':a['expires_at']*1000 if a['expires_at'] else None,'hasInvite':invite and state=='assigned','loginMode':'magic_link'})
+        import customer_assignments
+        customer_assignments.received(c,d,a)
+        cred=c.execute('SELECT email_login,client_login FROM account_credentials WHERE account_id=?',(a['id'],)).fetchone()
+        login_mode='gmail_automatic' if cred and cred['email_login'] and cred['client_login'] else 'magic_link'
+        rows.append({'id':a['id'],'label':'Claude','email':a['email'],'tier':tier,'state':state,'expiresAt':a['expires_at']*1000 if a['expires_at'] else None,'hasInvite':invite and state=='assigned','loginMode':login_mode})
     return {'accounts':rows}
 
 def start(c,bearer,data):

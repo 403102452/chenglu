@@ -34,6 +34,8 @@ import Foundation
     }
     func evaluate(_ addresses:[String]=["8.8.8.8","8.8.8.8","8.8.8.8"],_ status:Int?=200,_ challenge:Bool=false,_ times:[Double]=[0.1,0.2,0.15])->NodeScreeningResult{NodeScreeningPolicy.evaluate(id:id,name:"Fixture",addresses:addresses,country:"US",latencies:times,targetStatus:status,challenge:challenge)}
     check("consistent sampled IPv4 and entry success pass basic checks only",evaluate().verdict == .passed && evaluate().reason.contains("未验证"))
+    check("YouTube uses its own HTTPS target",ScreeningTarget.youtube.url=="https://www.youtube.com/")
+    check("403 retains transport evidence without passing site",evaluate(["8.8.8.8","8.8.8.8","8.8.8.8"],403).transportAvailable && evaluate(["8.8.8.8","8.8.8.8","8.8.8.8"],403).siteNeedsBrowser && evaluate(["8.8.8.8","8.8.8.8","8.8.8.8"],403).verdict == .unknown)
     check("one failed observation stays unknown",evaluate(["8.8.8.8","8.8.8.8"]).verdict == .unknown)
     check("no connectivity samples are not mislabeled dirty IP",evaluate([],nil).verdict == .unknown)
     check("different observed exit is excluded from fixed IP pool",evaluate(["8.8.8.8","1.1.1.1","8.8.8.8"]).verdict == .excluded)
@@ -64,6 +66,15 @@ import Foundation
     check("proxy listener requires ephemeral credentials",cfg["authentication"] as? [String]==["scan:test"])
     let decoded=try JSONDecoder().decode(NodeScreeningReport.self,from:JSONEncoder().encode(report))
     check("persisted report preserves source binding and observed verdict",decoded.current(source:data,profileID:profile,now:now) && decoded.results[0].verdict == .passed)
+    for code in [200,401,403,429,503] {
+        let row=NodeScreeningPolicy.evaluate(id:"fixture",name:"line",addresses:["8.8.8.8","8.8.8.8","8.8.8.8"],country:"US",latencies:[0.1,0.2,0.1],targetStatus:code,challenge:code==403)
+        check("line health independent of HTTP \(code)",row.lineVerdict == .passed)
+        if code != 200{check("strict site admission remains separate \(code)",row.verdict == .unknown)}
+    }
+    let incomplete=NodeScreeningPolicy.evaluate(id:"fixture",name:"line",addresses:["8.8.8.8"],country:nil,latencies:[0.1],targetStatus:200,challenge:false)
+    check("incomplete requests never pass line health",incomplete.lineVerdict == .unknown)
+    let changed=NodeScreeningPolicy.evaluate(id:"fixture",name:"line",addresses:["8.8.8.8","1.1.1.1","8.8.8.8"],country:nil,latencies:[0.1,0.1,0.1],targetStatus:200,challenge:false)
+    check("changing exit never passes fixed line health",changed.lineVerdict == .excluded)
     print("\(count) node screening checks passed")
  }
 }

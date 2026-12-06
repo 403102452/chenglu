@@ -34,7 +34,7 @@ struct NodeInfo: Identifiable, Equatable {
 }
 
 struct Diagnostic: Identifiable, Codable {
-    enum Execution:String,Codable {case measured,blocked,requiresConnection,separateTest,unavailable}
+    enum Execution:String,Codable {case measured,blocked,requiresConnection,separateTest,unavailable,inconclusive}
     enum Verdict: String, Codable { case pass = "通过", warning = "提醒", unknown = "未检测", fail = "异常", info = "信息" }
     let id: String
     var title: String
@@ -51,8 +51,9 @@ struct Diagnostic: Identifiable, Codable {
         case .blocked:return "检查受阻"
         case .requiresConnection:return "待连接"
         case .separateTest:return "需单独实测"
-        case .unavailable:return "缺少检测条件"
-        case .measured:return verdict == .unknown ? "结果待确认" : verdict.rawValue
+        case .unavailable:return "未执行 · 缺少条件"
+        case .inconclusive:return "已结束 · 未验证"
+        case .measured:return verdict == .unknown ? "需补充验证" : verdict.rawValue
         case nil:return verdict.rawValue
         }
     }
@@ -61,6 +62,7 @@ struct Diagnostic: Identifiable, Codable {
 struct Preferences: Codable {
     var selectedProfileID: UUID?
     var systemProxy = true
+    var automaticChecks:Bool?
     var allowLAN = true
     var notifications = false
     var mixedPort = 18790

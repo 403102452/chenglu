@@ -5,7 +5,7 @@ struct ClaudeDeviceAccount:Decodable,Identifiable {
     let expiresAt:Double?
     let hasInvite:Bool
     let loginMode:String
-    var available:Bool {state=="assigned" && loginMode=="magic_link" && (expiresAt.map{$0>Date().timeIntervalSince1970*1000} ?? true)}
+    var available:Bool {state=="assigned" && ["magic_link","gmail_automatic"].contains(loginMode) && (expiresAt.map{$0>Date().timeIntervalSince1970*1000} ?? true)}
 }
 struct ClaudeAccountList:Decodable {let accounts:[ClaudeDeviceAccount]}
 

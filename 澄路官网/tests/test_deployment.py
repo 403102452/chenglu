@@ -149,6 +149,12 @@ class Deployment(unittest.TestCase):
                     time.sleep(.1)
                 for path in ('/','/admin.html','/account.html','/auth-mail-ui.js','/procurement-ui.js','/account-login-admin.js'):
                     self.assertEqual(request(path)[0],200,path)
+                import re
+                html=request('/admin.html')[1].decode()
+                for src in re.findall(r'<script[^>]+src=["\']([^"\']+)',html):
+                    code,body,headers=request('/'+src.lstrip('/'))
+                    self.assertEqual(code,200,src)
+                    self.assertIn('javascript',headers.get('Content-Type',''),src)
                 self.assertFalse(json.loads(request('/api/auth/options')[1])['registration_available'])
                 self.assertEqual(request('/api/admin/procurement')[0],401)
                 code,body,headers=request('/api/login',{'email':'release@example.test','password':'RELEASE-TEST-ONLY-123'})

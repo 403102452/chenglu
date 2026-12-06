@@ -1,0 +1,63 @@
+{
+  "date": "2026-12-07",
+  "scope": [
+    "macOS client and system helper source",
+    "website frontend, customer portal and administration UI",
+    "website Python authority and account services",
+    "local Node business and gateway",
+    "ingress relay and control services",
+    "tests, documentation and deployment templates"
+  ],
+  "releaseFile": "澄路/release.json",
+  "version": "0.4.3",
+  "build": 35,
+  "baseCommit": "8bb6c4670dfa27b9f5ba657c17e2512abe45bed2",
+  "branches": [
+    "main",
+    "develop",
+    "feature/macos-client",
+    "feature/website",
+    "feature/ingress"
+  ],
+  "unchangedHistoricalBranch": "archive/20261205",
+  "tests": {
+    "swiftCore": 248,
+    "swiftActivationPolicy": 43,
+    "businessLoginActivationPreparation": 20,
+    "ingress": 50,
+    "websiteInitialRun": {
+      "total": 767,
+      "passed": 764,
+      "missingRebuildableProbeFailures": 2,
+      "missingRebuildableProbeSkipped": 1
+    },
+    "websiteActivationRetestAfterProbeRebuild": {
+      "total": 8,
+      "passed": 8
+    },
+    "websiteAuthorityRetestAfterProbeRebuild": {
+      "total": 18,
+      "passed": 18
+    },
+    "frontendSyntaxFiles": 39,
+    "pythonSyntaxFiles": 117,
+    "earlierBuild35DiagnosticUIAndLoopback": {
+      "nativeUI": 15,
+      "httpLoopback": 11,
+      "browserScriptScenarios": 4
+    }
+  },
+  "validationNotes": [
+    "The two failed and one skipped website tests were caused solely by cleaned Swift test binaries; both affected suites passed after rebuilding probes.",
+    "No source behavior was changed to make tests pass.",
+    "Installed desktop build35 and source build hashes were verified in the preceding delivery."
+  ],
+  "notCompletedByGitSync": [
+    "Production deployment",
+    "Stable code signing and notarization",
+    "Running privileged helper upgrade",
+    "Full protected-session real-device checks",
+    "Full Claude desktop login acceptance for current build"
+  ],
+  "sourceManifest": "SOURCE_MANIFEST.json"
+}

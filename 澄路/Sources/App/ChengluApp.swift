@@ -114,7 +114,7 @@ struct TrayView:View {
         Text("未读数属于本机绑定账户，每30秒同步")
         Button("打开澄路"){showMain()}
         Button(model.guardStatus.installed || business.ready || business.supervised ? "关闭界面（后台继续运行）" : "退出澄路"){if model.guardStatus.installed || business.ready || business.supervised {AppDelegate.hideMain()}else{NSApp.terminate(nil)}}
-        if model.guardStatus.installed || business.ready || business.supervised {Button("彻底退出并恢复网络"){showMain();model.networkRiskAction = .quit}}
+        if model.guardStatus.installed || business.ready || business.supervised {Button("断开并退出澄路"){showMain();model.networkRiskAction = .quit}}
     }
     private func showMain(){NSApp.setActivationPolicy(.regular);openWindow(id:"main");AppDelegate.showMain()}
     private func selectLine(_ name:String){

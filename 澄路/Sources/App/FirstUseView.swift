@@ -25,7 +25,7 @@ struct FirstUseView: View {
                             tone: readyCount == model.preparationItems.count ? .accent : .caution
                         )
                     }
-                    Text("实时读取本机设备绑定、筛选出口、浏览器策略与安全检查状态；关闭窗口不会伪造完成标记。")
+                    Text("自动检查授权、配置、端口和后台；连接时完成网络配置。可选项不阻止连接，每项都有直接处理入口。")
                         .font(.system(size: 12.5))
                         .foregroundStyle(.secondary)
                 }
@@ -68,6 +68,15 @@ struct FirstUseView: View {
                 }
             }
 
+            HStack {
+                VStack(alignment:.leading,spacing:4){
+                    Text(model.setupDetail).font(.callout).textSelection(.enabled)
+                    Text("需要 macOS 确认的权限会显示系统提示；无需自己寻找设置位置。").font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button(model.setupBusy ? "检查中…" : "一键检查与准备"){Task{await model.prepareAutomatically()}}
+                    .buttonStyle(.borderedProminent).disabled(model.setupBusy || model.working || model.phase.isBusy || model.guardBusy)
+            }
             ScrollView {
                 VStack(spacing: 10) {
                     ForEach(model.preparationItems) { item in
@@ -138,30 +147,9 @@ struct FirstUseView: View {
     }
 
     private func navigate(_ id: String) {
-        switch id {
-        case "license":
-            if model.preparationUsesBusiness {
-                model.businessSection = "devices"
-                finish(.business)
-            } else {
-                finish(.profiles)
-            }
-        case "account":
-            finish(.accounts)
-        case "exit":
-            if model.preparationUsesBusiness {
-                model.businessSection = "exits"
-                finish(.business)
-            } else {
-                finish(.profiles)
-            }
-        case "connection":
-            finish(.overview)
-        case "check":
-            finish(.diagnostics)
-        default:
-            finish(.settings)
-        }
+        let destination=SetupGuidance.preparation(id,managed:model.preparationUsesBusiness)
+        finish(nil)
+        model.navigateSetup(destination)
     }
 
     private func symbol(_ state: PreparationItem.State) -> String {

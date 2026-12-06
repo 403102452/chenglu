@@ -99,9 +99,24 @@ struct HelpView: View {
                 }
             }
 
+            if let id=appModel.setupHelpID {
+                SurfaceCard(padding:18){
+                    VStack(alignment:.leading,spacing:10){
+                        Text("当前检查项："+(appModel.diagnostics.first{$0.id==id}?.title ?? id)).font(.headline)
+                        Text(appModel.diagnostics.first{$0.id==id}?.detail ?? "").font(.callout).foregroundStyle(.secondary)
+                        Text(appModel.diagnostics.first{$0.id==id}.map{SetupGuidance.diagnostic($0).detail} ?? SetupGuidance.diagnostic(id).detail).font(.callout)
+                        HStack{
+                            if ["E1","E6","E8"].contains(id){Button("打开系统设置"){if let url=NSWorkspace.shared.urlForApplication(withBundleIdentifier:"com.apple.systempreferences"){NSWorkspace.shared.open(url)}}}
+                            Button("重新检查"){Task{await appModel.diagnose();appModel.navigateSetup(.checks)}}.disabled(appModel.working || appModel.phase.isBusy)
+                            Button("返回检查报告"){appModel.navigateSetup(.checks)}
+                        }
+                    }
+                }
+            }
+
             // 常用排障快速指引卡
             HStack(spacing: 12) {
-                quickHelpCard(icon: "checklist", title: "首次连接四步走", detail: "导入或同步配置 → 检测筛选锁定出口 → 开启全机防护 → 运行安全检查")
+                quickHelpCard(icon: "checklist", title: "首次连接四步走", detail: "输入激活码 → 导入订阅 → 选择固定线路并连接 → 自动检查并按提示处理")
                 quickHelpCard(icon: "shield.lefthalf.filled", title: "断网阻断与恢复", detail: "出口不可用时系统防火墙保持阻断防漏；需恢复普通联网可点左下角“恢复网络”")
                 quickHelpCard(icon: "bubble.left.and.text.bubble.right", title: "提交工单与售后", detail: "线路不好用可在线路页一键上报，账号售后与订单问题可在业务中心发起工单")
             }

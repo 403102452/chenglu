@@ -26,6 +26,19 @@ let permit=SubscriptionPermit(envelope:try signed(prep),keyPEM:pem,deviceID:devi
 check("UUID letter case does not break a valid signed entitlement",try permit.verified(now:now).license.id==license)
 rejects("another device cannot borrow the entitlement"){_ = try SubscriptionPermit(envelope:signed(prep),keyPEM:pem,deviceID:UUID().uuidString,nonce:nonce).verified(now:now)}
 rejects("expired permit rejected"){_ = try permit.verified(now:now.addingTimeInterval(61))}
+var canonicalPrep=prep;canonicalPrep["nonce"]=nonce.lowercased();canonicalPrep["installation"]=installation
+let restored=try PreparationBusiness.verify(signed(canonicalPrep),keyPEM:pem,deviceID:device.uppercased(),nonce:nonce.uppercased(),now:now)
+check("canonicalized UUID challenge restores saved binding",restored.license.id==license)
+try restored.requireMachine(installation)
+check("signed hardware binding accepts original machine",true)
+check("cached readiness accepts normalized device UUID",restored.valid(deviceID:device.uppercased(),now:now))
+rejects("copied saved credential cannot restore on another machine"){try restored.requireMachine("mac-"+String(repeating:"b",count:64))}
+rejects("legacy unsigned hardware claim does not skip binding check"){try permit.verified(now:now).requireMachine(installation)}
+rejects("UUID normalization does not accept another challenge"){_ = try PreparationBusiness.verify(signed(canonicalPrep),keyPEM:pem,deviceID:device,nonce:UUID().uuidString,now:now)}
+rejects("UUID normalization does not accept invalid challenges"){
+    var invalid=canonicalPrep;invalid["nonce"]="invalid"
+    _ = try PreparationBusiness.verify(signed(invalid),keyPEM:pem,deviceID:device,nonce:"invalid",now:now)
+}
 let nodes:[[String:Any]]=["A","B"].map{["name":$0,"type":"ss","server":"1.1.1.1","port":443,"cipher":"aes-128-gcm","password":"fixture-only"]}
 let config=try JSONSerialization.jsonObject(with:FixedProxyConfig.make(nodes:nodes,selected:"节点 / B",port:18790,controller:19090,secret:String(repeating:"s",count:32))) as! [String:Any]
 let groups=config["proxy-groups"] as! [[String:Any]]

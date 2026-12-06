@@ -2,31 +2,39 @@ import SwiftUI
 
 extension AppModel {
     func screeningFile(_ id:UUID)->URL{Paths.root.appendingPathComponent("node-screening/\(id.uuidString).json")}
+    func storedScreening(_ profile:Profile)->NodeScreeningReport? {
+        let source=try? Data(contentsOf:Paths.profiles.appendingPathComponent(profile.fileName))
+        let reports=[screeningFile(profile.id),Paths.root.appendingPathComponent("node-screening/\(profile.id.uuidString)-diagnosis.json")].compactMap{url in
+            (try? Data(contentsOf:url)).flatMap{try? JSONDecoder().decode(NodeScreeningReport.self,from:$0)}
+        }.filter{ScreeningTarget.supported.contains($0.target) && $0.profileID==profile.id}
+        return reports.sorted { lhs,rhs in
+            let left=source.map{lhs.current(source:$0,profileID:profile.id)} ?? false
+            let right=source.map{rhs.current(source:$0,profileID:profile.id)} ?? false
+            return left == right ? lhs.measuredAt>rhs.measuredAt : left
+        }.first
+    }
     func loadScreening(_ profile:Profile) {
-        screeningReport=(try? Data(contentsOf:screeningFile(profile.id))).flatMap{try? JSONDecoder().decode(NodeScreeningReport.self,from:$0)}
-        screeningProgress="";screeningFailure=nil
+        guard !screeningBusy else{return}
+        screeningReport=storedScreening(profile)
+        screeningBrowserChecks=(try? Data(contentsOf:screeningBrowserFile(profile.id))).flatMap{try? JSONDecoder().decode([ScreeningBrowserCheck].self,from:$0)} ?? []
+        screeningBrowserVisit=nil
+        if screeningProfileID != profile.id{screeningProgress="";screeningFailure=nil}
+        screeningProfileID=profile.id
     }
     func profileScreeningSummary(_ profile: Profile) -> (badge: String, detail: String, tone: Tone, ready: Bool) {
+        if screeningBusy && screeningProfileID==profile.id{return ("自动体检中",screeningProgress,.neutral,false)}
         if profile.managedExitID != nil && BusinessRuntime.shared.websiteManaged {
             return ("官网托管出口", "服务端签名下发，无需手动筛选", .accent, true)
         }
-        guard let source = try? Data(contentsOf: Paths.profiles.appendingPathComponent(profile.fileName)),
-              let data = try? Data(contentsOf: screeningFile(profile.id)),
-              let report = try? JSONDecoder().decode(NodeScreeningReport.self, from: data) else {
-            return ("可直接连接", "激活后使用固定线路；站点与信誉体检可单独执行", .caution, FileManager.default.fileExists(atPath:Paths.profiles.appendingPathComponent(profile.fileName).path))
+        guard let source=try? Data(contentsOf:Paths.profiles.appendingPathComponent(profile.fileName)),let report=storedScreening(profile) else {
+            return ("尚无体检结果",screeningProfileID==profile.id ? (screeningFailure ?? "导入后自动检测；可打开体检查看进度或重试") : "新导入或更新订阅后自动体检；已有配置可点击体检补测",.neutral,true)
         }
-        guard report.current(source: source, profileID: profile.id) else {
-            return ("体检待更新", "订阅已变更或超过 24 小时；可固定连接并重新体检", .caution, true)
+        let passed=report.results.filter{$0.lineVerdict == .passed}.count
+        let fresh=report.current(source:source,profileID:profile.id)
+        if passed>0 {
+            return (fresh ? "线路体检通过" : "上次体检通过", "\(passed)/\(report.results.count) 条线路可用"+(fresh ? " · 网站验证和 IP 信誉单独展示" : " · 结果已过期或订阅已变化，需复测确认当前状态"),fresh ? .accent : .neutral,true)
         }
-        let eligible = reputationExits(report)
-        if let ip = profile.screenedExitIPv4, eligible.contains(ip) {
-            let count = report.results.filter { $0.verdict == .passed && $0.ipv4 == ip }.count
-            return ("已锁定 \(ip)", "\(report.target.title) 准入 · 同出口 \(count) 条线路可用", .accent, true)
-        }
-        if !eligible.isEmpty {
-            return ("待选出口 IP", "已有 \(eligible.count) 个候选出口通过，请打开筛选确认", .caution, false)
-        }
-        return ("体检待确认", "站点或信誉未全部确认；可固定连接，已确认高风险仍会排除", .caution, true)
+        return (fresh ? "体检需处理" : "历史体检结果", "没有取得可用线路结果；打开体检查看原因和处理方法",.caution,true)
     }
     var screeningBindingMissing:Bool {
         (try? ScreeningBinding.deviceID(at:Paths.root.appendingPathComponent("business-device-id"))) == nil
@@ -36,9 +44,9 @@ extension AppModel {
         catch{throw ChengluError.message("客户端授权凭据不可读取，请重新输入激活码；无需重新导入订阅。")}
     }
     func scanProfile(_ profile:Profile,target:ScreeningTarget,diagnosticOnly:Bool=false) {
-        guard !diagnosticOnly || !systemProtectionActive else{screeningFailure="系统防护开启时请使用完整检测与筛选。";return}
-        guard !screeningBusy,!importBusy,!phase.isBusy,!phase.isConnected,(!systemProtectionActive || preactivationActive || guardStatus.phase=="blocked"),!guardBusy else{screeningFailure="请先进入开通前阻断或手动阻断，再检测节点。系统防护将保持开启。";return}
-        screeningFailure=nil
+        guard ScreeningTarget.supported.contains(target) else{screeningFailure="请选择 Claude 或 ChatGPT。";return}
+        guard !screeningPreparing,!screeningBrowserBusy,!diagnosticRepairBusy,!screeningBusy,!importBusy,!phase.isBusy,!phase.isConnected,(!systemProtectionActive || preactivationActive || guardStatus.phase=="blocked"),!guardBusy else{screeningFailure="请先进入开通前阻断或手动阻断，再检测节点。系统防护将保持开启。";return}
+        screeningProfileID=profile.id;screeningFailure=nil
         if !diagnosticOnly && screeningBindingMissing {
             screeningProgress=""
             screeningFailure=ScreeningBinding.guidance
@@ -53,7 +61,7 @@ extension AppModel {
                 let nodes=try NodeScreeningPolicy.rawNodes(await ProtectionBridge.rawProvider(source))
                 var management:ScreeningManagement?
                 if diagnosticOnly {
-                    self.screeningProgress="正在检测线路连通性；本次不签发连接准入。"
+                    self.screeningProgress="正在自动检测线路连通性和出口一致性…"
                 }else if BusinessRuntime.shared.websiteManaged {
                     let authority=try WebsiteAuthority.read(BusinessRuntime.shared.folder)
                     // Local HTTP authorities are test environments, never root network exceptions.
@@ -73,11 +81,10 @@ extension AppModel {
                 }
                 var report:NodeScreeningReport
                 if self.systemProtectionActive {
-                    guard target == .claude else{throw ChengluError.message("保护态筛选目前仅支持 Claude。")}
                     try await ProtectionBridge.ensureInstalled()
-                    let session=try ProtectedScreeningSession(id:UUID().uuidString,profileID:profile.id.uuidString,sourceDigest:NodeScreeningPolicy.digest(source))
+                    let session=try ProtectedScreeningSession(id:UUID().uuidString,profileID:profile.id.uuidString,sourceDigest:NodeScreeningPolicy.digest(source),target:target)
                     do {
-                        var extra:[String:Any]=["jobID":session.id.uuidString,"profileID":profile.id.uuidString,"sourceDigest":session.sourceDigest]
+                        var extra:[String:Any]=["target":target.rawValue,"jobID":session.id.uuidString,"profileID":profile.id.uuidString,"sourceDigest":session.sourceDigest]
                         if let management{extra["management"]=try JSONSerialization.jsonObject(with:JSONEncoder().encode(management))}
                         try await ProtectionBridge.control("screening-start",provider:JSONSerialization.data(withJSONObject:["proxies":nodes]),extra:extra)
                         await self.refreshGuardState()
@@ -100,7 +107,7 @@ extension AppModel {
                 if !diagnosticOnly,management==nil,let rawID=try? String(contentsOf:Paths.root.appendingPathComponent("business-device-id"),encoding:.utf8),let device=UUID(uuidString:rawID),let token=try? KeychainStore.get(device,allowInteraction:false) {
                     await BusinessRuntime.shared.start()
                     guard BusinessRuntime.shared.ready else{throw ChengluError.message(BusinessRuntime.shared.detail)}
-                    for ip in report.exits {
+                    for ip in Set(report.results.filter(\.transportAvailable).compactMap(\.ipv4)).sorted() {
                         try Task.checkCancellation();self.screeningProgress="正在查询 \(ip) 的 IP 信誉…"
                         if let raw=try? await BusinessRuntime.shared.request("/device/screening-reputation",token:token,body:["ip":ip,"sourceDigest":report.sourceDigest,"reportId":report.id.uuidString]),let envelope=try? JSONDecoder().decode(SignedEnvelope.self,from:raw) {report.reputation?[ip]=envelope}
                     }
@@ -110,7 +117,7 @@ extension AppModel {
                 if diagnosticOnly {
                     try PrivateFiles.write(JSONEncoder().encode(report),to:Paths.root.appendingPathComponent("node-screening/\(profile.id.uuidString)-diagnosis.json"))
                     self.screeningReport=report
-                    self.screeningProgress="线路检测完成：基础检查通过 \(report.results.filter{$0.verdict == .passed}.count)/\(report.results.count) 条。此结果不含签名信誉准入，不改变已锁定出口；激活后可固定连接；站点体检与信誉结论分别展示。"
+                    self.screeningProgress="线路体检完成：\(report.results.filter{$0.lineVerdict == .passed}.count)/\(report.results.count) 条通过。网站响应与 IP 信誉作为附加信息，不影响线路连通结论。"
                     self.log("线路基础检测完成",self.screeningProgress)
                     return
                 }
@@ -119,7 +126,7 @@ extension AppModel {
                 let previous=self.profiles[index].screenedExitIPv4
                 let eligible=self.reputationExits(report)
                 self.profiles[index].screenedExitIPv4=previous.flatMap{eligible.contains($0) ? $0 : nil} ?? eligible.first
-                self.save();self.screeningProgress=eligible.isEmpty ? "检测已结束，暂时没有同时通过基础检查和真实信誉检测的出口。请查看站点响应及信誉数据；这不代表订阅本身无法连接。" : "检测完成。未通过或待复检的线路已排除，原始订阅保留。"
+                self.save();self.screeningProgress="线路体检完成：\(report.results.filter{$0.lineVerdict == .passed}.count)/\(report.results.count) 条通过；网站响应与信誉结果见附加检查。"
                 self.log("节点筛选完成","基础检测通过 \(report.results.filter{$0.verdict == .passed}.count)/\(report.results.count) 条，信誉准入出口 \(eligible.count) 个。")
             } catch is CancellationError {self.screeningProgress="已取消，本次未应用；之前的报告保留。"}
             catch {self.screeningProgress="";self.screeningFailure="检测未完成，原报告保留。\n" + error.localizedDescription}
@@ -163,10 +170,20 @@ extension AppModel {
         guard let envelope=report.reputation?[ip],let id=try? String(contentsOf:Paths.root.appendingPathComponent("business-device-id"),encoding:.utf8),let key=try? BusinessRuntime.shared.publicKey() else{return nil}
         return try? NodeReputationReceipt.verify(envelope,keyPEM:key,deviceID:id,report:report,ip:ip)
     }
+    func confirmedScreeningRisk(_ row:NodeScreeningResult,report:NodeScreeningReport)->String? {
+        guard let ip=row.ipv4,let profile=profiles.first(where:{$0.id==report.profileID}),
+              let source=try? Data(contentsOf:Paths.profiles.appendingPathComponent(profile.fileName)) else{return nil}
+        let signed=(try? Data(contentsOf:screeningFile(profile.id))).flatMap{try? JSONDecoder().decode(NodeScreeningReport.self,from:$0)}
+        for candidate in [report,signed].compactMap({$0}) where candidate.current(source:source,profileID:profile.id) && candidate.sourceDigest==report.sourceDigest {
+            if candidate.results.contains(where:{$0.id==row.id && $0.ipv4==ip}),let receipt=reputationReceipt(candidate,ip:ip),receipt.verdict=="excluded"{return receipt.reason}
+        }
+        return nil
+    }
     func reputationExits(_ report:NodeScreeningReport)->[String] {
         report.exits.filter{ip in guard let r=reputationReceipt(report,ip:ip) else{return false};return r.eligibleForConnection && (r.country==nil || report.results.filter{$0.verdict == .passed && $0.ipv4==ip}.allSatisfy{$0.country==r.country})}
     }
     var currentExitTimezone:String? {
+        if phase.isConnected,detectedTimezoneSession==timezoneConnectionKey,let zone=detectedExitTimezone{return zone}
         guard let profile=selectedProfile,let ip=profile.screenedExitIPv4,
               let source=try? Data(contentsOf:Paths.profiles.appendingPathComponent(profile.fileName)),
               let data=try? Data(contentsOf:screeningFile(profile.id)),
@@ -177,9 +194,9 @@ extension AppModel {
         return zone
     }
     var timezoneDetail:String {
-        let local=TimeZone.autoupdatingCurrent.identifier
-        guard let zone=currentExitTimezone else{return "系统时区：\(local)。缺少当前出口的有效时区数据，仅显示系统时区；不要求据此更改。"}
-        return "系统：\(local) · 出口时区：\(zone) · " + (ExitTimezone.matches(zone)==true ? "当前UTC偏移一致（含夏令时）" : "当前UTC偏移不一致")
+        let local=ExitTimezone.displayName(TimeZone.autoupdatingCurrent.identifier)
+        guard let zone=currentExitTimezone else{return "系统时区：\(local)。尚未确认当前出口时区，请连接后重试同步。"}
+        return "系统：\(local) · 出口时区：\(ExitTimezone.displayName(zone)) · " + (ExitTimezone.matches(zone)==true ? "当前UTC偏移一致（含夏令时）" : "当前UTC偏移不一致")
     }
 }
 
@@ -188,15 +205,15 @@ struct NodeScreeningView: View {
     @Environment(\.dismiss) private var dismiss
     let profile: Profile
     @LocalState private var target = ScreeningTarget.claude
+    @LocalState private var confirmScan=false
     @LocalState private var verdictFilter = "all"
 
     var report: NodeScreeningReport? {
         model.screeningReport?.profileID == profile.id ? model.screeningReport : nil
     }
 
-    private var canStartScan: Bool {
-        !model.screeningBusy && !model.importBusy && !model.guardBusy && (!model.systemProtectionActive || model.preactivationActive || model.guardStatus.phase == "blocked") && !model.phase.isConnected && !model.phase.isBusy
-    }
+    private var canStartScan:Bool {!model.screeningActionsBusy}
+    private var needsPause:Bool {model.phase.isConnected || (model.systemProtectionActive && !model.preactivationActive && model.guardStatus.phase != "blocked")}
 
     var body: some View {
         ScrollView {
@@ -204,18 +221,18 @@ struct NodeScreeningView: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 10) {
-                        Text("检测与筛选节点")
+                        Text("线路体检 · 节点连通性")
                             .font(.system(size: 24, weight: .semibold))
                         StatusPill(text: profile.name, icon: profile.isSubscription ? "link" : "doc.text", tone: .accent)
                     }
-                    Text("使用独立回环内核探测公网 IPv4 一致性、目标 HTTPS 可达性与签名 IP 信誉。Hysteria2 跳跃端口固定为订阅范围内的首个端口，确保与系统防护规则一致。")
+                    Text("在此窗口逐条检测节点，不打开浏览器隐私检测页。三次公网请求成功、出口 IPv4 一致即为线路体检通过；网站验证与 IP 信誉另外记录。")
                         .font(.system(size: 12.5))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 12)
                 Button("关闭") { dismiss() }
-                    .disabled(model.screeningBusy)
+                    .disabled(model.screeningActionsBusy)
             }
 
             SurfaceCard(padding: 16) {
@@ -226,14 +243,15 @@ struct NodeScreeningView: View {
                                 .font(.system(size: 12.5, weight: .medium))
                                 .foregroundStyle(.secondary)
                             Picker("目标入口", selection: $target) {
-                                ForEach(ScreeningTarget.allCases) { item in
+                                ForEach(ScreeningTarget.supported) { item in
                                     Text(item.title).tag(item)
                                 }
                             }
                             .pickerStyle(.segmented)
                             .labelsHidden()
-                            .frame(width: 170)
-                            .disabled(model.systemProtectionActive)
+                            .accessibilityIdentifier("screening-target")
+                            .frame(width: 240)
+                            .disabled(model.screeningActionsBusy)
                         }
 
                         Spacer()
@@ -242,43 +260,46 @@ struct NodeScreeningView: View {
                             Button("取消检测") { model.screeningTask?.cancel() }
                         }
 
-                        if !model.systemProtectionActive {
-                            Button("仅检测线路") { model.scanProfile(profile,target:target,diagnosticOnly:true) }
+                        if !model.systemProtectionActive && !needsPause {
+                            Button("附加网站与信誉检查") { model.scanProfile(profile,target:target,diagnosticOnly:false) }
                                 .disabled(!canStartScan)
-                                .help("仅检查连通性；不会查询签名信誉或自动切换线路。")
+                                .help("可选检查；需要客户端授权。附加结果不改变线路体检结论。")
                         }
 
                         Button {
-                            model.scanProfile(profile, target: model.systemProtectionActive ? .claude : target)
+                            if needsPause {confirmScan=true}
+                            else{model.scanProfile(profile,target:target,diagnosticOnly:true)}
                         } label: {
-                            Label(model.screeningBusy ? "正在探测…" : "开始检测并筛选", systemImage: "dot.radiowaves.left.and.right")
+                            Label(model.screeningBusy ? "正在检测…" : model.screeningPreparing ? "正在准备…" : needsPause ? "暂停连接并检测节点" : "检测这些节点", systemImage: "dot.radiowaves.left.and.right")
                         }
                         .buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier("screening-start")
                         .disabled(!canStartScan)
                     }
 
-                    if !canStartScan && !model.screeningBusy {
-                        Label("请先断开当前活动连接（或保持在开通前阻断 / 故障阻断态）再启动节点检测。", systemImage: "info.circle")
-                            .font(.system(size: 12))
-                            .foregroundStyle(Style.caution)
-                    } else if model.systemProtectionActive {
-                        Text("当前处于系统阻断保护态，并发探测期间普通应用仍保持阻断（保护态仅固定检测 Claude 入口）。")
-                            .font(.system(size: 11.5))
-                            .foregroundStyle(.secondary)
-                    } else {
-                        Text("最多 6 组并发探测，订阅地址与节点凭据绝不发往外部检测站；报告 24 小时内有效；客户端激活后自动取得签名授权。")
-                            .font(.system(size: 11.5))
-                            .foregroundStyle(.secondary)
+                    if needsPause {
+                        Label("检测全部线路需要暂时中断当前连接；全机防护会保持阻断。检测完成或取消后，可在这里恢复连接。",systemImage:"info.circle")
+                            .font(.system(size:12)).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                    }else{
+                        Text(model.systemProtectionActive ? "检测期间保持系统阻断，只允许检测请求通过候选线路；结束后可连接所选线路。" : "检测不会自动切换系统线路。报告 24 小时内有效；网站响应与 IP 信誉分别展示。")
+                            .font(.system(size:12)).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                    }
+                    if !canStartScan && !model.screeningBusy && !model.screeningPreparing && !model.screeningBrowserBusy {
+                        Text("当前有连接或检查操作进行中，请完成后重试。").font(.system(size:12)).foregroundStyle(Style.caution)
+                    }
+                    if model.screeningReturnProfileID != nil && !model.phase.isConnected {
+                        Button("恢复检测前的连接"){Task{await model.reconnectAfterScreening()}}
+                            .disabled(model.screeningActionsBusy)
                     }
 
                     if model.screeningBindingMissing {
                         VStack(alignment:.leading,spacing:8) {
-                            Text(model.systemProtectionActive ? "客户端尚未激活。请输入激活码后再运行签名体检；当前阻断继续保持。" : "客户端尚未激活。请输入激活码，无需单独绑定设备。")
+                            Text(model.systemProtectionActive ? "附加信誉检查需要客户端授权；线路体检可先执行，现有防护保持运行。" : "线路体检无需额外绑定；连接线路与附加信誉检查需要客户端授权。")
                                 .font(.system(size:12.5)).foregroundStyle(Style.caution)
                             Button("输入激活码") {
                                 dismiss()
                                 model.clientActivated=false;model.activationChecked=true
-                            }.disabled(model.screeningBusy)
+                            }.disabled(model.screeningActionsBusy)
                         }
                     }
                     if let failure=model.screeningFailure {
@@ -289,7 +310,7 @@ struct NodeScreeningView: View {
 
                     if !model.screeningProgress.isEmpty {
                         HStack(spacing: 8) {
-                            if model.screeningBusy { ProgressView().controlSize(.small) }
+                            if model.screeningBusy || model.screeningPreparing || model.screeningBrowserBusy { ProgressView().controlSize(.small) }
                             Text(model.screeningProgress)
                                 .font(.system(size: 12.5, weight: .medium))
                                 .foregroundStyle(Style.accent)
@@ -303,15 +324,15 @@ struct NodeScreeningView: View {
 
             if let report {
                 let eligibleExits = model.reputationExits(report)
-                let passedCount = report.results.filter { model.admission($0,report:report) == .passed }.count
-                let unknownCount = report.results.filter { model.admission($0,report:report) == .unknown }.count
-                let excludedCount = report.results.filter { model.admission($0,report:report) == .excluded }.count
+                let passedCount = report.results.filter { $0.lineVerdict == .passed }.count
+                let unknownCount = report.results.filter { $0.lineVerdict == .unknown }.count
+                let excludedCount = report.results.filter { $0.lineVerdict == .excluded }.count
                 let selectedIP = model.profiles.first(where: { $0.id == profile.id })?.screenedExitIPv4 ?? ""
 
-                SurfaceCard(padding: 16, borderTone: eligibleExits.isEmpty ? Style.caution.opacity(0.35) : Style.accent.opacity(0.28)) {
+                SurfaceCard(padding: 16, borderTone: passedCount>0 ? Style.accent.opacity(0.28) : Style.caution.opacity(0.35)) {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
-                            Text("可选固定出口组（\(eligibleExits.count) 个通过信誉准入）")
+                            Text("线路体检结果")
                                 .font(.system(size: 14, weight: .semibold))
                             Spacer()
                             Text("报告 \(report.id.uuidString.prefix(8)) · \(report.target.title) · \(report.measuredAt.formatted(date: .abbreviated, time: .shortened))")
@@ -319,6 +340,13 @@ struct NodeScreeningView: View {
                                 .foregroundStyle(.secondary)
                         }
 
+                        Text("\(passedCount)/\(report.results.count) 条线路体检通过 · \(unknownCount) 条未完成 · \(excludedCount) 条异常")
+                            .font(.system(size:12)).foregroundStyle(.secondary)
+                        if !model.screeningReportCurrent(profile) {
+                            Text("以下为上次实测结果，已过期或订阅有变化，不代表当前状态。新导入和更新订阅会自动体检；可在这里重新检测。").font(.system(size:12)).foregroundStyle(Style.caution)
+                        }else if report.target != target {
+                            Text("下方是上次 \(report.target.title) 的结果。点击“开始检测”后才会生成 \(target.title) 的新报告。").font(.system(size:12)).foregroundStyle(.secondary)
+                        }
                         if !eligibleExits.isEmpty {
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(spacing: 10) {
@@ -368,9 +396,9 @@ struct NodeScreeningView: View {
                                 .disabled(!model.screeningSelectionAllowed || !model.screeningReportCurrent(profile) || selectedIP.isEmpty)
                             }
                         } else {
-                            Label("当前没有同时通过三次出口一致性、入口可达性与签名 IP 信誉核验的出口。体检不影响已激活用户固定连接订阅；请查看各项原因，勿把未确认视为通过。", systemImage: "exclamationmark.triangle.fill")
+                            Label("网站浏览器验证与 IP 信誉单独展示，不计入线路体检是否通过。", systemImage: "info.circle")
                                 .font(.system(size: 12.5))
-                                .foregroundStyle(Style.caution)
+                                .foregroundStyle(.secondary)
                         }
                     }
                 }
@@ -378,13 +406,13 @@ struct NodeScreeningView: View {
                 HStack {
                     Picker("筛选结果", selection: $verdictFilter) {
                         Text("全部 (\(report.results.count))").tag("all")
-                        Text("可用 (\(passedCount))").tag("passed")
-                        Text("待复检 (\(unknownCount))").tag("unknown")
-                        Text("已隔离 (\(excludedCount))").tag("excluded")
+                        Text("体检通过 (\(passedCount))").tag("passed")
+                        Text("未完成 (\(unknownCount))").tag("unknown")
+                        Text("线路异常 (\(excludedCount))").tag("excluded")
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
-                    .frame(maxWidth: 420)
+                    .frame(maxWidth: 490)
                     Spacer()
                     Text("原始订阅保留未删改")
                         .font(.system(size: 11.5))
@@ -393,17 +421,16 @@ struct NodeScreeningView: View {
 
                 let filteredRows = report.results.filter { row in
                     switch verdictFilter {
-                    case "passed": return model.admission(row,report:report) == .passed
-                    case "unknown": return model.admission(row,report:report) == .unknown
-                    case "excluded": return model.admission(row,report:report) == .excluded
+                    case "passed": return row.lineVerdict == .passed
+                    case "unknown": return row.lineVerdict == .unknown
+                    case "excluded": return row.lineVerdict == .excluded
                     default: return true
                     }
                 }
 
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 8) {
+                LazyVStack(alignment: .leading, spacing: 8) {
                         ForEach(Array(filteredRows.enumerated()), id: \.offset) { _, row in
-                            let verdict=model.admission(row,report:report)
+                            let verdict=row.lineVerdict
                             HStack(alignment: .top, spacing: 12) {
                                 Image(systemName: verdict == .passed ? "checkmark.circle.fill" : verdict == .unknown ? "clock.badge.questionmark" : "xmark.octagon.fill")
                                     .foregroundStyle(verdict == .passed ? Style.accent : verdict == .unknown ? Style.caution : Style.danger)
@@ -430,19 +457,38 @@ struct NodeScreeningView: View {
                                                 .foregroundStyle(.secondary)
                                         }
                                     }
-                                    Text(row.reason)
+                                    Text(row.lineDetail)
                                         .font(.system(size: 12))
                                         .foregroundStyle(.secondary)
-                                    if row.verdict == .passed, let ip = row.ipv4 {
+                                    if let risk=model.confirmedScreeningRisk(row,report:report) {
+                                        Label("IP 信誉已确认风险，连接受限："+risk,systemImage:"exclamationmark.triangle.fill")
+                                            .font(.system(size:12)).foregroundStyle(Style.danger)
+                                    }
+                                    DisclosureGroup("网站访问与 IP 信誉（可选）") {
+                                        VStack(alignment:.leading,spacing:8) {
+                                    if let ip = row.ipv4 {
                                         let receipt = model.reputationReceipt(report, ip: ip)
-                                        Text(receipt.map { "签名信誉回执：" + $0.reason } ?? "IP 信誉未确认或已过期，暂不纳入可用出口。")
+                                        Text(receipt.map { "IP 信誉（附加）：" + $0.reason } ?? "IP 信誉（可选）：本次未取得结果，不影响线路连通结论。")
                                             .font(.system(size: 11.5))
-                                            .foregroundStyle(receipt?.eligibleForConnection == true ? Style.accent : Style.caution)
+                                            .foregroundStyle(receipt?.verdict == "excluded" ? Style.danger : Color.secondary)
+                                    }
+                                    Text("\(report.target.title)（附加）："+row.siteDetail).font(.system(size:11.5)).foregroundStyle(.secondary)
+                                    if row.siteNeedsBrowser && verdict != .excluded {
+                                        ScreeningBrowserActions(row:row,report:report).environmentObject(model)
+                                    }
+                                        }.padding(.top,6)
+                                    }.font(.system(size:12))
+                                    if verdict == .unknown {
+                                        Text("未取得完整的线路测量结果。请检查节点地址、端口及网络后点击“开始检测”重试。")
+                                            .font(.system(size:12)).foregroundStyle(Style.accent).fixedSize(horizontal:false,vertical:true)
+                                    }else if verdict == .excluded {
+                                        Text("此线路未纳入筛选。请查看具体原因，并在订阅明细中选择其他线路或更新订阅后复检。")
+                                            .font(.system(size:12)).foregroundStyle(Style.caution).fixedSize(horizontal:false,vertical:true)
                                     }
                                 }
                                 Spacer()
                                 StatusPill(
-                                    text: verdict == .passed ? "可用" : verdict == .excluded ? "已筛除" : "待复检／待信誉",
+                                    text: verdict == .passed ? (model.screeningReportCurrent(profile) ? "线路体检通过" : "上次体检通过") : verdict == .excluded ? "线路异常" : "检测未完成",
                                     tone: verdict == .passed ? .accent : verdict == .unknown ? .caution : .danger
                                 )
                             }
@@ -451,17 +497,15 @@ struct NodeScreeningView: View {
                             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Style.separator, lineWidth: 1))
                         }
                     }
-                }
-                .frame(height: 260)
             } else {
                 Spacer()
                 VStack(spacing: 12) {
                     Image(systemName: "waveform.and.magnifyingglass")
                         .font(.system(size: 38, weight: .light))
                         .foregroundStyle(Style.accent)
-                    Text("尚无当前配置的筛选报告")
+                    Text("尚无当前配置的体检结果")
                         .font(.system(size: 17, weight: .semibold))
-                    Text("激活后可直接连接自带订阅并固定线路；站点验证、出口一致性与信誉检查在这里单独展示。")
+                    Text("导入和更新订阅后自动体检。检测中断时配置仍会保留；点击“开始检测”可重试。")
                         .font(.system(size: 12.5))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -476,7 +520,12 @@ struct NodeScreeningView: View {
         .frame(width: 900, height: 680)
         .background(Style.background)
         .tint(Style.accent)
-        .onAppear { model.loadScreening(profile) }
-        .interactiveDismissDisabled(model.screeningBusy)
+        .onAppear { model.loadScreening(profile);if let report,ScreeningTarget.supported.contains(report.target){target=report.target} }
+        .interactiveDismissDisabled(model.screeningActionsBusy)
+        .alert("暂停当前连接并检测？",isPresented:$confirmScan) {
+            Button("取消",role:.cancel){}
+            Button("暂停并开始检测"){Task{await model.prepareScreening(profile,target:target)}}
+        }message:{Text(model.systemProtectionActive ? "当前应用会暂时断网，系统防护继续阻断普通流量。检测完成或取消后，点击“恢复检测前的连接”恢复；不会自动切换出口。" : "将断开当前代理连接并恢复系统原网络，再逐条检测。检测结束后可恢复原配置连接。")}
+
     }
 }

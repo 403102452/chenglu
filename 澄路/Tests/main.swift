@@ -168,7 +168,7 @@ for field in ["network","ws-opts","grpc-opts","reality-opts"] {
 }
 rejects("禁止组播直连例外") {_ = try PFPolicy.render(endpoints:[endpoint],tunnel:nil,allowLAN:false,exceptions:["224.0.0.0/16"])}
 print("\n\(passed) total core, policy and signed configuration checks passed")
-try check("常规安全检查正好34项",DoctorCatalog.ordinary.count==34)
+try check("网络体检29项且不含业务后台检查",DoctorCatalog.ordinary.count==29 && DoctorCatalog.ordinary.allSatisfy{!DoctorCatalog.businessIDs.contains($0.0)})
 try check("独立浏览器L10不混入常规检查",!DoctorCatalog.ordinary.contains{$0.0=="L10"})
 try check("缺少证据的安全项默认未检测",DoctorCatalog.initial().allSatisfy{$0.verdict == .unknown})
 print("\n\(passed) checks passed including doctor evidence defaults")

@@ -13,7 +13,7 @@ JavaScript 语法检查通过；隔离浏览器 **9 步通过**，新增注册�
 后台「接入配置」新增管理员主动触发的收信连接检查，分别显示域名激活、转发规则、Gmail 程序登录、官方发件人及真实验证码投递状态。只读核对供应商和 INBOX，不读取邮件内容。结果五分钟后标为过期，配置或秘密文件变更会使旧结果失效；有管理员权限、CSRF、每分钟两次和全局并发限制。空发件人列表不再误判为已配置。
 
 - 新增诊断测试 7 项通过；本轮完整回归 **492 项通过（57.536 秒）**，JavaScript 语法通过。隔离浏览器 8 步通过，新增后台按钮、三类待接通提示及手机宽度检查；使用临时数据库和模拟 Cloudflare / IMAP，未发送或读取真实邮件。证据：`test-output/cloudflare-e2e/result.json`。
-- Cloudflare 只读 API 与页面确认域名已由 pending 变为 active。本任务随后通过官网添加了邮件服务提供的 3 条 MX、DKIM 与 SPF TXT，启用 Email Routing；保存 Catch-all 到 `charlesfeng4869000@gmail.com` 并验证开关为 Active。未修改注册商 nameserver 或原网站记录；不代表真实邮件已经投递成功。
+- Cloudflare 只读 API 与页面确认域名已由 pending 变为 active。本任务随后通过官网添加了邮件服务提供的 3 条 MX、DKIM 与 SPF TXT，启用 Email Routing；保存 Catch-all 到 `owner@example.invalid` 并验证开关为 Active。未修改注册商 nameserver 或原网站记录；不代表真实邮件已经投递成功。
 - 最终只读 API 复核确认 domain_status=active、routing_enabled=true、routing_status=ready、catch_all_enabled=true、destination_matches=true。网络查询曾间歇失败，随后完整五步核对（域名、路由、Catch-all、已验证目的地址、专门规则）通过，耗时约 14.4 秒；没有因失败自动修改配置。Gmail 程序收信凭据仍未配置，Google 身份验证尚待处理，官方发件地址未登记。真实验证码收取和 Claude 注册仍未验收。
 - 本地 4178 已重载，健康接口及后台、新脚本返回 200，匿名诊断调用返回 401；未部署远程服务。上线清单已改为当前 Cloudflare / Gmail 收信方案，网站验证与找回的 SMTP 发信仍独立接入。
 
@@ -204,7 +204,7 @@ Python 编译与交付、门户、运营脚本语法检查通过。测试只使�
 本轮未开展原生客户端点击或新交付弹窗浏览器验收；Migadu 浏览器交接仍待用户完成。真实账号登录、邮箱服务接入、收款及公网部署尚未验证。取件器继续限定在后台待注册账号辅助使用。
 # 2026-12-04 Cloudflare 转发与批量注册结果适配
 
-- 用户选用 `836491527.xyz` → Gmail；已切换本机 mail/pickup 配置映射。经用户当次明确批准，创建 30 天有效的 Cloudflare 只读令牌，限定目标域名的 Zone/Zone Settings/Email Routing Rules Read 和当前账户的 Email Routing Addresses Read，保存于权限 600 的私密文件；未写入代码、日志、聊天或下载包。API 已查询到正确域名，状态 `pending`，尚未启用 Catch-all。
+- 用户选用 `mail.example.invalid` → Gmail；已切换本机 mail/pickup 配置映射。经用户当次明确批准，创建 30 天有效的 Cloudflare 只读令牌，限定目标域名的 Zone/Zone Settings/Email Routing Rules Read 和当前账户的 Email Routing Addresses Read，保存于权限 600 的私密文件；未写入代码、日志、聊天或下载包。API 已查询到正确域名，状态 `pending`，尚未启用 Catch-all。
 - 另一个「查找域名注册平台」对话已保存 Porkbun nameserver 并验证 Gmail 目的地址。本任务没有重复修改 DNS。公网查询尚无可用 MX；Google 的程序收信页面要求本人验证，尚未创建应用专用密码，未验证真实收件。
 - 新增 Cloudflare 只读路由核验器、Catch-all 批次准备适配、Gmail TLS 只读取件。逐地址匹配、近期邮件过滤、完整发件人名单及 Gmail 邮件认证；支持六位验证码和受限 Claude 官方登录链接。不会将总收件箱交付客户。
 - 新增后台“批量注册结果”表格、筛选和单条结果表单；复用加密凭据库及管理员身份复核。客户端/客户普通列表不含 Session Key、外部取件链接或注册内部资料。
@@ -217,7 +217,7 @@ Python 编译与交付、门户、运营脚本语法检查通过。测试只使�
 ## 2026-12-04：Gmail 授权、Resend 发信准备、客户登录取件
 
 - Gmail：用户已确认创建 `Chenglu Mail Pickup`，凭据存入本机私密文件（0600）。实际 TLS IMAP 登录及只读打开 INBOX 成功；未将此结果视为官方验证码已投递。
-- Resend：免费账户已进入后台，`notify.836491527.xyz` 已 Verified。Cloudflare 新增 1 条 DKIM TXT、2 条 DNS-only CNAME，原有根域名收信 DNS 保留；Resend 设置为 Enforced TLS。仅发送且限定该子域名的 API 密钥已准备到最终创建按钮，等待当次确认，发信仍禁用、尚未真实投递。
+- Resend：免费账户已进入后台，`notify.mail.example.invalid` 已 Verified。Cloudflare 新增 1 条 DKIM TXT、2 条 DNS-only CNAME，原有根域名收信 DNS 保留；Resend 设置为 Enforced TLS。仅发送且限定该子域名的 API 密钥已准备到最终创建按钮，等待当次确认，发信仍禁用、尚未真实投递。
 - 客户取件：新增按客户会话/账号/订单绑定的五分钟请求，只读取请求开始后的登录邮件；读取前后重验归属、有效期、会话、库存与凭据版本及配置。后台逐账号验收开通，客户在「我的账号」确认密码后开始取件。验证码/链接至多展示一分钟，失焦隐藏，退款或配置变化撤销。
 - 后端新增 7 项测试通过，覆盖跨客户/跨会话、密码与 CSRF、退款期间读取、配置和凭据轮换、过期/退出、邮件登录交付门槛及 Resend SMTP 用户名。
 - 全套回归运行 511 项，510 项通过；唯一失败为部署测试仍断言旧的空 SMTP 用户名。示例已切换 Resend 固定用户名，更新该预期后 6 项部署测试全部通过，新增模块打包覆盖已检查。
@@ -239,7 +239,7 @@ Python 编译与交付、门户、运营脚本语法检查通过。测试只使�
 
 ## 2026-12-04：首个 Claude 注册请求实测结果
 
-官方登录页已从 Cloudflare 安全检查进入邮箱表单，使用已核验地址 `client-ed1067a2@836491527.xyz` 请求验证邮件；页面最终返回“无法验证您的浏览器。请重试。”。没有取得验证码投递或注册完成证据。仅针对该地址的 Gmail 邮件头查询遇到 SSLEOFError，不能据此断言邮件不存在。
+官方登录页已从 Cloudflare 安全检查进入邮箱表单，使用已核验地址 `client-ed1067a2@mail.example.invalid` 请求验证邮件；页面最终返回“无法验证您的浏览器。请重试。”。没有取得验证码投递或注册完成证据。仅针对该地址的 Gmail 邮件头查询遇到 SSLEOFError，不能据此断言邮件不存在。
 
 已通过后台导出/导入接口把该账号登记为 needs_action，库存保留 platform_pending，结果说明记录浏览器验证失败；没有写入 IP、注册完成时间、会员或 Session Key。其余四个地址仍未执行平台注册。Resend 限域发送密钥创建确认仍待回复。
 

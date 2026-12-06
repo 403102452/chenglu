@@ -449,7 +449,7 @@ def device_status(c,device,license,directory,nonce):
     """Display-only snapshot: intentionally independent of the connectable pool."""
     import client_authority,client_login,service_lifecycle
     client_login.authenticated(c,device,license)
-    nonce=client_authority._uuid(nonce);now=stamp();items=[]
+    nonce=client_authority._nonce(nonce);now=stamp();items=[]
     end=service_lifecycle.network_end(c,license['order_id'])
     stopped=service_lifecycle.pending_network(c,license['id']) or service_lifecycle.blocked(c,license['order_id'],'network')
     def entitlement(cancelled=False):return 'revoked' if cancelled or stopped else 'expired' if end==0 else 'active'

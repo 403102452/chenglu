@@ -3,7 +3,8 @@ import Security
 import Darwin
 
 /// A root-owned grant for one console user and one exact hardened app build.
-/// It permits only the idle <-> preactivation transition, never general root RPC.
+/// Scope is selected by the root-owned grant filename and endpoint policy.
+/// The legacy preactivation file permits only idle <-> preactivation transitions.
 struct PreactivationGrant:Codable {
     var schema=1
     let uid:UInt32

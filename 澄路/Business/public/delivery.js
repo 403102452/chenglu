@@ -22,6 +22,7 @@ async function deliveryAction(name,id){
   }});return true;
  }
  name=({'delivery-stock':'claude-stock','delivery-vps':'new-vps','delivery-vps-export':'export-vps','delivery-open-web':'delivery-web','delivery-open-desktop':'delivery-desktop'})[name]||name;
+ if(name==='delivery-stock-auto'){modal('添加 Claude 免费账号 · 自动邮件登录',[{name:'label',label:'账号名称'},{name:'email',label:'已注册的 Claude 邮箱',type:'email'},{name:'testOnly',label:'确认本人拥有此账号，已在官网登记注册成功并接通 Gmail 收信；当前为免费账号测试',type:'checkbox',required:true}],d=>api('/admin/inventory',{...d,kind:'claude-session',loginMode:'gmail_automatic'}),{note:'保存后分配到对应客户端授权。Gmail 凭据仅保留在后台，不需要填写 Session Key；官方额外验证需本人处理。'});return true}
  if(name==='delivery-rotate'){modal('更新已分配 Session Key',[{name:'password',label:'澄路管理员密码',type:'password'},{name:'sessionKey',label:'新的 Session Key',type:'password'}],d=>api('/admin/claude-credentials',{accountId:id,...d}),{note:'请先在 Claude 官方端撤销旧会话。保存后旧交付查看会话与未使用链接失效。'});return true}
  if(name==='device-transfer'){modal('审核换机',[{name:'installation',label:'新电脑安装标识（由新电脑澄路提供）'},{name:'reason',label:'工单与审核原因'},{name:'password',label:'澄路管理员密码',type:'password'}],d=>api('/admin/device-transfer',{licenseId:id,...d}),{note:'撤销旧设备凭据并允许指定新电脑激活。旧设备不能用原安装标识重新绑定。'});return true}
  if(name==='claude-stock'){

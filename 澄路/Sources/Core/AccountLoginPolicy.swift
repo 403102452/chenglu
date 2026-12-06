@@ -2,6 +2,10 @@ import Foundation
 
 /// Only the customer's owned account enters a non-persistent, isolated login window.
 enum AccountLoginPolicy {
+    static func deadline(expiry:Double,now:Date=Date())->Date? {
+        guard expiry.isFinite,expiry>now.timeIntervalSince1970 else{return nil}
+        return min(now.addingTimeInterval(270),Date(timeIntervalSince1970:expiry))
+    }
     static func accountID(_ value:String)->Bool { value.range(of:"^A[0-9a-f]{16}$",options:.regularExpression) != nil }
     static func capability(_ value:String)->Bool { value.range(of:"^[A-Za-z0-9_-]{40,100}$",options:.regularExpression) != nil }
     static func navigation(_ url:URL)->Bool {
@@ -29,11 +33,11 @@ enum AccountLoginPolicy {
       if(input.verifiedSession){return [...document.querySelectorAll('input[type=email],input[autocomplete="one-time-code"],input[name="code"]')].some(visible)?'login_required':'active';}
       if(/accept.{0,20}(terms|policy)|同意.{0,12}(条款|政策)/i.test(body)&&!document.querySelector('input[type=email]'))return 'verification';
       const composer=[...document.querySelectorAll('[contenteditable=true][role=textbox],textarea[placeholder]')].some(e=>visible(e)&&!/code|验证码|email|邮箱/i.test(e.getAttribute('placeholder')||''));
-      const menus=[...document.querySelectorAll('[data-testid="user-menu"],[data-testid="account-menu"],[role="menu"],[aria-label="Account"]')].filter(visible);
+      const menus=[...document.querySelectorAll('[data-testid="user-menu"],[data-testid="account-menu"],[role="menu"],[aria-label="Account"],[aria-label="账户"],[aria-label="帐户"]')].filter(visible);
       const identity=menus.flatMap(e=>(e.innerText||'').match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi)||[]).map(x=>x.toLowerCase());
       if(composer&&identity.length){return identity.includes(input.email.toLowerCase())?'ready':'identity_other';}
       if(composer){
-        const buttons=[...document.querySelectorAll('button')].filter(e=>visible(e)&&/^(user menu|account menu|用户菜单|账户菜单)$/i.test(e.getAttribute('aria-label')||''));
+        const buttons=[...document.querySelectorAll('button')].filter(e=>{if(!visible(e))return false;const label=e.getAttribute('aria-label')||e.innerText||'';return /^(user menu|account menu|用户菜单|账户菜单)$/i.test(label)||(['user-menu','account-menu'].includes(e.getAttribute('data-testid')))||((e.closest('aside,nav,[aria-label="侧边栏"],[aria-label="Sidebar"]'))&&e.getAttribute('aria-haspopup')==='menu'&&/\b(Free|Pro|Max|Team|Enterprise)\b/i.test(label));});
         if(buttons.length===1&&buttons[0].getAttribute('aria-expanded')!=='true')buttons[0].click();
         return 'identity_pending';
       }

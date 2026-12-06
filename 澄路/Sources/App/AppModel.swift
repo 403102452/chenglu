@@ -5,9 +5,32 @@ import ServiceManagement
 
 @MainActor
 final class AppModel: ObservableObject {
+    let browserPolicyGuide=BrowserPolicyGuideModel()
+    @Published var browserCheckProgress=""
+    @Published var browserRepairDetail=""
+    @Published var browserRepairAwaitingInstall=false
+    var browserRepairBundleID:String?
+    var lastDiagnosticBrowserBundleID:String?
+    var browserCheckCancel:(()->Void)?
+    @Published var activeDiagnostic:DiagnosticExperience?
+    @Published var diagnosticRepairBusy=false
+    @Published var diagnosticRepairDetail=""
+    @Published var setupBusy=false
+    @Published var setupDetail="首次进入会自动检查基础环境；连接时完成网络配置与实测。"
+    @Published var setupDestination:SetupDestination?
+    @Published var setupHelpID:String?
+    @Published var setupNavigationID=UUID()
+    var startupPreparationAttempted=false
+    var automaticDeepCheckStarted=false
     @Published var clientActivated=false
+    @Published var showProxyConflict=false
+    @Published var proxyConflictDetail=""
+    @Published var conflictingApps:[NSRunningApplication]=[]
+    @Published var resolvingProxyConflict=false
+    @Published var conflictExitAttempted=false
     @Published var activationChecked=false
     @Published var activationBusy=false
+    @Published var activationNeedsCredentialAccess=false
     @Published var activationDetail="正在检查客户端授权…"
     var activationRetryCode=""
     var activationRequestDate=Date.distantPast
@@ -39,8 +62,15 @@ final class AppModel: ObservableObject {
     @Published var working = false
     @Published var importBusy = false
     @Published var testingNodes = false
+    @Published var screeningPreparing=false
+    @Published var screeningBrowserBusy=false
+    @Published var screeningBrowserVisit:ScreeningBrowserVisit?
+    @Published var screeningBrowserChecks:[ScreeningBrowserCheck]=[]
+    @Published var screeningReturnProfileID:UUID?
+    var screeningReturnLine:String?
     @Published var screeningBusy=false
     @Published var screeningProgress=""
+    @Published var screeningProfileID:UUID?
     @Published var screeningFailure:String?
     @Published var requestedScreeningProfile:Profile?
     @Published var screeningReport:NodeScreeningReport?
@@ -76,6 +106,11 @@ final class AppModel: ObservableObject {
     @Published var preparationProfileID:UUID?
     @Published var preparationRefreshedAt:Date?
     @Published var timeReference:ClockReference?
+    @Published var timezoneSyncDetail="连接后自动同步出口时区。"
+    @Published var detectedExitTimezone:String?
+    var timezoneSessionKey:String?
+    var detectedTimezoneSession:String?
+    @Published var timezoneSyncBusy=false
     @Published var timeCheckBusy=false
     @Published var timeCheckDetail="连接完整防护后，可比较两个HTTPS来源的参考时间。"
     @Published var doctorReports=[DoctorReport]()
@@ -83,33 +118,50 @@ final class AppModel: ObservableObject {
     @Published var deepCheckProgress=""
     private var lastAutomaticDoctor=Date.distantPast
     var preactivationActive: Bool {guardStatus.installed && guardStatus.mode=="preactivation" && guardStatus.phase != "idle"}
+    var hasNetworkConflict:Bool {displayNetworkConflicts?.isEmpty == false}
+    var conflictBlockConfirmed:Bool {
+        guard guardStatusReadable,guardStatus.owner==getuid(),guardStatus.phase=="blocked",
+              guardStatus.firewallLoaded,guardStatus.ipv6Blocked,
+              let checked=guardStatus.networkConflictCheckedAt else{return false}
+        return (-5...10).contains(Date().timeIntervalSince(checked))
+    }
     var connectionTitle:String {
+        if hasNetworkConflict {return conflictBlockConfirmed ? "网络冲突，公网已阻断" : "网络冲突，阻断未确认"}
+        if phase.isConnected,!systemProtectionActive {return "旧版代理连接，未全机防护"}
+
         if guardStatus.mode=="wifi-login",guardStatus.phase=="paused"{return "认证 Wi-Fi，临时联网"}
         return preactivationActive ? (guardStatus.phase=="preactivation" && guardStatus.firewallLoaded && guardStatus.ipv6Blocked ? "等待开通，公网已阻断" : "开通前阻断需要处理") : phase.title
     }
     var screeningSelectionAllowed:Bool {
-        ScreeningInteractionPolicy.canSelect(storageWritable:profileStorage.writable && preferenceStorage.writable,busy:screeningBusy || importBusy || guardBusy || phase.isBusy,active:hasActiveSession,phase:guardStatus.phase)
+        ScreeningInteractionPolicy.canSelect(storageWritable:profileStorage.writable && preferenceStorage.writable,busy:screeningPreparing || screeningBrowserBusy || diagnosticRepairBusy || screeningBusy || importBusy || guardBusy || phase.isBusy,active:hasActiveSession,phase:guardStatus.phase)
     }
-    var configurationLocked: Bool {!profileStorage.writable || (hasActiveSession && !preactivationActive)}
+    var configurationLocked: Bool {importBusy || screeningBusy || screeningPreparing || screeningBrowserBusy || diagnosticRepairBusy || !profileStorage.writable || (hasActiveSession && !preactivationActive)}
     var configurationLockDetail: String {profileStorage.writable ? "请先停止防护，再修改配置。" : (profileStorage.warning ?? "节点索引尚未安全加载，请检查本地数据后重启。")}
     var systemProtectionActive: Bool {guardStatus.phase != "idle" && guardStatus.installed}
     var systemProtectionConnected: Bool {guardStatus.phase == "protected" || guardStatus.phase == "paused"}
+    @Published var localNetworkConflicts:[String]?
+    private var localConflictCheckedAt=Date.distantPast
+    private var localConflictBusy=false
+    var displayNetworkConflicts:[String]? {fullProtection || systemProtectionActive ? guardStatus.networkConflicts : localNetworkConflicts}
     private var engine: Process?
     private var client: APIClient?
     private var pollTask: Task<Void, Never>?
     private var resumeTask: Task<Void, Never>?
     private var previousTotals: (Int64, Int64, Date)?
-    private var generation = UUID()
+    var generation = UUID()
     private var failures = 0
+    private(set) var preparingConnection=false
     private var lastObservedProtectionState:String?
 
     var selectedProfile: Profile? { profiles.first { $0.id == preferences.selectedProfileID } }
     var trayStatus:TrayStatus {TrayStatus(guardStatus,reachable:guardStatusReadable,busy:guardBusy || phase.isBusy || importBusy || working,owner:getuid())}
-    var canRequestConnection: Bool { preferenceStorage.writable && profileStorage.writable && selectedProfile != nil && !phase.isBusy && !importBusy && !needsRecovery && engine?.isRunning != true && (!systemProtectionActive || preactivationActive) && !guardBusy && !screeningBusy }
+    var canRequestConnection: Bool { !screeningPreparing && !screeningBrowserBusy && !diagnosticRepairBusy && !setupBusy && !preparingConnection && preferenceStorage.writable && profileStorage.writable && selectedProfile != nil && !phase.isBusy && !importBusy && !needsRecovery && engine?.isRunning != true && (!systemProtectionActive || preactivationActive) && !guardBusy && !screeningBusy }
     var canConnect:Bool {canRequestConnection && clientActivated}
-    var connectionActionTitle:String {clientActivated ? (fullProtection ? "连接固定线路" : "连接本地固定代理") : "请先激活客户端"}
+    var connectionActionTitle:String {clientActivated ? "一键连接固定线路" : "请先激活客户端"}
     var hasActiveSession: Bool { engine?.isRunning == true || systemApplied || needsRecovery || systemProtectionActive }
     var statusDetail: String {
+        if hasNetworkConflict {return conflictBlockConfirmed ? "后台已加载阻断规则并清理旧连接。处理冲突后重新检查，再恢复澄路独占连接。" : "检测到其他代理，但尚未确认全机阻断；当前仍可能联网。请处理冲突并开启全机防护。"}
+
         if systemProtectionActive {return guardStatus.detail}
         switch phase {
         case .connected:
@@ -136,10 +188,11 @@ final class AppModel: ObservableObject {
             if needsRecovery { phase = .failed("检测到上次系统代理设置，请先恢复网络再连接。") }
         } catch { localStorageNotice = "本地数据目录无法安全读取或创建，已锁定配置修改；请检查权限或磁盘空间后重启。";errorMessage = localStorageNotice }
         if let data=try? Data(contentsOf:Paths.root.appendingPathComponent("protection-options.json")),let value=try? JSONDecoder().decode(GuardOptions.self,from:data){guardOptions=value}
-        if let value=try? String(contentsOf:Paths.root.appendingPathComponent("connection-mode"),encoding:.utf8){fullProtection=value != "local"}
+        // All new connections require the privileged exclusive guard. Legacy proxy markers remain recoverable.
+        fullProtection=true
         if let data=try? Data(contentsOf:Paths.root.appendingPathComponent("speed-measurement.json")),let saved=try? JSONDecoder().decode(SpeedMeasurement.self,from:data),saved.valid{speedMeasurement=saved}
         if let data=try? Data(contentsOf:Paths.root.appendingPathComponent("speed-history.json")),let saved=try? JSONDecoder().decode([SpeedMeasurement].self,from:data){speedHistory=Array(saved.filter{$0.valid}.suffix(100))}else if let sample=speedMeasurement{speedHistory=[sample]}
-        if let data=try? Data(contentsOf:Paths.root.appendingPathComponent("doctor-reports.json")),let reports=try? JSONDecoder().decode([DoctorReport].self,from:data){doctorReports=reports;if let report=reports.first{diagnostics=report.items;currentReportID=report.id}}
+        if let data=try? Data(contentsOf:Paths.root.appendingPathComponent("doctor-reports.json")),let reports=try? JSONDecoder().decode([DoctorReport].self,from:data){doctorReports=reports;if let report=reports.first{diagnostics=report.networkItems;currentReportID=report.id}}
         guard startBackgroundTasks else{return}
         Task {await refreshGuardState(attach:true)}
         Task {await refreshPreactivationAccess()}
@@ -172,7 +225,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func addProfile(name: String, text: String, subscription: Bool) async -> Bool {
+    func addProfile(name: String, text: String, subscription: Bool,screen:((AppModel,Profile)async->Void)?=nil) async -> Bool {
         guard !configurationLocked && !phase.isBusy else { errorMessage = configurationLockDetail; return false }
         guard profiles.count<5 else{errorMessage="最多保存5个出口。";return false}
         importBusy = true; defer { importBusy = false }
@@ -186,7 +239,10 @@ final class AppModel: ObservableObject {
             do { try PrivateFiles.write(content, to: Paths.profiles.appendingPathComponent(profile.fileName)) }
             catch { KeychainStore.delete(profile.id); throw error }
             profiles.append(profile); preferences.selectedProfileID = profile.id; save(); log("已添加配置", profile.name)
-            nodes = []; exitIP = "尚未检测"; return true
+            nodes = []; exitIP = "尚未检测"
+            importBusy=false
+            await automaticallyCheckImportedProfile(profile,run:screen)
+            return true
         } catch { errorMessage = friendly(error); return false }
     }
 
@@ -211,6 +267,8 @@ final class AppModel: ObservableObject {
             try PrivateFiles.write(data, to: Paths.profiles.appendingPathComponent(profile.fileName))
             if let index = profiles.firstIndex(where: { $0.id == profile.id }) { profiles[index].updatedAt = Date() }
             save(); log("订阅已更新", profile.name)
+            importBusy=false
+            await automaticallyCheckImportedProfile(profile)
         } catch { errorMessage = friendly(error) }
     }
     func deleteProfile(_ profile: Profile) {
@@ -224,55 +282,17 @@ final class AppModel: ObservableObject {
     }
 
     func connect() async {
+        guard !setupBusy && !preparingConnection && !phase.isBusy && !phase.isConnected && !guardBusy else{return}
+        preparingConnection=true;defer{preparingConnection=false}
         guard clientActivated else{activationChecked=true;activationDetail="请先输入商家提供的激活码。";return}
         guard preferenceStorage.writable && profileStorage.writable else {errorMessage = localStorageNotice;return}
-        do{_ = try await clientPermit();clientActivated=true}catch{clientActivated=false;activationChecked=true;activationDetail=friendly(error);return}
-        if fullProtection {await connectProtected();return}
-        guard !systemProtectionActive else {errorMessage="请先彻底停止系统防护，再使用本地代理模式。";return}
-        guard !phase.isBusy && !phase.isConnected && !importBusy, let profile = selectedProfile else { return }
-        guard engine?.isRunning != true else { errorMessage = "旧连接仍在运行，请先恢复网络或断开后重试。"; return }
-        if needsRecovery { errorMessage = "请先使用“恢复网络”还原上次的系统代理。"; return }
-        resumeTask?.cancel(); phase = .connecting; nodes = []; exitIP = "尚未检测"; save()
-        let currentGeneration = UUID(); generation = currentGeneration
-        do {
-            try PortCheck.requireAvailable(preferences.mixedPort)
-            try PortCheck.requireAvailable(preferences.controllerPort)
-            let (content,_)=try await connectionProvider(profile)
-            try await validateProvider(content)
-            try PrivateFiles.write(content, to: Paths.runtime.appendingPathComponent("provider.yaml"))
-            let secret = UUID().uuidString + UUID().uuidString
-            let config = try FixedProxyConfig.make(nodes:NodeScreeningPolicy.rawNodes(await ProtectionBridge.rawProvider(content)),selected:profile.selectedLine,port:preferences.mixedPort,controller:preferences.controllerPort,secret:secret)
-            let configURL = Paths.runtime.appendingPathComponent("config.json")
-            try PrivateFiles.write(config, to: configURL)
-            // 仅管理本实例启动的子进程；不会终止 Clash 或其他代理。
-            let process = Process(); process.executableURL = Paths.helper
-            process.arguments = ["watch", String(getpid()), Paths.engine.path, Paths.runtime.path, configURL.path]
-            process.standardOutput = FileHandle.nullDevice; process.standardError = FileHandle.nullDevice
-            process.terminationHandler = { [weak self] _ in Task { @MainActor in self?.engineEnded(currentGeneration) } }
-            try process.run(); engine = process
-            let api = APIClient(port: preferences.controllerPort, secret: secret); client = api
-            var ready = false
-            for _ in 0..<40 {
-                guard process.isRunning else { break }
-                if (try? await api.request("/version")) != nil { ready = true; break }
-                try await Task.sleep(nanoseconds: 200_000_000)
-            }
-            guard ready, process.isRunning else { throw ChengluError.message("内核未能启动。请检查配置或更换本地端口；其他代理可能正在占用端口。") }
-            try await refreshNodes()
-            guard !nodes.isEmpty else { throw ChengluError.message("配置中没有可用节点。请导入包含实际节点的订阅或配置。") }
-            let fixed=try LinePolicy.selection(profile.selectedLine ?? selectedNode,names:nodes.map(\.name))
-            guard selectedNode==fixed else{throw ChengluError.message("内核没有保持指定固定线路，已停止连接。")}
-            rememberLine(fixed)
-            // Loopback-only mode never changes the user's system proxy/DNS/TUN.
-            systemApplied=false
-            guard process.isRunning else { throw ChengluError.message("连接内核已退出，请恢复网络后重试。") }
-            phase = .connected; connectedAt = Date(); uploadTotal = 0; downloadTotal = 0; previousTotals = nil; history = []; failures = 0
-            log("本地固定代理已建立", "仅 127.0.0.1:\(preferences.mixedPort)，现有系统代理和 TUN 保持不变。")
-            startPolling()
-        } catch {
-            if !systemApplied { await stopEngine() }
-            phase = .failed(friendly(error)); log("连接未完成", "请检查提示或使用网络恢复。")
-        }
+        do{_ = try await clientPermit();clientActivated=true}catch{activationDetail="本次授权核验未完成："+friendly(error);errorMessage=activationDetail;return}
+        fullProtection=true
+        guard !needsRecovery else {errorMessage="请先恢复旧版系统代理，再连接全机独占防护。";return}
+        guard await reviewConnectionConflicts() else{return}
+        await connectProtected()
+        preparingConnection=false
+        await automaticConnectionChecks()
     }
 
     func disconnect() async -> Bool {
@@ -342,7 +362,43 @@ final class AppModel: ObservableObject {
             }
         }
     }
+    func refreshLocalConflicts() async {
+        guard !systemProtectionActive,!localConflictBusy else{return}
+        localConflictBusy=true;defer{localConflictBusy=false;localConflictCheckedAt=Date()}
+        let watcher=engine?.isRunning == true ? engine?.processIdentifier : nil
+        let session=generation
+        do {
+            async let ps=Runner.run("/bin/ps",["-axo","pid=,ppid=,comm="],timeout:5)
+            async let vpn=Runner.run("/usr/sbin/scutil",["--nc","list"],timeout:5)
+            async let v4=Runner.run("/usr/sbin/netstat",["-rn","-f","inet"],timeout:5)
+            async let v6=Runner.run("/usr/sbin/netstat",["-rn","-f","inet6"],timeout:5)
+            let (p,v,r4,r6)=try await (ps,vpn,v4,v6)
+            guard session==generation else{localNetworkConflicts=nil;return}
+            guard [p.status,v.status,r4.status,r6.status].allSatisfy({$0==0}) else{localNetworkConflicts=nil;return}
+            let identity=LocalEngineOwnership.inspect(p.output,appPID:getpid(),watcherPID:watcher,helperPath:Paths.helper.path,enginePath:Paths.engine.path)
+            var reasons=NetworkConflictPolicy.reasons(vpn:v.output,routes:r4.output+"\n"+r6.output,processes:identity.processes,ownPID:getpid(),ownTunnel:nil,addressedTunnels:Self.addressedInterfaces(),ownedPIDs:identity.owned)
+            let canOwnProxy = !identity.owned.isEmpty && systemApplied
+            if SystemProxy.hasOther(port:canOwnProxy ? preferences.mixedPort : -1){reasons.append("系统存在其他代理或自动代理配置")}
+            localNetworkConflicts=Array(Set(reasons)).sorted()
+        } catch {localNetworkConflicts=nil}
+    }
+    private static func addressedInterfaces()->Set<String> {
+        var head:UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&head)==0,let first=head else{return []};defer{freeifaddrs(head)}
+        var result=Set<String>();var ptr:UnsafeMutablePointer<ifaddrs>?=first
+        while let item=ptr {
+            defer{ptr=item.pointee.ifa_next}
+            guard let a=item.pointee.ifa_addr,[AF_INET,AF_INET6].contains(Int32(a.pointee.sa_family)) else{continue}
+            var host=[CChar](repeating:0,count:Int(NI_MAXHOST))
+            guard getnameinfo(a,socklen_t(a.pointee.sa_len),&host,socklen_t(host.count),nil,0,NI_NUMERICHOST)==0 else{continue}
+            let address=String(cString:host).lowercased()
+            if !address.hasPrefix("fe80:"),!address.hasPrefix("ff"),!address.hasPrefix("169.254."),!address.hasPrefix("127."),address != "::1" {result.insert(String(cString:item.pointee.ifa_name))}
+        }
+        return result
+    }
+
     private func poll() async {
+        if !fullProtection,Date().timeIntervalSince(localConflictCheckedAt)>10 {await refreshLocalConflicts()}
         if systemProtectionActive {
             await refreshGuardState()
             if !working,systemProtectionConnected,Date().timeIntervalSince(lastAutomaticDoctor)>300 {lastAutomaticDoctor=Date();await runSecurityCheck(automatic:true)}
@@ -366,7 +422,17 @@ final class AppModel: ObservableObject {
             }
         } catch { failures += 1; if failures == 3 { phase = .failed("内核连续无响应，请恢复网络后重试。"); log("内核无响应") } }
     }
-    private func refreshNodes() async throws {
+    func refreshScreeningState()async throws {
+        await refreshGuardState()
+        guard guardStatusReadable else{throw ChengluError.message("无法读取防护状态，请稍后重试。")}
+        guard guardStatus.phase=="protected" else{return}
+        let generation=guardStatus.generation
+        guard client != nil else{throw ChengluError.message("尚未连接到线路控制器，请稍后重试。")}
+        try await refreshNodes()
+        await refreshGuardState()
+        guard guardStatusReadable,guardStatus.phase=="protected",guardStatus.generation==generation else{throw ChengluError.message("读取期间连接已改变，请重试。")}
+    }
+    func refreshNodes() async throws {
         guard let api = client else { return }
         let group = try await api.request("/proxies/" + APIClient.segment(ConfigFactory.choice))
         let list:[[String:Any]]
@@ -421,7 +487,7 @@ final class AppModel: ObservableObject {
         }
         return SpeedContext(profileID:id,node:actualNode,generation:"local:"+generation.uuidString,port:preferences.mixedPort)
     }
-    var canSelectLine:Bool {phase.isConnected || (systemProtectionActive && guardStatus.phase=="blocked" && !preactivationActive && !nodes.isEmpty)}
+    var canSelectLine:Bool {!screeningPreparing && !screeningBrowserBusy && !screeningBusy && !diagnosticRepairBusy && (phase.isConnected || (systemProtectionActive && guardStatus.phase=="blocked" && !preactivationActive && !nodes.isEmpty))}
     private func rememberLine(_ name:String){if let id=selectedProfile?.id,let index=profiles.firstIndex(where:{$0.id==id}){profiles[index].selectedLine=name;save()}}
     func latestSpeed(node:String,direction:SpeedDirection)->SpeedMeasurement?{speedHistory.last{$0.context?.profileID==selectedProfile?.id && $0.node==node && $0.transferDirection==direction}}
     func speedLabel(node:String,direction:SpeedDirection)->String{
@@ -504,10 +570,11 @@ final class AppModel: ObservableObject {
         }catch{log("反馈尚未同步","本地记录已保留；服务或授权恢复后可重试。")}
     }
     func configureBrowser(_ id:String) {
-        do{let file=try BrowserProtection.prepare(id);guard NSWorkspace.shared.open(file) else{throw ChengluError.message("无法打开描述文件，请从数据目录手动打开。")};log("浏览器策略已准备","请在系统设置中审阅并安装，再重启浏览器并运行实测。")}
-        catch{errorMessage=friendly(error)}
+        guard id=="all" || BrowserProtection.browsers.contains(where:{$0.id==id}) else{errorMessage="浏览器策略标识无效。";return}
+        do{try browserPolicyGuide.prepareAndOpen();errorMessage=nil}
+        catch{errorMessage=browserPolicyGuide.issue}
     }
-    func openBrowserPolicySettings(){if let app=NSWorkspace.shared.urlForApplication(withBundleIdentifier:"com.apple.systempreferences"){NSWorkspace.shared.open(app)}}
+    func openBrowserPolicySettings(){browserPolicyGuide.settings()}
     func setNotifications(_ enabled:Bool) async {
         if enabled {do{let granted=try await UNUserNotificationCenter.current().requestAuthorization(options:[.alert,.sound]);preferences.notifications=granted;if !granted{errorMessage="系统未允许通知，可在系统设置中开启。"}}catch{preferences.notifications=false;errorMessage="通知权限申请未完成。"}}
         else{preferences.notifications=false};save();await BusinessNotifications.shared.preferenceChanged(enabled:preferences.notifications)
@@ -517,8 +584,9 @@ final class AppModel: ObservableObject {
         catch{loginLaunchEnabled=SMAppService.mainApp.status == .enabled;errorMessage="登录自启设置未完成，请确认应用安装位置及系统登录项权限。"}
     }
     func diagnose() async {
+        guard !diagnosticRepairBusy else{return}
         if fullProtection {await runSecurityCheck();return}
-        guard !working else { return }; working = true; defer { working = false }
+        guard !working else { return }; working = true; activeDiagnostic = .basic; defer { working = false; activeDiagnostic=nil }
         var result = [Diagnostic(id:"engine",title:"连接内核",verdict:engine?.isRunning == true ? .pass : .warning,detail:engine?.isRunning == true ? "内核进程正在运行。" : "当前没有运行中的澄路连接。")]
         result.append(Diagnostic(id:"config",title:"线路配置",verdict:selectedProfile == nil ? .warning : .pass,detail:selectedProfile?.name ?? "请先添加订阅或节点。"))
         if phase.isConnected, let api = client {
@@ -533,14 +601,21 @@ final class AppModel: ObservableObject {
                 } else { result.append(Diagnostic(id:"egress",title:"代理出口连通性",verdict:.fail,detail:"本次未能通过代理访问检测地址；请测试或更换线路。")) }
             } catch { result.append(Diagnostic(id:"egress",title:"代理出口连通性",verdict:.fail,detail:"出口检测超时，请稍后重试。")) }
         }
-        result.append(Diagnostic(id:"conflicts",title:"其他代理",verdict:SystemProxy.hasOther(port:preferences.mixedPort) ? .warning : .pass,detail:SystemProxy.hasOther(port:preferences.mixedPort) ? "系统已有其他代理或 PAC。澄路接管时会备份，断开时恢复。" : "当前系统代理未发现其他地址。此项不检测所有 VPN 或网络扩展。"))
-        result.append(Diagnostic(id:"scope",title:"全机网络覆盖",verdict:.unknown,detail:"此版本使用系统代理，未实现 TUN 和防火墙级断网保护。忽略代理设置的程序可能直接联网。"))
-        result.append(Diagnostic(id:"leak",title:"DNS / IPv6 / WebRTC 泄漏",verdict:.unknown,detail:"尚未进行独立泄漏实测。代理连通成功不代表这些项目通过。"))
+        await refreshLocalConflicts()
+        let conflicts=localNetworkConflicts
+        result.append(Diagnostic(id:"conflicts",title:"其他代理与内核",verdict:conflicts == nil ? .unknown : conflicts!.isEmpty ? .pass : .warning,detail:conflicts == nil ? "未能完成系统冲突检查，请稍后重试。" : conflicts!.isEmpty ? "已检查活动 VPN、隧道路由、内核进程及系统代理；核实属于当前会话的内核和代理不计为冲突。" : conflicts!.joined(separator:"；")))
+        result.append(Diagnostic(id:"scope",title:"本次连接覆盖范围",verdict:.info,detail:"当前为系统代理模式，遵循系统代理的浏览器和应用使用固定线路。全机 TUN 与防火墙保护需选择全机防护模式；本次不宣称全机防泄漏。"))
+        result.append(Diagnostic(id:"leak",title:"浏览器与绕行实测",verdict:.info,detail:"自动检查将打开默认浏览器并记录 IPv4、IPv6 与 WebRTC；浏览器报告单独保存。系统代理模式无法约束所有 DNS 或 UDP 流量。",execution:.separateTest))
+        result=result.map{var row=$0;row.execution=row.execution ?? .measured;return row}
+        var report=DoctorReport();report.kind="系统代理连接检查";report.profileID=selectedProfile?.id;report.guardGeneration=generation.uuidString;report.engineVersion=engineVersion;report.items=result;report.completedAt=Date()
+        doctorReports.insert(report,at:0);doctorReports=Array(doctorReports.prefix(100));currentReportID=report.id
+        do{try PrivateFiles.write(JSONEncoder().encode(doctorReports),to:Paths.root.appendingPathComponent("doctor-reports.json"))}catch{log("检查报告保存失败",friendly(error))}
         diagnostics = result; log("连接诊断完成", "\(result.filter{$0.verdict == .pass}.count) 项通过，未检测项单独列出。")
     }
 
-    func runSecurityCheck(automatic:Bool=false) async {
-        guard !working else{return};working=true;defer{working=false}
+    func runSecurityCheck(automatic:Bool=false,withinRepair:Bool=false) async {
+        guard !diagnosticRepairBusy || withinRepair else{return}
+        guard !working else{return};working=true;activeDiagnostic = .basic;defer{working=false;activeDiagnostic=nil}
         var report=DoctorReport();report.kind=automatic ? "后台自动检查" : "常规检查";report.engineVersion=engineVersion;report.profileID=selectedProfile?.id;report.guardGeneration=guardStatus.generation
         var rows=DoctorCatalog.initial()
         func record(_ id:String,_ verdict:Diagnostic.Verdict,_ detail:String,_ evidence:[String]=[],_ limitations:String="") {
@@ -564,7 +639,7 @@ final class AppModel: ObservableObject {
         if let status=try? await ProtectionBridge.status(),let checked=status.networkConflictCheckedAt,Date().timeIntervalSince(checked)>=(-5),Date().timeIntervalSince(checked)<=10,let conflicts=status.networkConflicts {
             record("E4",conflicts.isEmpty ? .pass : .fail,conflicts.isEmpty ? "当前未发现活动VPN、其他隧道路由、系统代理或已识别网络客户端进程。" : conflicts.joined(separator:"；"),["系统代理、scutil VPN状态、IPv4/IPv6路由、进程名称"],"非穷尽检测；未知或改名的软件仍需结合系统防火墙与实际泄漏检测。")
         }else{record("E4",.unknown,"网络冲突检查未就绪，Claude登录保持禁止。",[],"需要新版后台服务与新鲜检查结果。")}
-        if let ext=try? await Runner.run("/usr/bin/systemextensionsctl",["list"],timeout:5),ext.status==0 {record("E6",.unknown,"已读取系统扩展清单，不能据此确认所有第三方网络过滤均兼容。",["systemextensionsctl读取成功"],"需要结合实际过滤规则与冲突测试。")}
+        if let ext=try? await Runner.run("/usr/bin/systemextensionsctl",["list"],timeout:5),ext.status==0 {record("E6",.info,"系统扩展清单已读取；实际冲突结论见“其他网络软件”。",["systemextensionsctl读取成功"],"需要结合实际过滤规则与冲突测试。")}
         var facts:[String:Any]?
         do{facts=try await ProtectionBridge.request(["action":"doctor"])}
         catch{backendIssue=error.localizedDescription;for id in ["E2","E5","P1","P2","P3","P4","P6","P8"]{record(id,.unknown,"防护后台未返回本项证据："+backendIssue);if let i=rows.firstIndex(where:{$0.id==id}){rows[i].execution = .blocked}}}
@@ -577,40 +652,37 @@ final class AppModel: ObservableObject {
             let core=f["coreAlive"] as? Bool==true
             record("P3",core ? .pass : (connected ? .fail : .info),core ? "运行进程路径与本实例内核一致。" : "未确认本实例内核运行。",["PID与proc_pidpath核对"])
             record("P4",f["tunnelPresent"] as? Bool==true && core ? .pass : (connected ? .fail : .info),"本实例TUN接口：\(f["tunnelPresent"] as? Bool==true ? "存在" : "不存在")。",["getifaddrs + 内核身份"],"接口存在本身不证明全部流量已接管。")
-            record("P1",.unknown,"已读取规则入口、IPv6规则与失效阻断规则；完整规则一致性及实际执行路径仍需实测。",["入口=\(f["anchorReachable"] ?? false)","IPv6规则=\(f["ipv6RulePresent"] ?? false)","失效阻断=\(f["failClosedRulePresent"] ?? false)"])
-            record("P6",f["dnsLoopback"] as? Bool==true ? .warning : (connected ? .fail : .info),"系统DNS\(f["dnsLoopback"] as? Bool==true ? "指向本机防护解析器，仍需外部观察验证" : "尚未全部指向本机解析器")。",["SCNetworkService DNS配置读取"],"本机DNS设置不证明解析器位置或不存在旁路。")
+            if let index=rows.firstIndex(where:{$0.id=="P1"}) {rows[index]=DiagnosticResolution.ruleEvidence(readable:f["pfReadable"] as? Bool==true,connected:connected,anchor:f["anchorReachable"] as? Bool,ipv6:f["ipv6RulePresent"] as? Bool,failClosed:f["failClosedRulePresent"] as? Bool,ruleSetMatches:f["ruleSetMatches"] as? Bool)}
+            record("P6",f["dnsLoopback"] as? Bool==true ? .pass : (connected ? .fail : .info),"系统DNS\(f["dnsLoopback"] as? Bool==true ? "已指向本机防护解析器" : "尚未全部指向本机解析器")。",["SCNetworkService DNS配置读取"],"本机DNS设置不证明解析器位置或不存在旁路。")
             record("P8",guardStatus.phase=="paused" ? .warning : .pass,guardStatus.phase=="paused" ? "正在选择性暂停，普通IPv4可由内核直连；IPv6仍按系统规则阻断。" : "后台未报告选择性暂停。",["后台状态="+guardStatus.phase])
             if guardStatus.mode=="wifi-login" {
                 record("P6",.warning,"认证Wi-Fi期间，普通域名可通过当前网络DNS解析；Claude域名仍使用代理解析。",["认证暂停状态"],"当前DNS不具备完整防护模式的保密范围。")
                 record("P8",.warning,guardStatus.detail,["截止="+(guardStatus.pauseUntil?.description ?? "未知")],"认证完成请恢复完整防护；网站可见真实IPv4。")
             }
             record("L7",.unknown,"系统IPv6阻断规则\(f["ipv6RulePresent"] as? Bool==true ? "已读回" : "未读回")，还需要有IPv6联网能力的环境与物理接口观察。",[],"不把网络本身没有IPv6当成防护成功。")
-            if f["managed"] as? Bool==true {
-                record("S1",f["managedConfigValid"] as? Bool==true ? .pass : .fail,"已绑定本机测试授权，签名配置\(f["managedConfigValid"] as? Bool==true ? "仍有效" : "已过期")。",["仅本机测试权益"],"不代表真实第三方账号权益。")
-                record("S2",.warning,"后台当前配置版本\(f["managedRevision"] ?? 0)，已由系统服务验签。",["设备与配置版本绑定"],"最新性以最近一次成功同步为准。")
-            }
+
         }
         if systemProtectionConnected,let checked=guardStatus.checkedAt,Date().timeIntervalSince(checked)<=90,let ip=guardStatus.exitIPv4,IPv4.isAddress(ip) {
             record("E7",.pass,"最近一次代理出口健康请求成功。",["HTTPS经本机代理访问固定IPv4检测地址"],"仅证明该时刻所选线路可用。")
             record("L1",facts?["expectedExitConfigured"] as? Bool==true ? .pass : .warning,"最近检测出口IPv4：\(ip)。",["后台checkedAt="+(guardStatus.checkedAt?.description ?? "unknown")],facts?["expectedExitConfigured"] as? Bool==true ? "仅出口请求，不代表所有进程流量。" : "未配置预期出口IPv4，不能断言与预期一致。")
         }
-        if let routes=try? await Runner.run("/usr/sbin/netstat",["-rn","-f","inet"],timeout:5),routes.status==0 {
-            let interfaces=Set(routes.output.components(separatedBy:.newlines).flatMap{$0.split(whereSeparator:{$0.isWhitespace}).map(String.init)}.filter{$0.range(of:#"^(en|utun|ppp|bridge|lo)[0-9]+$"#,options:.regularExpression) != nil}).sorted()
-            record("P5",.unknown,"已读取 IPv4 路由表，涉及接口："+interfaces.joined(separator:"、")+"。请继续运行深度检查核实物理接口绕行。",["netstat -rn -f inet"],"路由表不代表全部进程的实际流量路径；常规检查不自动执行抓包。")
-        }else{record("P5",.unknown,"IPv4 路由表读取失败或超时，请重试。仍需连接后进行深度检查。");if let i=rows.firstIndex(where:{$0.id=="P5"}){rows[i].execution = .blocked}}
-        let businessHealthData=try? await BusinessRuntime.shared.request("/health")
-        if businessHealthData==nil{record("E9",.unknown,"本机业务服务未响应，请到业务中心启动后台后重试。");if let i=rows.firstIndex(where:{$0.id=="E9"}){rows[i].execution = .blocked}}
-        let businessHealth=businessHealthData.flatMap{(try? JSONSerialization.jsonObject(with:$0)) as? [String:Any]}
-        if businessHealth?["mode"] as? String=="local-sandbox" {record("E9",.warning,"本机业务服务可访问。",["127.0.0.1:19443健康响应"],"此检查未验证设备身份；公网管理服务未配置。")}
-        else if businessHealth?["mode"] as? String=="website-managed" {record("E9",.warning,"官网授权网关在本机响应。",["127.0.0.1:19443健康响应"],"网关响应不等于官网连通、设备授权有效或真实线路验收通过。")}
+        var routeEvidence=[String](),routesMatch=connected && guardStatus.tunnel != nil,routeMismatch=false
+        for target in ["1.1.1.1","8.8.8.8","9.9.9.9"] {
+            let response=try? await Runner.run("/sbin/route",["-n","get",target],timeout:3)
+            let iface=response?.status==0 ? SecurityCheckEvidence.routeInterface(response?.output ?? ""):nil
+            routeEvidence.append(target+" → "+(iface ?? "未读到"))
+            routesMatch=routesMatch && iface != nil && iface==guardStatus.tunnel
+            if connected,let iface,let tunnel=guardStatus.tunnel,iface != tunnel{routeMismatch=true}
+        }
+        record("P5",routesMatch ? .pass:routeMismatch ? .fail:.unknown,routesMatch ? "三个公网测试地址均由本实例 TUN 路由接管。" : "未确认全部测试地址由本实例接管，请检查连接后复测。",routeEvidence,"这是固定公网地址的路由抽检，不代表所有程序的实际路径；直连绕行由深度检查补测。")
+
         let browser=BrowserProtection.evidence()
-        record("P7",browser.configured ? .warning : .unknown,browser.detail,["macOS强制偏好读回"],"Edge需重启；浏览器URL例外、账户策略及实际WebRTC行为仍需独立浏览器实测。")
-        record("C1",DiagnosticEvidencePolicy.timezone(currentExitTimezone.flatMap{ExitTimezone.matches($0)}),timezoneDetail,["TimeZone.autoupdatingCurrent + 当前签名出口检测回执"],"仅作信息提示；IP 地理信息可能不准，不要求更改用户真实时区或语言，不推定账号风险。")
+        record("P7",browser.configured ? .pass : .info,browser.detail,["macOS强制偏好读回"],"Edge需重启；浏览器URL例外、账户策略及实际WebRTC行为仍需独立浏览器实测。")
+        record("C1",DiagnosticEvidencePolicy.timezone(currentExitTimezone.flatMap{ExitTimezone.matches($0)}),timezoneDetail,["TimeZone.autoupdatingCurrent + 当前出口时区查询"],"连接时自动同步一次；允许手动恢复。IP 地理信息可能不准，时区差异不推定账号风险。")
         if !nodes.isEmpty {let tested=nodes.filter{$0.delay != nil};record("S3",tested.isEmpty ? .unknown : .warning,"\(tested.count)/\(nodes.count)条线路有延迟样本；单次样本不代表长期成功率。",tested.map{"\($0.delay ?? 0)ms"})}
         if let sample=speedMeasurement {let current=speedAttemptSucceeded && SpeedTestPolicy.current(sample,context:speedContext);record("S4",current ? .pass : .unknown,String(format:"上次成功下载测试 %.1f Mbps，%lld字节，%.2f秒。",sample.megabitsPerSecond,sample.bytes,sample.seconds),[sample.measuredAt.description,"线路="+sample.node],current ? "仅当前出口、线路和连接会话15分钟内的历史测量，不代表持续吞吐。" : "本次未测成功、结果过期或归属无法确认，未作为当前线路测速通过。")}
         if !rows.contains(where:{$0.id=="E6" && $0.execution != nil}){record("E6",.unknown,"系统扩展清单读取失败或超时；检查没有跳过，请重试并核对系统权限。");if let i=rows.firstIndex(where:{$0.id=="E6"}){rows[i].execution = .blocked}}
         if let profile=selectedProfile {
-            record("S2",.info,"本地配置“\(profile.name)”更新于 \(profile.updatedAt.formatted())。",["读取当前配置元数据"],"未自动重新下载订阅；本地更新时间不证明远端没有新版本。")
             if let source=try? Data(contentsOf:Paths.profiles.appendingPathComponent(profile.fileName)),let normalized=try? await ProtectionBridge.rawProvider(source),let candidates=try? NodeScreeningPolicy.rawNodes(normalized){
                 record("S3",.info,"已解析当前配置，共 \(candidates.count) 条节点。",["本次安全解析配置"],"解析成功不代表节点可连通；请在配置中运行线路检测。")
                 for url in [screeningFile(profile.id),Paths.root.appendingPathComponent("node-screening/\(profile.id.uuidString)-diagnosis.json")] {
@@ -619,32 +691,27 @@ final class AppModel: ObservableObject {
                     }
                 }
             }else{record("S3",.warning,"当前节点配置无法安全解析，请重新检查配置内容。")}
-        }else{for id in ["S2","S3"]{record(id,.warning,"尚未选择线路配置，请先在配置页导入并选择订阅。");if let i=rows.firstIndex(where:{$0.id==id}){rows[i].execution = .blocked}}}
-        if let device=try? ScreeningBinding.deviceID(at:Paths.root.appendingPathComponent("business-device-id")) {
-            do {
-                let runtime=BusinessRuntime.shared;await runtime.refresh()
-                guard runtime.ready else{throw ChengluError.message(runtime.detail)}
-                let token=try KeychainStore.get(device,allowInteraction:false)
-                let raw=try await runtime.request("/device/config",token:token)
-                let envelope=try JSONDecoder().decode(SignedEnvelope.self,from:raw)
-                let config=try ManagedConfig.verify(envelope,publicKeyPEM:runtime.publicKey(),deviceID:device.uuidString,minimumRevision:businessConfigRevision(deviceID:device.uuidString))
-                record("S1",.pass,"本次设备请求与配置签名验证成功；回执有效至 \(config.expiresAt.formatted())。",[config.mode],"回执有效期不等于套餐到期日；本机测试权益不代表第三方账号权益。")
-                record("S6",.info,"本次只读查询已取得服务端配置版本 \(config.revision)，未修改本地线路。",["设备身份、签名、版本下限及有效期验证"])
-            }catch{for id in ["S1","S6"]{record(id,.unknown,"设备授权检查未完成："+error.localizedDescription);if let i=rows.firstIndex(where:{$0.id==id}){rows[i].execution = .blocked}}}
-        }else{for id in ["S1","S6"]{record(id,.unknown,"已检查本机绑定记录，当前没有有效设备绑定。请到业务中心完成绑定后重试。");if let i=rows.firstIndex(where:{$0.id==id}){rows[i].execution = .blocked}}}
+        }else{for id in ["S3"]{record(id,.warning,"尚未选择线路配置，请先在配置页导入并选择订阅。");if let i=rows.firstIndex(where:{$0.id==id}){rows[i].execution = .blocked}}}
         rows=DoctorExecutionPolicy.finish(rows,connected:connected,backendIssue:backendIssue)
-        report.items=rows;report.completedAt=Date();doctorReports.insert(report,at:0);if doctorReports.count>100{doctorReports.removeLast(doctorReports.count-100)}
-        diagnostics=rows;currentReportID=report.id
+        for index in rows.indices {
+            if rows[index].id=="P1",rows[index].verdict == .unknown,rows[index].execution == .measured {rows[index].execution = .inconclusive}
+            if rows[index].id=="P5",rows[index].verdict == .unknown,rows[index].execution == .measured {rows[index].execution = .blocked}
+            if rows[index].id=="P6",rows[index].verdict == .warning,rows[index].detail.contains("本机防护解析器") {rows[index].execution = .inconclusive}
+        }
+        report.items=rows;report.completedAt=Date();report=DiagnosticResolution.preservingRecentEvidence(report,history:doctorReports);doctorReports.insert(report,at:0);if doctorReports.count>100{doctorReports.removeLast(doctorReports.count-100)}
+        diagnostics=report.networkItems;currentReportID=report.id
         do{try PrivateFiles.write(JSONEncoder().encode(doctorReports),to:Paths.root.appendingPathComponent("doctor-reports.json"))}catch{errorMessage="检查已完成，但检查历史未能写入磁盘。"}
-        log(automatic ? "后台安全检查完成" : "安全检查完成","\(report.passed)项通过，\(report.problems)项需关注，\(report.unknown)项待完成或待确认，\(report.informational)项信息。")
+        log(automatic ? "后台安全检查完成" : "安全检查完成","\(report.passed)项通过，\(report.problems)项需关注，\(report.unknown)项未验证，\(report.informational)项信息。")
     }
-    func showDoctorReport(_ id:String){if let report=doctorReports.first(where:{$0.id==id}){diagnostics=report.items;currentReportID=id}}
+    func showDoctorReport(_ id:String){if let report=doctorReports.first(where:{$0.id==id}){diagnostics=report.networkItems;currentReportID=id}}
 
-    func deepSecurityCheck() async {
+    func deepSecurityCheck(alreadyStarted:Bool=false,withinRepair:Bool=false) async {
+        guard !diagnosticRepairBusy || withinRepair else{return}
         guard !working,guardStatus.phase=="protected" else{return}
-        working=true;deepCheckProgress="正在启动一分钟物理接口观察…";defer{working=false;deepCheckProgress=""}
+        working=true;activeDiagnostic = .deep;deepCheckProgress="正在启动一分钟物理接口观察…";defer{working=false;activeDiagnostic=nil;deepCheckProgress=""}
+        let startedAt=Date(),profileID=selectedProfile?.id,guardGeneration=guardStatus.generation
         do {
-            try await ProtectionBridge.control("deep-check")
+            if !alreadyStarted {try await ProtectionBridge.control("deep-check")}
             var data:[String:Any]?
             for elapsed in 0..<80 {
                 let state=try await ProtectionBridge.request(["action":"deep-check-status"])
@@ -652,18 +719,22 @@ final class AppModel: ObservableObject {
                 deepCheckProgress="正在观察物理接口，约\(max(0,60-elapsed))秒后完成…";try await Task.sleep(nanoseconds:1_000_000_000)
             }
             guard let data else{throw ChengluError.message("深度检查尚未结束，可以稍后重试查看。")}
-            var report=DoctorReport();report.kind="一分钟深度检查";report.engineVersion=engineVersion
+            var report=DoctorReport();report.startedAt=startedAt;report.kind="一分钟深度检查";report.engineVersion=engineVersion
+            report.profileID=profileID;report.guardGeneration=data["generation"] as? String ?? guardGeneration
             let unchanged=data["contextUnchanged"] as? Bool==true,started=data["captureStarted"] as? Bool==true,seconds=data["observedSeconds"] as? Double ?? 0,dropped=data["droppedByKernel"] as? Int ?? -1
             let probes=data["probes"] as? [String:[String:Any]] ?? [:]
             report.items.append(Diagnostic(id:"L9",title:"一分钟物理接口观察",verdict:DiagnosticEvidencePolicy.observation(contextUnchanged:unchanged,captureStarted:started,seconds:seconds,dropped:dropped),detail:"观察\(Int(seconds))秒；IPv6头部\(data["ipv6Headers"] ?? 0)条，探针目标IPv4头部\(data["ipv4ProbeHeaders"] ?? 0)条，内核报告丢包\(dropped)条。",group:"深度检查",method:"系统tcpdump，仅汇总物理接口包头计数",limitations:"观察窗口完整只记信息，不作为防泄漏通过；BPF观察点与防火墙顺序有关，看到包头不等于数据已离开设备。未保存报文内容。"))
             for (id,title,keys) in [("L2","物理接口IPv4直连",["directIPv4"]),("L3","物理接口DNS直查",["dnsudp","dnstcp"]),("L7","物理接口IPv6直连",["directIPv6"])] {
-                let success=keys.contains{probes[$0]?["succeeded"] as? Bool==true},complete=keys.allSatisfy{probes[$0]?["completed"] as? Bool==true}
-                report.items.append(Diagnostic(id:id,title:title,verdict:DiagnosticEvidencePolicy.directProbe(contextUnchanged:unchanged,succeeded:success),detail:!unchanged ? "检查期间连接发生变化，请稳定后重测。" : success ? "绑定物理接口的外连探针成功，需要处理绕行风险。" : complete ? "外连探针未成功；不能仅凭失败判断为防护有效。" : "探针未完整执行。",group:"深度检查",method:"绑定物理接口或物理IPv4，独立HTTP与TCP/UDP DNS请求",limitations:"环境无IPv6、网络故障、目标不可用也会失败；需已知可用的基线与外部观察交叉验收。"))
+                report.items.append(SecurityCheckEvidence.direct(id:id,title:title,keys:keys,probes:probes,unchanged:unchanged,rulesVerified:data["rulesVerified"] as? Bool==true,ipv6Available:data["physicalIPv6Available"] as? Bool))
             }
-            report.items=report.items.map{var row=$0;row.execution = .measured;return row}
-            report.completedAt=Date();doctorReports.insert(report,at:0);if doctorReports.count>100{doctorReports.removeLast(doctorReports.count-100)};diagnostics=report.items;currentReportID=report.id
-            try PrivateFiles.write(JSONEncoder().encode(doctorReports),to:Paths.root.appendingPathComponent("doctor-reports.json"));log("深度检查完成","一分钟探针与物理接口计数已保存在本机。")
-        }catch{errorMessage=friendly(error)}
+            report.items=report.items.map{var row=$0;if row.execution==nil{row.execution = row.verdict == .unknown ? .blocked : .measured};return row}
+            report.completedAt=Date();publishDiagnosticReport(report);log("深度检查完成","一分钟探针与物理接口计数已保存在本机。")
+        }catch{
+            errorMessage=friendly(error)
+            var report=DoctorReport();report.kind="一分钟深度检查";report.startedAt=startedAt;report.completedAt=Date();report.profileID=profileID;report.guardGeneration=guardGeneration
+            report.items=[Diagnostic(id:"L9",title:"深度检查未完成",verdict:.unknown,detail:"本次未完成："+friendly(error)+" 请保持完整防护连接后重试。",group:"深度检查",execution:.blocked)]
+            publishDiagnosticReport(report)
+        }
     }
 
     @MainActor func cleanStaleProxy(undo:Bool)async {
@@ -671,31 +742,9 @@ final class AppModel: ObservableObject {
         do{try await ProtectionBridge.ensureInstalled();try await ProtectionBridge.control(undo ? "proxy-undo":"proxy-clean");log(undo ? "已撤销残留代理清理":"残留代理检查完成",undo ? "其他软件后续更改保留。":"如发现失效的本机代理已关闭并备份，2 分钟内可撤销；没有可清理项时保持原设置。");await refreshGuardState()}
         catch{errorMessage=friendly(error)}
     }
-    func browserSecurityCheck(bundleID:String?=nil) async {
-        guard !working else{return};working=true;defer{working=false}
-        do {
-            let initialExit=guardStatus.exitIPv4 ?? "",initialGeneration=guardStatus.generation,initialPhase=guardStatus.phase
-            let check=try BrowserLoopbackCheck();defer{check.cancel()}
-            if let bundleID {
-                guard BrowserProtection.browsers.contains(where:{$0.bundleID==bundleID}) || bundleID=="com.apple.Safari",let application=NSWorkspace.shared.urlForApplication(withBundleIdentifier:bundleID) else{throw ChengluError.message("未找到所选浏览器。")}
-                _ = try await NSWorkspace.shared.open([check.url],withApplicationAt:application,configuration:NSWorkspace.OpenConfiguration())
-            }else{guard NSWorkspace.shared.open(check.url) else{throw ChengluError.message("无法打开默认浏览器。")}}
-            let result=try await check.result()
-            var report=DoctorReport();report.kind="独立浏览器实测";report.engineVersion=engineVersion
-            let ip=result["ipv4"] as? String ?? "",v6=result["ipv6"] as? String ?? "",candidates=result["candidates"] as? [String] ?? [],expected=(initialGeneration==guardStatus.generation && initialPhase==guardStatus.phase && initialExit==guardStatus.exitIPv4) ? initialExit : ""
-            report.items.append(Diagnostic(id:"L10",title:"浏览器实测回传",verdict:.pass,detail:"已收到一次性会话的浏览器结果。",group:"浏览器",method:"本机随机nonce会话与单次回传",evidence:[result["userAgent"] as? String ?? "未知浏览器"],limitations:"回传成功不等于防泄漏通过。"))
-            report.items.append(Diagnostic(id:"L5",title:"浏览器看到的IPv4",verdict:ip.isEmpty || expected.isEmpty ? .unknown : ip==expected ? .pass : .fail,detail:ip.isEmpty ? "浏览器IPv4查询未完成。" : "浏览器看到的IPv4："+ip,group:"浏览器",method:"当前浏览器访问ipify IPv4端点",limitations:expected.isEmpty ? "缺少已知代理出口，不能判断一致。" : "仅此次浏览器HTTP请求。"))
-            let exposed=candidates.compactMap{line->String? in let p=line.split(separator:" ");guard p.count>7,p[7]=="srflx" else{return nil};return String(p[4])}.filter{IPv4.isPublicAddress($0) && !expected.isEmpty && $0 != expected}
-            report.items.append(Diagnostic(id:"L6",title:"浏览器WebRTC绕行",verdict:exposed.isEmpty ? .unknown : .fail,detail:exposed.isEmpty ? "采集到\(candidates.count)条候选，未发现可明确判为不同出口的公网反射候选。" : "发现与已知代理出口不一致的公网反射地址。",group:"浏览器",method:"WebRTC数据通道 + STUN候选采集",limitations:"TURN中继地址不与出口作等同比较；无候选也需结合物理接口观察，不能据此保证所有WebRTC流量受控。"))
-            report.items.append(Diagnostic(id:"L7",title:"浏览器IPv6",verdict:IPv6.isAddress(v6) ? .fail : .unknown,detail:!IPv6.isAddress(v6) ? "IPv6地址查询未完成；无法区分环境不支持与系统阻断。" : "IPv4-only策略下浏览器仍取得IPv6出口："+v6,group:"浏览器",method:"浏览器访问IPv6-only地址查询端点",limitations:"需在已知可用的IPv6环境复测。"))
-            report.items=report.items.map{var row=$0;row.execution = .measured;return row}
-            report.completedAt=Date();doctorReports.insert(report,at:0);if doctorReports.count>100{doctorReports.removeLast(doctorReports.count-100)};diagnostics=report.items;currentReportID=report.id
-            try PrivateFiles.write(JSONEncoder().encode(doctorReports),to:Paths.root.appendingPathComponent("doctor-reports.json"));log("浏览器实测完成","结果仅保存在本机。")
-        }catch{errorMessage=friendly(error)}
-    }
 
     func exportDiagnostics() -> String {
-        let body="澄路 0.3.0 安全检查\n报告：\(currentReportID ?? "未生成")\n时间：\(Date().formatted())\n" + diagnostics.map {"[\($0.verdict.rawValue)] \($0.id) \($0.title)：\($0.detail)\n方法：\($0.method)\n范围限制：\($0.limitations)"}.joined(separator:"\n")
+        let body="澄路 \(Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "development") 网络体检\n报告：\(currentReportID ?? "未生成")\n时间：\(Date().formatted())\n" + diagnostics.map {"[\($0.verdict.rawValue)] \($0.id) \($0.title)：\($0.detail)\n方法：\($0.method)\n范围限制：\($0.limitations)"}.joined(separator:"\n")
         return DiagnosticRedactor.redact(body)
     }
 
@@ -705,6 +754,7 @@ final class AppModel: ObservableObject {
         if let title,!guardBusy {log(title)}
     }
     func refreshGuardState(attach:Bool=false) async {
+        if !fullProtection {await refreshLocalConflicts()}
         guard let current=try? await ProtectionBridge.status() else{
             guardStatusReadable=false
             if systemProtectionActive {observeProtectionState(phase:"unknown",mode:"unknown");phase = .failed("后台暂时无响应，不能确认防护状态。请使用独立恢复工具或等待后台恢复。")}
@@ -742,6 +792,7 @@ final class AppModel: ObservableObject {
         do {
             try requireProfileStorage()
             try preferenceStorage.requireUnchanged()
+            if !systemProtectionActive{try chooseConnectionPorts()}
             let (content,screenedIP)=try await connectionProvider(profile)
             let provider=try await ProtectionBridge.canonicalProvider(content)
             guardOptions.reputationExpiresAt=nil
@@ -753,7 +804,6 @@ final class AppModel: ObservableObject {
             guardOptions.allowLAN=preferences.allowLAN;guardOptions.mixedPort=preferences.mixedPort;guardOptions.controllerPort=preferences.controllerPort;guardOptions.label=profile.name
             try guardOptions.validate();save()
             guard preferenceStorage.writable && profileStorage.writable else {throw ChengluError.message(localStorageNotice)}
-            try await ProtectionBridge.ensureInstalled()
             let action=systemProtectionActive && !preactivationActive ? "switch" : "start"
             var extra=[String:Any]()
             if profile.managedExitID==nil {
@@ -780,8 +830,18 @@ final class AppModel: ObservableObject {
                 binding.screenedIPv4=screenedIP
                 extra["business"]=try JSONSerialization.jsonObject(with:JSONEncoder().encode(binding))
             }
-            try await ProtectionBridge.control(action,provider:provider,options:guardOptions,extra:extra)
+            extra["connectionFollowup"]=true
+            extra["automaticDeepCheck"]=preferences.automaticChecks ?? true
+            automaticDeepCheckStarted=false
+            let followup=try await ProtectionBridge.control(action,provider:provider,options:guardOptions,extra:extra,prepare:true)
             await refreshGuardState(attach:true);try await refreshNodes();rememberLine(selectedNode)
+            timezoneSessionKey=timezoneConnectionKey
+            if let zone=followup["timezone"] as? String {
+                detectedExitTimezone=zone;detectedTimezoneSession=timezoneConnectionKey
+                timezoneSyncDetail="已同步为"+ExitTimezone.displayName(zone)+"；可手动修改或恢复。"
+            }else{timezoneSyncDetail=followup["timezoneIssue"] as? String ?? "本次自动时区同步未确认，可在时间设置中重试。"}
+            automaticDeepCheckStarted=followup["deepCheckStarted"] as? Bool==true
+            if let issue=followup["deepCheckIssue"] as? String {log("自动深度检查未启动",issue)}
             log("系统防护已启动","IPv4出口、系统IPv6阻断与TUN/DNS接管。")
         } catch {refreshStorageNotice();await refreshGuardState(attach:true);if !systemProtectionActive{phase = .failed(friendly(error))};errorMessage=friendly(error)}
     }
@@ -889,7 +949,7 @@ final class AppModel: ObservableObject {
         cancelSpeedMeasurement(reason:"正在退出，测速已取消。")
         if systemProtectionActive || guardStatus.installed {
             guardBusy=true
-            do {try await ProtectionBridge.authorize(["quit-guard",String(getuid())]);guardStatus=GuardStatus();client=nil;phase = .disconnected;pollTask?.cancel()}
+            do {try await ProtectionBridge.control("stop");guardStatus=try await ProtectionBridge.status();client=nil;phase = .disconnected;pollTask?.cancel()}
             catch{guardBusy=false;errorMessage=friendly(error);await refreshGuardState(attach:true);return}
             guardBusy=false
         }else if !(await disconnect()){return}
@@ -948,7 +1008,7 @@ final class AppModel: ObservableObject {
         do {
             let status=try await bindingStatus()
             guard DeviceBindingPolicy.permits(status,uid:getuid()) else{throw ChengluError.message("绑定期间防护状态已变化，请进入阻断状态后重试。")}
-            try KeychainStore.set(token,for:uuid)
+            try await Task.detached(priority:.userInitiated){try KeychainStore.set(token,for:uuid)}.value
             try PrivateFiles.write(Data(device.utf8),to:Paths.root.appendingPathComponent("business-device-id"))
             log("设备已绑定","设备凭据已写入钥匙串。")
             working=false
@@ -993,6 +1053,8 @@ final class AppModel: ObservableObject {
     func clearHistory() { events = []; try? FileManager.default.removeItem(at: Paths.root.appendingPathComponent("events.json")) }
     func friendly(_ error: Error) -> String {
         if let known = error as? ChengluError { return known.localizedDescription }
+        if let known = error as? SavedCredentialAccessError {return known.localizedDescription}
+        if let known = error as? CredentialReadWait {return known.localizedDescription}
         if error is DecodingError {return "后台响应格式与客户端不兼容，请重启对应版本的后台后重试。"}
         let ns=error as NSError
         if ns.domain==NSCocoaErrorDomain {

@@ -3,7 +3,6 @@ import CryptoKit
 import SystemConfiguration
 import Darwin
 
-@_silgen_name("proc_pidpath") private func chenglu_proc_pidpath(_ pid:Int32,_ buffer:UnsafeMutableRawPointer,_ size:UInt32)->Int32
 
 final class GuardService {
     private let queue=DispatchQueue(label:"com.fengyu.chenglu.guard-state")
@@ -64,8 +63,9 @@ final class GuardService {
                 guard getpeereid(client,&uid,&gid)==0,(uid==0 || uid==NetworkSystem.consoleUID) else {try? GuardIPC.writeMessage(client,["ok":false,"error":"无权访问当前用户防护会话。"]);return}
                 do {let request=try GuardIPC.readMessage(client)
                     var trusted=false
-                    if ["preactivation-access","preactivation-set"].contains(request["action"] as? String ?? ""),
-                       let grant=try? PreactivationGrant.read(GuardPaths.root.appendingPathComponent("preactivation-client.json")),
+                    let routine=["client-control-access","client-control"].contains(request["action"] as? String ?? "")
+                    if routine || ["preactivation-access","preactivation-set"].contains(request["action"] as? String ?? ""),
+                       let grant=try? PreactivationGrant.read(GuardPaths.root.appendingPathComponent(routine ? "routine-client.json":"preactivation-client.json")),
                        let hash=try? PreactivationAuthorization.peerHash(socket:client) {
                         trusted=grant.permits(uid:uid,console:NetworkSystem.consoleUID,codeHash:hash)
                     }
@@ -115,6 +115,12 @@ final class GuardService {
     }
     private func handle(_ req:[String:Any],peer:uid_t,preactivationTrusted:Bool=false)throws->[String:Any] {
         let action=req["action"] as? String ?? ""
+        if action=="client-control-access" {return ["trusted":preactivationTrusted,"protocol":1,"status":statusObject()]}
+        if action=="client-control" {
+            let payload=try RoutineControlPolicy.payload(req,uid:peer,console:NetworkSystem.consoleUID,owner:journal.ownerUID,desired:journal.desired,trusted:preactivationTrusted)
+            return try transaction(payload,peer:0)
+        }
+
         if action=="preactivation-access" {
             return ["trusted":preactivationTrusted,"status":statusObject()]
         }
@@ -167,6 +173,9 @@ final class GuardService {
         guard peer==0 else {throw ChengluError.message("更改系统防护需要macOS管理员授权。")}
         let owner=(req["uid"] as? NSNumber)?.uint32Value ?? 0
         guard owner>0, owner==NetworkSystem.consoleUID else{throw ChengluError.message("仅当前登录用户可以变更系统防护。")}
+        if let expected=req["expectedGeneration"] as? String {
+            guard expected==journal.status.generation,journal.status.phase=="protected",journal.ownerUID==owner else{throw ChengluError.message("连接已变化，未执行上一连接的后续操作。")}
+        }
         if journal.desired != "idle",journal.ownerUID != owner {throw ChengluError.message("请先由原用户恢复其防护会话。")}
         guard screeningProcess==nil || ["stop","restore"].contains(action) else{throw ChengluError.message("节点探测仍在运行，请先取消探测。")}
         switch action {
@@ -181,7 +190,7 @@ final class GuardService {
             lastHealth = .distantPast;lastPersist = .distantPast;try journal.save()
         case "deep-check":
             guard journal.status.phase=="protected",let interface=journal.status.physicalInterface,coreIsAlive() else{throw ChengluError.message("深度检查需要稳定的完整防护连接。")}
-            try observation.start(interface:interface,generation:journal.status.generation,physicalIPv4:NetworkSystem.interfaceAddresses().first(where:{$0.0==interface && IPv4.isAddress($0.1)})?.1)
+            try observation.start(interface:interface,generation:journal.status.generation,physicalIPv4:NetworkSystem.interfaceAddresses().first(where:{$0.0==interface && IPv4.isAddress($0.1)})?.1,proxyPort:journal.options.mixedPort,rulesDigest:try NetworkSystem.firewallMatches(journal) ? journal.rulesDigest:nil,ipv6Available:physicalIPv6Available())
         case "proxy-clean","proxy-undo":
             guard ["idle","preactivation","blocked"].contains(journal.desired),!coreIsAlive(),screeningProcess==nil else{throw ChengluError.message("请先停止连接或进入阻断状态。")};try NetworkSystem.cleanStaleProxies(uid:owner,undo:action=="proxy-undo")
         case "website-activate":
@@ -247,7 +256,14 @@ final class GuardService {
             journal.desired="blocked";journal.status.phase="blocked";journal.status.detail="已手动阻断外网。";try journal.save();try NetworkSystem.loadFirewall(&journal,tunnel:nil);try closeConnections();try NetworkSystem.clearExistingStates()
         case "timezone":
             guard let zone=req["zone"] as? String,TimeZone(identifier:zone) != nil,zone.range(of:#"^[A-Za-z0-9_+/-]+$"#,options:.regularExpression) != nil else{throw ChengluError.message("时区标识无效。")}
-            if journal.originalTimezone==nil{journal.originalTimezone=TimeZone.current.identifier};journal.ownerUID=owner;journal.appliedTimezone=zone;try journal.save();_ = try SystemCommand.checked("/usr/sbin/systemsetup",["-settimezone",zone])
+            if journal.originalTimezone==nil {
+                let before=try SystemCommand.checked("/usr/sbin/systemsetup",["-gettimezone"])
+                let original=before.trimmingCharacters(in:.whitespacesAndNewlines).replacingOccurrences(of:"Time Zone: ",with:"")
+                guard TimeZone(identifier:original) != nil else{throw ChengluError.message("无法保存当前系统时区，未执行修改。")}
+                journal.originalTimezone=original
+            };journal.ownerUID=owner;journal.appliedTimezone=zone;try journal.save();_ = try SystemCommand.checked("/usr/sbin/systemsetup",["-settimezone",zone])
+            let readback=try SystemCommand.checked("/usr/sbin/systemsetup",["-gettimezone"])
+            guard readback.trimmingCharacters(in:.whitespacesAndNewlines).hasSuffix(": "+zone) else{throw ChengluError.message("系统时区修改未通过读回，请检查系统自动时区设置。")}
         case "timezone-restore": try restoreTimezone()
         default: throw ChengluError.message("不支持的防护操作。")
         }
@@ -263,7 +279,8 @@ final class GuardService {
     }
     private func beginScreening(_ req:[String:Any])throws {
         guard screeningProcess==nil,(["preactivation","blocked"].contains(journal.desired) || (journal.desired=="protected" && journal.status.phase=="blocked")),let jobID=req["jobID"] as? String,let raw=req["provider"],let profile=req["profileID"] as? String,UUID(uuidString:profile) != nil,let digest=req["sourceDigest"] as? String,digest.range(of:"^[a-f0-9]{64}$",options:.regularExpression) != nil else{throw ChengluError.message("先进入开通前阻断或手动阻断，再进行保护态筛选。")}
-        let session=try ProtectedScreeningSession(id:jobID,profileID:profile,sourceDigest:digest)
+        guard let target=ScreeningTarget(rawValue:req["target"] as? String ?? "claude"),ScreeningTarget.supported.contains(target) else{throw ChengluError.message("检测目标无效。") }
+        let session=try ProtectedScreeningSession(id:jobID,profileID:profile,sourceDigest:digest,target:target)
         var management:ScreeningManagement?
         if let raw=req["management"] {
             let value=try JSONDecoder().decode(ScreeningManagement.self,from:JSONSerialization.data(withJSONObject:raw));try value.validate()
@@ -293,7 +310,7 @@ final class GuardService {
         try GuardPaths.ensureRootDirectory(ProtectedScreeningWorker.folder)
         try? fm.removeItem(at:ProtectedScreeningWorker.result)
         let identities=try Dictionary(zip(resolved.0,nodes).map{(try NodeScreeningPolicy.identity($0.0),try NodeScreeningPolicy.identity($0.1))},uniquingKeysWith:{first,_ in first})
-        var request:[String:Any]=["jobID":session.id.uuidString,"nodes":resolved.0,"profileID":profile,"sourceDigest":digest,"identities":identities,"excluded":try JSONSerialization.jsonObject(with:JSONEncoder().encode(excluded))]
+        var request:[String:Any]=["target":target.rawValue,"jobID":session.id.uuidString,"nodes":resolved.0,"profileID":profile,"sourceDigest":digest,"identities":identities,"excluded":try JSONSerialization.jsonObject(with:JSONEncoder().encode(excluded))]
         if let management{request["management"]=try JSONSerialization.jsonObject(with:JSONEncoder().encode(management))}
         try GuardPaths.write(JSONSerialization.data(withJSONObject:request),to:ProtectedScreeningWorker.input)
         journal.screeningEndpoints=resolved.1;try journal.save();try NetworkSystem.loadFirewall(&journal,tunnel:nil)
@@ -582,8 +599,7 @@ final class GuardService {
     }
     private func coreIsAlive()->Bool {
         guard let pid=journal.enginePID,kill(pid,0)==0 else{return false}
-        var buffer=[UInt8](repeating:0,count:4096);let count=chenglu_proc_pidpath(pid,&buffer,UInt32(buffer.count))
-        return count>0 && String(decoding:buffer.prefix{ $0 != 0 },as:UTF8.self)==GuardPaths.engine.path
+        return NativeProcessIdentity.executablePath(pid)==GuardPaths.engine.path
     }
     private func stopCore()throws {
         if coreIsAlive(){try collectTraffic()}
@@ -817,11 +833,20 @@ final class GuardService {
             if Date().timeIntervalSince(lastPersist)>=30 {try journal.save();lastPersist=Date()}
         }catch {journal.failures+=1;lastHealth=Date().addingTimeInterval(-30);closeAfterFailure(error)}
     }
+    private func physicalIPv6Available()->Bool? {
+        guard let interface=journal.status.physicalInterface else{return nil}
+        let addresses=NetworkSystem.interfaceAddresses().filter{$0.0==interface}
+        guard !addresses.isEmpty else{return nil}
+        return addresses.contains{SecurityCheckEvidence.globalIPv6($0.1)}
+    }
     private func doctor()throws->[String:Any] {
         let root=try? SystemCommand.checked("/sbin/pfctl",["-sr"])
         let rules=try? SystemCommand.checked("/sbin/pfctl",["-a",PFPolicy.anchor,"-sr"])
         let info=try? SystemCommand.checked("/sbin/pfctl",["-s","info"])
         let dns=try? NetworkSystem.dnsConfigurations()
-        return ["status":statusObject(),"uid":getuid(),"coreAlive":coreIsAlive(),"pfReadable":info != nil && root != nil,"pfEnabled":info?.contains("Status: Enabled")==true,"anchorReachable":root?.contains("anchor \"com.apple/*\"")==true,"ipv6RulePresent":rules?.contains("chenglu_ipv6")==true,"failClosedRulePresent":rules?.contains("chenglu_fail_closed")==true,"dnsLoopback":dns?.isEmpty==false && dns?.values.allSatisfy{($0["ServerAddresses"] as? [String])==["127.0.0.1"]}==true,"tunnelPresent":NetworkSystem.interfaceAddresses().contains{$0.0==GuardConfig.tunnel},"totalUpload":journal.totalUpload,"totalDownload":journal.totalDownload,"runtimeLeakTest":"not_run","managed":journal.business != nil,"managedRevision":journal.business?.revision ?? 0,"managedConfigValid":(journal.business?.expiresAt ?? .distantPast)>Date(),"expectedExitConfigured":journal.options.expectedExitIPv4?.isEmpty==false]
+        var result:[String:Any]=["status":statusObject(),"uid":getuid(),"coreAlive":coreIsAlive(),"pfReadable":info != nil && root != nil,"pfEnabled":info?.contains("Status: Enabled")==true,"anchorReachable":root?.contains("anchor \"com.apple/*\"")==true,"ipv6RulePresent":rules?.contains("chenglu_ipv6")==true,"failClosedRulePresent":rules?.contains("chenglu_fail_closed")==true,"dnsLoopback":dns?.isEmpty==false && dns?.values.allSatisfy{($0["ServerAddresses"] as? [String])==["127.0.0.1"]}==true,"tunnelPresent":NetworkSystem.interfaceAddresses().contains{$0.0==GuardConfig.tunnel},"totalUpload":journal.totalUpload,"totalDownload":journal.totalDownload,"runtimeLeakTest":"not_run","managed":journal.business != nil,"managedRevision":journal.business?.revision ?? 0,"managedConfigValid":(journal.business?.expiresAt ?? .distantPast)>Date(),"expectedExitConfigured":journal.options.expectedExitIPv4?.isEmpty==false]
+        if let matches=try? NetworkSystem.firewallMatches(journal){result["ruleSetMatches"]=matches}
+        if let available=physicalIPv6Available(){result["physicalIPv6Available"]=available}
+        return result
     }
 }

@@ -31,3 +31,7 @@ check(AccountLoginPolicy.challengeFrame(challenge),"known challenge frame allowe
 check(!AccountLoginPolicy.navigation(challenge),"challenge cannot be top-level login destination")
 check(!AccountLoginPolicy.challengeFrame(URL(string:"https://newassets.hcaptcha.com.evil.test/captcha/test")!),"challenge domain lookalike blocked")
 print("Challenge frame: 3 scope checks passed")
+check(AccountLoginPolicy.deadline(expiry:Double.nan,now:now)==nil,"non-finite expiry rejected")
+check(AccountLoginPolicy.deadline(expiry:now.timeIntervalSince1970-1,now:now)==nil,"expired grant rejected")
+check(AccountLoginPolicy.deadline(expiry:now.timeIntervalSince1970+9999,now:now)==now.addingTimeInterval(270),"login wait bounded independently")
+print("Deadline: 3 timeout boundary checks passed")

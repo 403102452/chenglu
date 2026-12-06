@@ -60,7 +60,7 @@ struct WebsiteAccountsView: View {
                         .padding(.vertical, 4)
                         .background((permitted ? AccountPalette.accent : Color.orange).opacity(0.12), in: Capsule())
                     }
-                    Text("读取本机绑定授权名下分配的 Claude 账号。点击一键登录后邮箱自动复制，在官方页面点击 Continue，客户端将自动接收并打开一次性登录链接。")
+                    Text("优先打开已安装的 Claude 桌面端，保留现有登录。需要邮件验证时可单独打开网页登录；两个入口的登录状态独立，官方额外验证需由本人完成。")
                         .font(.system(size: 12.5))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -78,6 +78,7 @@ struct WebsiteAccountsView: View {
                     if !embedded {
                         Button("关闭") {
                             accountModel.login.cancel()
+                            accountModel.cancelLaunch()
                             accountModel.cancelWeb()
                             dismiss()
                         }
@@ -110,7 +111,7 @@ struct WebsiteAccountsView: View {
             if accountModel.loading {
                 HStack(spacing: 10) {
                     ProgressView().controlSize(.small)
-                    Text("正在读取本机授权账号…")
+                    Text(accountModel.progress.message.isEmpty ? "正在同步管理员分配的账号…" : "正在处理账号入口…")
                         .font(.system(size: 12.5))
                         .foregroundStyle(.secondary)
                 }
@@ -217,13 +218,20 @@ struct WebsiteAccountsView: View {
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(AccountPalette.border, lineWidth: 1))
         }
         .tint(AccountPalette.accent)
-        .task { await accountModel.load() }
+        .task {
+            while !Task.isCancelled {
+                if !accountModel.loading && !accountModel.progress.waiting { await accountModel.load() }
+                do { try await Task.sleep(nanoseconds:5_000_000_000) } catch { break }
+            }
+        }
         .onDisappear {
             accountModel.login.cancel()
+            accountModel.cancelLaunch()
             accountModel.cancelWeb()
         }
         .onChange(of: permitted) { _, ready in
             if !ready {
+                accountModel.cancelLaunch()
                 accountModel.login.cancel(message: "防护状态发生变化，已停止等待。请恢复完整防护后重试。")
             }
         }
@@ -297,6 +305,10 @@ struct WebsiteAccountsView: View {
                         .accessibilityIdentifier("account-login-" + account.id)
                         .buttonStyle(.borderedProminent)
 
+                        Button("网页邮件登录") {
+                            accountModel.launch(account.id,preferDesktop:false)
+                        }.accessibilityIdentifier("account-web-login-"+account.id)
+
                         if account.hasInvite {
                             Button {
                                 accountModel.launch(account.id, kind: "invite")
@@ -306,11 +318,11 @@ struct WebsiteAccountsView: View {
                             .accessibilityIdentifier("account-invite-" + account.id)
                         }
                         Spacer()
-                        Text("启动时自动复制邮箱并核验全机防护")
+                        Text("桌面端优先，保留已有登录")
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                     }
-                    .disabled(!permitted || !account.available || accountModel.progress.waiting)
+                    .disabled(!permitted || !account.available || accountModel.loading || accountModel.progress.waiting)
                 }
                 .padding(18)
                 .frame(maxWidth: .infinity, alignment: .leading)

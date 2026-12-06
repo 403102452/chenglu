@@ -134,6 +134,7 @@ do {
     else if args == ["core-launch"] { try GuardInstall.coreLaunch() }
     else if args.count == 2, args[0] == "install-guard",let uid=UInt32(args[1]) {try GuardInstall.install(uid:uid)}
     else if args.count == 3, args[0] == "guard-control",let uid=UInt32(args[1]) {try GuardInstall.control(uid:uid,path:args[2])}
+    else if args.count == 3, args[0] == "prepare-guard-control",let uid=UInt32(args[1]) {try GuardInstall.prepareAndControl(uid:uid,path:args[2])}
     else if args.count == 2, args[0] == "rescue-guard",let uid=UInt32(args[1]) {try GuardInstall.rescue(uid:uid)}
     else if args.count == 2, args[0] == "quit-guard",let uid=UInt32(args[1]) {try GuardInstall.quit(uid:uid)}
     else if args.count == 2, args[0] == "uninstall-guard",let uid=UInt32(args[1]) {try GuardInstall.uninstall(uid:uid)}

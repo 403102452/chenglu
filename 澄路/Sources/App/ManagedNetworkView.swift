@@ -46,9 +46,9 @@ struct ManagedNetworkView: View {
         let content = VStack(alignment: .leading, spacing: 18) {
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("自营网络与分段遥测")
+                    Text("自营网络（商家托管线路）")
                         .font(.system(size: 25, weight: .semibold))
-                    Text("实时核验本机绑定授权的自营线路、服务端流量计量、三段式连通性探测与套餐策略。自带订阅在“配置”页单独管理。")
+                    Text("这里查看商家为套餐分配的入口、出口、流量和连接状态。自己导入的订阅请到“配置／线路”管理，无需开通本模块。")
                         .font(.system(size: 12.5))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

@@ -14,6 +14,7 @@ import {Releases} from './releases.mjs';
 import {AccountLogin} from './account-login.mjs';
 import {AccountSecrets} from './account-secrets.mjs';
 import {ClaudeHandoff} from './claude-handoff.mjs';
+import {AutomaticClaudeLogin} from './automatic-claude-login.mjs';
 import {ClaudeMailRelay,mailRelayPath} from './claude-mail-relay.mjs';
 import {VPSProvisioning} from './vps-provisioning.mjs';
 import {ClaudeCoverage} from './claude-coverage.mjs';
@@ -22,7 +23,7 @@ import {createWebsiteGateway} from './website-gateway.mjs';
 const here=dirname(fileURLToPath(import.meta.url));
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8'};
 function defaultUpdateKey(){const file=[join(here,'../../update-public-key.b64'),join(here,'../../Resources/update-public-key.b64')].find(existsSync);return file?Buffer.from(readFileSync(file,'utf8').trim(),'base64'):null}
-export function createServer({folder=process.env.CHENGLU_BUSINESS_HOME||join(here,'../../.local-business'),port=19443,updatePublicKey=defaultUpdateKey(),protection,coverageOptions={},handoffOptions={},ingressOptions,requireAuthority=existsSync(join(here,'../require-website-authority'))}={}){
+export function createServer({folder=process.env.CHENGLU_BUSINESS_HOME||join(here,'../../.local-business'),port=19443,updatePublicKey=defaultUpdateKey(),protection,coverageOptions={},handoffOptions={},automaticLoginOptions={},ingressOptions,requireAuthority=existsSync(join(here,'../require-website-authority'))}={}){
   // Even a dangling symlink or unreadable authority file must fail closed.
   let configured=false;try{lstatSync(join(folder,'website-authority.json'));configured=true}catch(error){if(error.code!=='ENOENT')throw error}
   if(configured)return createWebsiteGateway({folder,port});
@@ -33,6 +34,7 @@ export function createServer({folder=process.env.CHENGLU_BUSINESS_HOME||join(her
   const accountSecrets=new AccountSecrets(business,{protection});
   const handoff=new ClaudeHandoff(business,accountSecrets,handoffOptions),vps=new VPSProvisioning(business);
   const mailRelay=new ClaudeMailRelay(business,handoff);
+  const automaticLogin=new AutomaticClaudeLogin(business,handoff,accountSecrets,automaticLoginOptions);
   if(ingressOptions===undefined&&existsSync(join(folder,'ingress-authority.json')))ingressOptions=JSON.parse(readFileSync(join(folder,'ingress-authority.json'),'utf8'));
   const ingress=new IngressProvisioning(business,ingressOptions);
   const coverage=new ClaudeCoverage(business,{protection,...coverageOptions});
@@ -68,6 +70,15 @@ export function createServer({folder=process.env.CHENGLU_BUSINESS_HOME||join(her
         res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Length':asset.size,'Cache-Control':'no-store'});stream.on('error',()=>res.destroy());stream.pipe(res);return;
       }
       let raw='',body={};if(['POST','PUT','PATCH'].includes(method)){if(!(req.headers['content-type']||'').startsWith('application/json'))throw new Fault(415,'需要JSON请求');for await(const chunk of req){raw+=chunk.toString('utf8');if(Buffer.byteLength(raw)>1000000)throw new Fault(413,'请求过大')}try{body=raw?JSON.parse(raw):{}}catch{throw new Fault(400,'JSON格式不正确')}if(!body||Array.isArray(body)||typeof body!=='object')throw new Fault(400,'需要JSON对象')}
+      if((path==='/api/device/ai-accounts/launch'||path.startsWith('/api/client/account-login/'))&&method==='POST'){
+        if(req.headers.origin!==undefined||req.headers['sec-fetch-site']!==undefined)throw new Fault(403,'自动登录仅允许原生客户端');
+        const bearer=(req.headers.authorization||'').replace(/^Bearer /,'');
+        if(path==='/api/device/ai-accounts/launch')send(200,{data:await automaticLogin.start(bearer,body)});
+        else{const action=path.slice('/api/client/account-login/'.length);
+          if(!['claim','status','mail','report'].includes(action))throw new Fault(404,'登录接口不存在');
+          send(200,await (action==='claim'?automaticLogin.claim(body):action==='report'?automaticLogin.report(bearer,body):automaticLogin[action](bearer)));}
+        return;
+      }
       if(path.startsWith('/api/device/screening-channel/')&&method==='POST'){
         if(req.headers.origin!==undefined||req.headers['sec-fetch-site']!==undefined)throw new Fault(403,'探测通道不接受浏览器请求');
         if(Buffer.byteLength(raw)>16384)throw new Fault(413,'探测通道消息过大');

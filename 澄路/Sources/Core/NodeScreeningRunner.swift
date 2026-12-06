@@ -18,6 +18,7 @@ enum NodeScreeningRunner {
         return try JSONSerialization.data(withJSONObject:["mixed-port":mixed,"bind-address":"127.0.0.1","allow-lan":false,"authentication":[credential],"external-controller":"127.0.0.1:\(controller)","secret":secret,"mode":"rule","log-level":"silent","ipv6":false,"tun":["enable":false],"dns":["enable":false],"profile":["store-selected":false],"proxies":nodes,"proxy-groups":[["name":"SCREENING","type":"select","proxies":names,"empty-fallback":"REJECT"]],"rules":["MATCH,SCREENING"]],options:[.sortedKeys,.withoutEscapingSlashes])
     }
     static func run(nodes:[[String:Any]],source:Data,profileID:UUID,target:ScreeningTarget,engine:URL,helper:URL,root:URL,fixtureOrigin:String?=nil,protectedWorker:Bool=false,reportID:UUID=UUID(),sourceDigest:String?=nil,management:ScreeningManagement?=nil,progress:@escaping(Int,Int)->Void)async throws->NodeScreeningReport {
+        guard ScreeningTarget.supported.contains(target) else{throw ChengluError.message("请选择 Claude 或 ChatGPT。") }
         guard !nodes.isEmpty,nodes.count<=256 else{throw ChengluError.message("节点数量超限。")}
         try management?.validate()
         let count=min(6,nodes.count)

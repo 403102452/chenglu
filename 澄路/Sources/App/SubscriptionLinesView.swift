@@ -26,9 +26,9 @@ extension AppModel {
     }
     func admission(_ row:NodeScreeningResult,report:NodeScreeningReport)->NodeScreeningResult.Verdict {
         guard let profile=profiles.first(where:{$0.id==report.profileID}),let source=try? Data(contentsOf:Paths.profiles.appendingPathComponent(profile.fileName)),report.current(source:source,profileID:profile.id) else{return .unknown}
+        if let ip=row.ipv4,reputationReceipt(report,ip:ip)?.verdict=="excluded"{return .excluded}
         guard row.verdict == .passed else{return row.verdict}
-        guard let ip=row.ipv4,let receipt=reputationReceipt(report,ip:ip) else{return .unknown}
-        if receipt.verdict == "excluded"{return .excluded}
+        guard let ip=row.ipv4,reputationReceipt(report,ip:ip) != nil else{return .unknown}
         return reputationExits(report).contains(ip) ? .passed : .unknown
     }
 }
@@ -68,7 +68,7 @@ struct SubscriptionLinesView:View {
                                     HStack(alignment:.top) {
                                         VStack(alignment:.leading,spacing:3) {
                                             Text(row.name).font(.system(size:13,weight:.medium))
-                                            Text(row.exclusion ?? "解析成功，准入结论见检测报告。")
+                                            Text(row.exclusion ?? "解析成功，线路是否可用见体检结果。")
                                                 .font(.system(size:12)).foregroundStyle(.secondary)
                                         }
                                         Spacer()

@@ -253,11 +253,11 @@ enum NetworkSystem {
         var iface=""
         for line in interfaces.components(separatedBy:.newlines) {let clean=line.trimmingCharacters(in:.whitespaces);if !line.hasPrefix(" ") && !clean.isEmpty{iface=clean.components(separatedBy:CharacterSet.whitespaces).first ?? ""};if clean.lowercased().contains("skip") && iface != "lo0" {throw ChengluError.message("当前PF跳过了非回环接口，无法保证阻止绕行。")}}
         guard getgrgid(PFPolicy.engineGID)==nil else{throw ChengluError.message("内核专用GID已被系统占用。")}
-        let processes=try SystemCommand.checked("/bin/ps",["-axo","pid=,gid=,comm="])
-        for line in processes.components(separatedBy:.newlines) {
-            let parts=line.split(maxSplits:2,whereSeparator:{$0==" " || $0=="\t"});guard parts.count==3,UInt32(parts[1])==PFPolicy.engineGID else{continue}
-            guard ownActive,let expectedEnginePID,Int32(parts[0])==expectedEnginePID,String(parts[2])==GuardPaths.engine.path else{throw ChengluError.message("内核专用进程组已有其他进程，未接管网络。")}
-        }
+        let processes=try SystemCommand.checked("/bin/ps",["-axo","pid=,uid=,gid="])
+        try EngineGroupPolicy.validate(processes,group:PFPolicy.engineGID,ownActive:ownActive,
+            expectedPID:expectedEnginePID,enginePath:GuardPaths.engine.path,
+            executable:NativeProcessIdentity.executablePath,exists:NativeProcessIdentity.canRun)
+
     }
     static func firewallMatches(_ journal:GuardJournal)throws->Bool {
         guard let expected=journal.rulesDigest else{return false}

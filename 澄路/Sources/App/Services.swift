@@ -17,9 +17,20 @@ enum Paths {
 }
 
 enum KeychainStore {
-    private static let accessLock=NSLock()
+    private static let session=SessionCredentials()
+    private static let reader=BoundedCredentialRead()
+    // This marker grants no access: it only avoids a speculative legacy
+    // Keychain decryption after the executable changes. macOS still checks ACLs.
+    private static var buildIdentity:String {Bundle.main.object(forInfoDictionaryKey:"ChengluSourceSHA256") as? String ?? "unknown"}
+    private static func consentKey(_ id:UUID)->String {"saved-credential-approved-build."+id.uuidString}
+    private static func recordSuccessfulRead(_ id:UUID){UserDefaults.standard.set(buildIdentity,forKey:consentKey(id))}
+    static func readSavedAccount(_ id:UUID,allowInteraction:Bool)async throws->String {
+        guard allowInteraction || UserDefaults.standard.string(forKey:consentKey(id))==buildIdentity else{throw SavedCredentialAccessError()}
+        do{return try await reader.read(id,timeout:allowInteraction ? 90 : 8){try get(id,allowInteraction:allowInteraction)}}
+        catch {if case CredentialReadWait.timedOut=error {UserDefaults.standard.removeObject(forKey:consentKey(id))};throw error}
+    }
     static func set(_ value: String, for id: UUID) throws {
-        accessLock.lock();defer{accessLock.unlock()}
+        try session.write(value,for:id) {
         let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "com.fengyu.chenglu.subscription", kSecAttrAccount as String: id.uuidString]
         let bytes=Data(value.utf8)
         let updated=SecItemUpdate(query as CFDictionary,[kSecValueData as String:bytes] as CFDictionary)
@@ -28,22 +39,34 @@ enum KeychainStore {
         var item = query; item[kSecValueData as String] = bytes
         item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         guard SecItemAdd(item as CFDictionary, nil) == errSecSuccess else { throw ChengluError.message("凭据无法保存到钥匙串。") }
+        }
+        recordSuccessfulRead(id)
     }
-    static func get(_ id: UUID, allowInteraction:Bool=true) throws -> String {
-        accessLock.lock();defer{accessLock.unlock()}
+    static func get(_ id: UUID, allowInteraction:Bool=false) throws -> String {
+        return try session.read(id,allowInteraction:allowInteraction) {
         var wasAllowed=DarwinBoolean(true)
         if !allowInteraction{SecKeychainGetUserInteractionAllowed(&wasAllowed);SecKeychainSetUserInteractionAllowed(false)}
         defer{if !allowInteraction{SecKeychainSetUserInteractionAllowed(wasAllowed.boolValue)}}
         var query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "com.fengyu.chenglu.subscription", kSecAttrAccount as String: id.uuidString, kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]
         if !allowInteraction {let context=LAContext();context.interactionNotAllowed=true;query[kSecUseAuthenticationContext as String]=context}
         var result: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess, let data = result as? Data, let value = String(data: data, encoding: .utf8) else { throw ChengluError.message(allowInteraction ? "钥匙串凭据未能读取，请允许当前版本访问后重试。" : "钥匙串尚未允许此构建访问已有凭据，请点“读取已有授权”并处理系统提示；原记录保留。") }
+        let status=SecItemCopyMatching(query as CFDictionary, &result)
+        if status==errSecItemNotFound{throw ChengluError.message("本机保存的凭据已丢失，请联系商家恢复绑定。原激活码仍绑定此电脑。")}
+        guard status == errSecSuccess, let data = result as? Data, let value = String(data: data, encoding: .utf8) else { throw SavedCredentialAccessError() }
+        recordSuccessfulRead(id)
         return value
+        }
     }
     static func delete(_ id: UUID) {
-        accessLock.lock();defer{accessLock.unlock()}
+        session.remove(id) {
         SecItemDelete([kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "com.fengyu.chenglu.subscription", kSecAttrAccount as String: id.uuidString] as CFDictionary)
+        }
+        UserDefaults.standard.removeObject(forKey:consentKey(id))
     }
+}
+
+struct SavedCredentialAccessError:LocalizedError {
+    var errorDescription:String? {"请点“允许读取已保存账号”，在 macOS 提示中允许澄路访问钥匙串。无需再次输入激活码。"}
 }
 
 struct ProcessResult { let status: Int32; let output: String }
@@ -64,9 +87,10 @@ enum Runner {
             if process.isRunning {
                 process.terminate(); try await Task.sleep(nanoseconds: 200_000_000)
                 if process.isRunning { kill(process.processIdentifier, SIGKILL) }
-                process.waitUntilExit(); throw ChengluError.message("操作超时，请检查配置或重试。")
+                throw ChengluError.message("操作超时，请检查配置或重试。")
             }
-            process.waitUntilExit()
+            // isRunning is already false. Avoid a second run-loop wait after exit;
+            // Foundation can otherwise stall background diagnostic tasks.
             let reader = try FileHandle(forReadingFrom: file); defer { try? reader.close() }
             let data = try reader.read(upToCount: 64 * 1024) ?? Data()
             return ProcessResult(status: process.terminationStatus, output: String(data: data, encoding: .utf8) ?? "")
@@ -137,7 +161,7 @@ enum SystemProxy {
         return ["HTTP", "HTTPS", "SOCKS"].contains { prefix in
             (config[prefix + "Enable"] as? NSNumber)?.intValue == 1 &&
                 !(config[prefix + "Proxy"] as? String == "127.0.0.1" && (config[prefix + "Port"] as? NSNumber)?.intValue == port)
-        } || (config["ProxyAutoConfigEnable"] as? NSNumber)?.intValue == 1
+        } || (config["ProxyAutoConfigEnable"] as? NSNumber)?.intValue == 1 || (config["ProxyAutoDiscoveryEnable"] as? NSNumber)?.intValue == 1
     }
 }
 

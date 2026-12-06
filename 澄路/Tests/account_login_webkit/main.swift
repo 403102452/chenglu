@@ -34,6 +34,12 @@ import WebKit
         try check(try await eval()=="identity_other","wrong identity rejected")
         try await load("<div contenteditable=true role=textbox></div><div role=menu>owned@example.test</div>")
         try check(try await eval()=="ready","matching identity")
+        try await load("<div contenteditable=true role=textbox></div><aside aria-label='侧边栏'><button aria-haspopup='menu' aria-label='Fixture Free' onclick=\"this.setAttribute('aria-expanded','true');document.getElementById('account').hidden=false\">Fixture Free</button></aside><div id=account aria-label='账户' hidden>owned@example.test</div>")
+        try check(try await eval()=="identity_pending","actual desktop-style account button opened")
+        try check(try await eval()=="ready","Chinese account container confirms exact identity")
+        try await load("<div contenteditable=true role=textbox></div><button aria-haspopup='menu' aria-label='Fixture Free' onclick='window.unsafe=true'>Fixture Free</button>")
+        try check(try await eval()=="identity_pending","unscoped plan-like button ignored")
+        try check(try await web.evaluateJavaScript("window.unsafe!==true") as? Bool==true,"only sidebar account trigger may open")
         try await load("<h1>Unable to verify your browser</h1>")
         try check(try await eval()=="verification","challenge detection")
         try check(try await eval(ready:true)=="verification","challenge after login")
@@ -53,7 +59,7 @@ import WebKit
         let cookies=await web.configuration.websiteDataStore.httpCookieStore.allCookies()
         try check(cookies.contains{$0.name=="sessionKey" && $0.isSecure && $0.isHTTPOnly},"secure HttpOnly cookie")
         web.configuration.userContentController.removeScriptMessageHandler(forName:"chengluAccountLogin")
-        print("Native WKWebView: 21 fixture checks passed; no external requests or real accounts")
+        print("Native WKWebView: 25 fixture checks passed; no external requests or real accounts")
     }
 }
 let app=NSApplication.shared

@@ -39,6 +39,32 @@ class ClientAuthority(unittest.TestCase):
         load_pem_public_key(app.client_authority.public_key(app.DATA).encode()).verify(base64.b64decode(env['signature']),base64.b64decode(env['payload']))
         payload=json.loads(base64.b64decode(env['payload']));self.assertEqual(payload['mode'],'website-managed');self.assertEqual(payload['deviceId'],d['deviceId']);self.assertLessEqual(payload['expiresAt']-payload['issuedAt'],300000)
         self.assertEqual(self.call_device(d,'preparation',{'nonce':str(uuid.uuid4())})[0],200)
+    def test_native_uppercase_nonce_echo(self):
+        _,license=self.paid();_,device=self.activate(license)
+        for path in ('preparation','notifications','network-status'):
+            nonce=str(uuid.uuid4()).upper()
+            code,response=self.call_device(device,path,{'nonce':nonce})
+            self.assertEqual(code,200,response)
+            envelope=response['data'];payload=json.loads(base64.b64decode(envelope['payload']))
+            self.assertEqual(payload['nonce'],nonce)
+            self.assertEqual(self.call_device(device,path,{'nonce':'not-a-uuid'})[0],400)
+    def test_saved_binding_restores_without_code_and_attests_original_machine(self):
+        _,license=self.paid();request,device=self.activate(license)
+        nonce=str(uuid.uuid4()).upper()
+        for _ in range(2):
+            code,response=self.call_device(device,'preparation',{'nonce':nonce,'installation':request['installation']})
+            self.assertEqual(code,200,response)
+            envelope=response['data'];raw=base64.b64decode(envelope['payload'])
+            from cryptography.hazmat.primitives.serialization import load_pem_public_key
+            load_pem_public_key(app.client_authority.public_key(app.DATA).encode()).verify(base64.b64decode(envelope['signature']),raw)
+            payload=json.loads(raw)
+            self.assertEqual(payload['installation'],request['installation'])
+            self.assertEqual(payload['nonce'],nonce)
+            self.assertEqual(payload['deviceId'],device['deviceId'])
+        for installation in ('mac-'+'b'*64,'invalid',123):
+            self.assertEqual(self.call_device(device,'preparation',{'nonce':nonce,'installation':installation})[0],403)
+        self.assertEqual(base.Client(self.base).call('/api/client/activate',dict(request,installation='mac-'+'b'*64,requestKey=str(uuid.uuid4())))[0],409)
+
     def test_refund_expiry_and_restore_do_not_create_local_entitlement(self):
         order,l=self.paid();p,d=self.activate(l)
         for state in ('refund_requested','refunded','cancelled'):

@@ -151,18 +151,22 @@ struct UpdateSettings:View {
             if let state=updater.receipt {Text("\(state.next.version) · 构建 \(state.next.build) · \(phase(state.phase))").font(.system(size:12));if !state.next.notes.isEmpty{Text(state.next.notes).font(.system(size:12)).foregroundStyle(.secondary)}}
             HStack {
                 Button("检查更新"){Task{await updater.check()}}
-                Button("导入更新包"){Task{await updater.importPackage()}}
                 if updater.receipt?.phase=="prepared" {
                     Button("安装并重新打开"){operation="install";confirm=true}
                     Button("取消此更新"){Task{await updater.discard()}}
                 }
-                if updater.receipt?.phase=="confirmed" {Button("恢复上一版本"){operation="rollback";confirm=true}}
                 if let state=updater.receipt,["preparing","installing","installed","rollbackPending"].contains(state.phase){Button("恢复未完成更新"){operation="recover";confirm=true}}
                 if updater.recoveryNeeded && updater.receipt==nil{Button("打开更新恢复目录"){if let tx=try? UpdateTransaction(target:Bundle.main.bundleURL,publicKey:UpdateLaunch.key(in:Bundle.main.bundleURL)){NSWorkspace.shared.open(tx.directory)}}}
                 if updater.receipt?.phase=="rolledBack" {Button("清理失败版本"){Task{await updater.discard()}}}
                 if updater.busy{ProgressView().controlSize(.small)}
             }.disabled(updater.busy)
-            Text("安装会正常退出本客户端并停止其本机业务服务，账户数据库保留。新版窗口未完成启动确认时自动恢复旧版本；更新期间不提供网络防护。").font(.system(size:11)).foregroundStyle(.secondary)
+            DisclosureGroup("手动更新与版本回退") {
+                VStack(alignment:.leading,spacing:10){
+                    Button("导入更新包"){Task{await updater.importPackage()}}
+                    if updater.receipt?.phase=="confirmed" {Button("恢复上一版本"){operation="rollback";confirm=true}}
+                    Text("安装会退出客户端，保留账号与配置；更新期间不提供网络防护。新版未完成启动确认时会自动恢复旧版本。").font(.callout).foregroundStyle(.secondary)
+                }.disabled(updater.busy)
+            }
         }.onAppear{updater.refresh()}
         .confirmationDialog(operation=="install" ? "安装并重新打开客户端？" : "恢复客户端版本？",isPresented:$confirm,titleVisibility:.visible) {
             Button("继续"){Task{await updater.run(operation,model:model)}}

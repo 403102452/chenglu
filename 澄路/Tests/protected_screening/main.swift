@@ -68,3 +68,40 @@ for failure in ["none","block","connections","states","stop","interface","persis
     check("closed restart ordering: "+failure,trace==expected)
 }
 print("\(checks) total protected lifecycle and interface recovery checks passed")
+
+check("customer targets contain Claude and ChatGPT only",ScreeningTarget.supported == [.claude,.chatgpt])
+check("historical YouTube report remains readable",try JSONDecoder().decode(ScreeningTarget.self,from:Data("\"youtube\"".utf8)) == .youtube)
+rejects("retired target cannot start protected worker"){_ = try ProtectedScreeningSession(id:job.uuidString,profileID:profile.uuidString,sourceDigest:source,target:.youtube)}
+let gptSession=try ProtectedScreeningSession(id:job.uuidString,profileID:profile.uuidString,sourceDigest:source,target:.chatgpt,now:now)
+_ = try gptSession.validate(response(target:.chatgpt),now:now)
+check("ChatGPT protected scan accepts its own target",true)
+rejects("ChatGPT job cannot receive a forced Claude report"){_ = try gptSession.validate(response(target:.claude),now:now)}
+let browserSource=Data("browser-fixture".utf8)
+let browserRow=NodeScreeningPolicy.evaluate(id:"line-a",name:"fixture A",addresses:["8.8.8.8","8.8.8.8","8.8.8.8"],country:"US",latencies:[0.1,0.2,0.1],targetStatus:403,challenge:false)
+let browserReport=NodeScreeningReport(profileID:profile,sourceDigest:NodeScreeningPolicy.digest(browserSource),target:.claude,measuredAt:now,results:[browserRow])
+var browserStatus=GuardStatus();browserStatus.owner=501;browserStatus.phase="protected";browserStatus.firewallLoaded=true;browserStatus.ipv6Blocked=true;browserStatus.exitIPv4="8.8.8.8";browserStatus.checkedAt=now
+func browserReady(_ status:GuardStatus=browserStatus,line:String="节点 / fixture A",data:Data=browserSource,id:UUID?=profile,readable:Bool=true,date:Date=now)->Bool {
+    ScreeningBrowserPolicy.ready(report:browserReport,row:browserRow,source:data,profileID:id,line:line,status:status,readable:readable,owner:501,now:date)
+}
+check("403 preserves successful transport and requests browser",browserRow.transportAvailable && browserRow.siteNeedsBrowser && browserRow.verdict == .unknown)
+check("browser can open on the same fixed line and fresh exit",browserReady())
+check("browser cannot borrow another profile",!browserReady(id:UUID()))
+check("browser cannot borrow another line sharing the same IP",!browserReady(line:"节点 / fixture B"))
+check("automatic pool never proves the selected row",!browserReady(line:ConfigFactory.automatic))
+check("changed source invalidates browser context",!browserReady(data:Data("changed".utf8)))
+check("unreadable daemon cannot verify browser context",!browserReady(readable:false))
+check("old exit observation requires fresh check",!browserReady(date:now.addingTimeInterval(91)))
+for state in ["idle","blocked","paused","recovering"] {var status=browserStatus;status.phase=state;check("browser never opens through unprotected phase "+state,!browserReady(status))}
+var wrong=browserStatus;wrong.exitIPv4="1.1.1.1";check("changed exit cannot validate old report",!browserReady(wrong))
+wrong=browserStatus;wrong.owner=502;check("another owner's session cannot verify",!browserReady(wrong))
+wrong=browserStatus;wrong.firewallLoaded=false;check("missing firewall cannot verify",!browserReady(wrong))
+let visit=ScreeningBrowserVisit(reportID:browserReport.id,rowID:browserRow.id,generation:browserStatus.generation,openedAt:now)
+check("same generation may confirm opened browser",ScreeningBrowserPolicy.canConfirm(visit,report:browserReport,row:browserRow,generation:browserStatus.generation,now:now))
+check("connection changed while browser open invalidates confirmation",!ScreeningBrowserPolicy.canConfirm(visit,report:browserReport,row:browserRow,generation:"other",now:now))
+check("forgotten browser interaction expires",!ScreeningBrowserPolicy.canConfirm(visit,report:browserReport,row:browserRow,generation:browserStatus.generation,now:now.addingTimeInterval(901)))
+let manual=ScreeningBrowserCheck(reportID:browserReport.id,rowID:browserRow.id,target:.claude,ipv4:"8.8.8.8",confirmedAt:now,accessible:true)
+check("manual result is bound to report and row",manual.matches(browserReport,row:browserRow,now:now))
+check("manual success does not promote automatic eligibility",browserReport.exits.isEmpty && browserRow.verdict == .unknown)
+let newReport=NodeScreeningReport(profileID:profile,sourceDigest:browserReport.sourceDigest,target:.claude,measuredAt:now,results:[browserRow])
+check("new scan requires a new browser observation",!manual.matches(newReport,row:browserRow,now:now))
+print("\(checks) total protected screening and browser verification checks passed")

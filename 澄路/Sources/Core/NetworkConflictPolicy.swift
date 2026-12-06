@@ -29,7 +29,7 @@ enum NetworkConflictPolicy {
             let path=String(parts[1]),lower=path.lowercased(),name=URL(fileURLWithPath:path).lastPathComponent.lowercased()
             if engines.contains(name) || apps.contains(where:lower.contains) {
                 // Do not collect process arguments, subscription URLs, or credentials.
-                result.append("其他网络客户端进程："+URL(fileURLWithPath:path).lastPathComponent)
+                result.append("其他网络客户端进程："+URL(fileURLWithPath:path).lastPathComponent+"（PID \(pid)）")
             }
         }
         return Array(Set(result)).sorted()
@@ -42,5 +42,21 @@ enum ClaudeAccessPolicy {
         guard status.owner==uid,status.phase=="protected",status.mode=="protected",status.ipv6Blocked,status.firewallLoaded,status.dnsApplied,status.networkConflicts?.isEmpty==true,
               let conflict=status.networkConflictCheckedAt,let health=status.checkedAt else{return false}
         return (-5...10).contains(now.timeIntervalSince(conflict)) && (-5...90).contains(now.timeIntervalSince(health))
+    }
+}
+
+/// A name or executable path alone never establishes ownership.
+enum LocalEngineOwnership {
+    static func inspect(_ text:String,appPID:Int32,watcherPID:Int32?,helperPath:String,enginePath:String)->(owned:Set<Int32>,processes:String) {
+        let rows=text.components(separatedBy:.newlines).compactMap { line -> (Int32,Int32,String)? in
+            let fields=line.split(maxSplits:2,whereSeparator:{$0.isWhitespace})
+            guard fields.count==3,let pid=Int32(fields[0]),let parent=Int32(fields[1]) else{return nil}
+            return (pid,parent,String(fields[2]))
+        }
+        var owned=Set<Int32>()
+        if let watcherPID,rows.contains(where:{$0.0==watcherPID && $0.1==appPID && $0.2==helperPath}) {
+            owned=Set(rows.filter{$0.1==watcherPID && $0.2==enginePath}.map{$0.0})
+        }
+        return (owned,rows.map{"\($0.0) \($0.2)"}.joined(separator:"\n"))
     }
 }

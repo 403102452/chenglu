@@ -50,9 +50,9 @@ struct MainView: View {
     @LocalState private var page: Page = .overview
     @LocalState private var showImport = false
     @LocalState private var showOnboarding = false
-    @LocalState private var timezone = TimeZone.current.identifier
-    @LocalState private var diagnosticFilter = "all"
-    @LocalState private var settingsCategory = "all"
+    @LocalState private var diagnosticFilter = "issues"
+    @LocalState private var confirmDiagnosticRepair=false
+    @LocalState private var settingsSelection=ClientSettingsSelection()
 
     var body: some View {
         HStack(spacing: 0) {
@@ -108,6 +108,23 @@ struct MainView: View {
             }
             .background(Style.background)
         }
+        .onChange(of:model.setupNavigationID){_,_ in
+            guard let destination=model.setupDestination else{return}
+            showOnboarding=false
+            switch destination {
+            case .authorization:settingsSelection = .destination(destination);page = .settings
+            case .configuration:page = .profiles
+            case .connection:page = .overview
+            case .checks:page = .diagnostics
+            case .browser,.time:settingsSelection = .destination(destination);page = .settings
+            case .backend:settingsSelection = .destination(destination);page = .settings
+            case .accounts:model.businessSection="accounts";page = .business
+            case .network:page = .managedNetwork
+            case .protection:settingsSelection = .destination(destination);page = .settings
+            case .lines:page = .nodes
+            case .help:page = .help
+            }
+        }
         .onChange(of: model.businessNavigationID) { _, _ in
             if model.businessSection == "network" {
                 page = .managedNetwork
@@ -139,6 +156,7 @@ struct MainView: View {
             if (model.preferences.onboardingDismissed ?? model.preferences.onboardingComplete) != true && model.profiles.isEmpty && !model.hasActiveSession {
                 showOnboarding = true
             }
+            await model.prepareAutomatically(firstLaunch:true)
         }
         .alert("操作未完成", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button("知道了", role: .cancel) { model.errorMessage = nil }
@@ -328,7 +346,7 @@ struct MainView: View {
     }
 
     private var sidebarStatusColor: Color {
-        if let conflicts = model.guardStatus.networkConflicts, !conflicts.isEmpty { return Style.danger }
+        if let conflicts = model.displayNetworkConflicts, !conflicts.isEmpty { return Style.danger }
         if model.guardStatus.phase == "paused" || model.preactivationActive { return Style.caution }
         if model.phase.isConnected { return Style.accent }
         if case .failed = model.phase { return Style.danger }
@@ -336,10 +354,10 @@ struct MainView: View {
     }
 
     private var sidebarStatusTitle: String {
-        if let conflicts = model.guardStatus.networkConflicts, !conflicts.isEmpty { return "检测到网络冲突" }
+        if let conflicts = model.displayNetworkConflicts, !conflicts.isEmpty { return "检测到网络冲突" }
         if model.preactivationActive { return "开通前阻断中" }
         if model.guardStatus.phase == "paused" { return "防护临时暂停" }
-        if model.phase.isConnected { return "全机防护运行中" }
+        if model.phase.isConnected { return model.systemProtectionConnected ? "全机防护运行中" : model.systemApplied ? "系统代理已连接" : "本地端口已就绪" }
         if model.phase.isBusy { return "正在切换状态…" }
         return "尚未建立连接"
     }
@@ -395,13 +413,15 @@ struct MainView: View {
             }
 
             StatusPill(
-                text: model.fullProtection ? "全机 TUN 防护" : model.systemApplied ? "系统代理" : "本地固定代理",
+                text: model.connectionModeTitle,
                 icon: model.fullProtection ? "shield.lefthalf.filled" : "link",
                 tone: model.phase.isConnected ? .accent : .neutral
             )
 
-            if model.phase.isConnected {
-                StatusPill(text: "已受保护", icon: "checkmark.circle.fill", tone: .accent)
+            if model.hasNetworkConflict {
+                StatusPill(text: model.conflictBlockConfirmed ? "冲突 · 公网已阻断" : "冲突 · 阻断未确认", icon: "exclamationmark.octagon.fill", tone: .danger)
+            } else if model.phase.isConnected {
+                StatusPill(text: model.systemProtectionConnected ? "已受保护" : model.systemApplied ? "浏览器代理已连接" : "仅本地端口已就绪", icon: "checkmark.circle.fill", tone: .accent)
             } else if model.guardStatus.phase == "paused" {
                 StatusPill(text: "已暂停", icon: "pause.circle.fill", tone: .caution)
             } else if model.preactivationActive {
@@ -417,18 +437,18 @@ struct MainView: View {
 
     @ViewBuilder
     private var priorityBanner: some View {
-        if let conflicts = model.guardStatus.networkConflicts, !conflicts.isEmpty {
+        if let conflicts = model.displayNetworkConflicts, !conflicts.isEmpty {
             bannerBox(
                 icon: "exclamationmark.octagon.fill",
                 tone: .danger,
-                title: "发现冲突的 VPN / 代理环境，已阻止敏感操作",
-                detail: "检测到：\(conflicts.joined(separator: "、"))。请先在对应软件中正常断开，或清理失效的本机残留代理。"
+                title: model.connectionTitle,
+                detail: "检测到：\(conflicts.joined(separator: "、"))。\(model.statusDetail)"
             ) {
-                Button("清理残留代理") {
-                    Task { await model.cleanStaleProxy(undo: false) }
+                Button("处理代理冲突") {
+                    Task { _ = await model.reviewConnectionConflicts() }
                 }
                 .controlSize(.small)
-                .disabled(model.working || model.guardBusy || model.phase.isConnected)
+                .disabled(model.working || model.guardBusy || model.phase.isBusy)
 
                 Button("查看检查") { page = .diagnostics }
                     .controlSize(.small)
@@ -463,7 +483,7 @@ struct MainView: View {
                 detail: "更新包签名核验已通过。断开连接并卸载网络后台后即可一键替换安装。"
             ) {
                 Button("前往更新") {
-                    settingsCategory = "process"
+                    settingsSelection = .init(section:.about)
                     page = .settings
                 }
                 .controlSize(.small)
@@ -791,7 +811,7 @@ struct MainView: View {
                     topologyNode(
                         icon: "shield.lefthalf.filled",
                         label: "系统接管层",
-                        value: model.systemProtectionActive ? (model.guardStatus.tunnel ?? "PF + TUN") : (model.fullProtection ? "待启动特权防护" : "本地固定代理"),
+                        value: model.systemProtectionActive ? (model.guardStatus.tunnel ?? "PF + TUN") : (model.fullProtection ? "待启动特权防护" : model.connectionModeTitle),
                         sub: model.preactivationActive ? "仅允许局域网" : (model.guardStatus.firewallLoaded ? "故障自动阻断已挂载" : "连接时自动装载规则"),
                         active: model.systemProtectionActive || model.phase.isConnected
                     )
@@ -865,7 +885,7 @@ struct MainView: View {
     }
 
     private var heroIndicatorColor: Color {
-        if let conflicts = model.guardStatus.networkConflicts, !conflicts.isEmpty { return Color(red: 0.98, green: 0.42, blue: 0.38) }
+        if let conflicts = model.displayNetworkConflicts, !conflicts.isEmpty { return Color(red: 0.98, green: 0.42, blue: 0.38) }
         if model.guardStatus.phase == "paused" || model.preactivationActive { return Color(red: 0.98, green: 0.76, blue: 0.35) }
         if model.phase.isConnected { return Color(red: 0.45, green: 0.95, blue: 0.84) }
         return Color.white.opacity(0.45)
@@ -1405,22 +1425,24 @@ struct MainView: View {
         let failCount = model.diagnostics.filter { $0.verdict == .fail }.count
         let unknownCount = model.diagnostics.filter { $0.verdict == .unknown }.count
         let infoCount = model.diagnostics.filter { $0.verdict == .info }.count
-        let executedCount = model.diagnostics.filter { $0.execution == .measured }.count
+        let executedCount = model.diagnostics.filter { $0.execution == .measured || $0.execution == .inconclusive }.count
+        let actionCount=model.diagnostics.filter(DiagnosticResolution.needsUserAction).count
+        let limitations=model.diagnostics.filter(DiagnosticResolution.isLimitation)
         let totalCount = max(1, model.diagnostics.count)
 
         return VStack(alignment: .leading, spacing: 20) {
-            sectionHeading("安全检查与防泄漏实测", subtitle: "逐项核查 34 个检查项目。常规检查执行当前可用的系统与服务检查；需要连接、抓包、浏览器或测速的项目会显示条件和操作入口。") {
+            sectionHeading("安全检查", subtitle:model.fullProtection ? "检查连接、网速和真实 IP 保护。需要处理的问题会显示原因和下一步。" : "检查当前连接、线路和代理冲突；浏览器与深度检查单独记录。") {
                 HStack(spacing: 8) {
                     if !model.doctorReports.isEmpty {
                         Menu {
                             ForEach(model.doctorReports) { report in
-                                Button("\(report.startedAt.formatted(date: .abbreviated, time: .shortened)) · \(report.kind) · \(report.passed)项通过") {
+                                Button("\(report.startedAt.formatted(date: .abbreviated, time: .shortened)) · \(DiagnosticExperience.reportTitle(report.kind)) · \(report.passed)项通过") {
                                     model.showDoctorReport(report.id)
                                 }
                             }
                         } label: {
                             Label("历史报告 (\(model.doctorReports.count))", systemImage: "clock.arrow.circlepath")
-                        }
+                        }.disabled(model.diagnosticRepairBusy)
                     }
                     if !model.diagnostics.isEmpty {
                         Button {
@@ -1432,96 +1454,56 @@ struct MainView: View {
                 }
             }
 
-            // 三大检查引擎卡片并排呈现（彻底展现之前裸堆在角落的三大能力）
-            HStack(alignment: .top, spacing: 14) {
-                diagnosticEngineCard(
-                    icon: "stethoscope",
-                    title: "常规检查与条件核查（34 项）",
-                    detail: "读取系统环境、防护组件、当前网络状态与业务服务；逐项报告结果或无法继续的具体原因。",
-                    primaryTitle: model.working && model.deepCheckProgress.isEmpty ? "正在检查…" : "开始常规检查",
-                    disabled: model.working || model.phase.isBusy
-                ) {
-                    Task { await model.diagnose() }
-                } extra: {
-                    EmptyView()
-                }
-
-                diagnosticEngineCard(
-                    icon: "waveform.badge.magnifyingglass",
-                    title: "一分钟深度检查",
-                    detail: model.deepCheckProgress.isEmpty ? "绑定物理网卡执行直连/DNS/IPv6 绕行探针，并统计 60 秒 BPF 报文头。" : model.deepCheckProgress,
-                    primaryTitle: !model.deepCheckProgress.isEmpty ? "物理接口观察中…" : "启动深度检查",
-                    disabled: model.working || model.guardStatus.phase != "protected"
-                ) {
-                    Task { await model.deepSecurityCheck() }
-                } extra: {
-                    if model.guardStatus.phase != "protected" {
-                        Text("需先开启完整系统防护")
-                            .font(.system(size: 11))
-                            .foregroundStyle(Style.caution)
+            SurfaceCard(padding:16){
+                HStack(alignment:.top){
+                    VStack(alignment:.leading,spacing:6){
+                        Text("自动准备与问题处理").font(.headline)
+                        Text(model.diagnosticRepairDetail.isEmpty ? model.setupDetail : model.diagnosticRepairDetail).font(.callout).foregroundStyle(.secondary)
+                        Text("自动修复澄路管理的防护规则、DNS 和路由问题，并在当前线路复测，约需 1–4 分钟。浏览器需系统确认时展示具体步骤；未取得证据不会判定节点不合格。").font(.caption).foregroundStyle(.secondary)
                     }
-                }
-
-                SurfaceCard(padding: 16) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Label("独立浏览器实测（L10）", systemImage: "globe.badge.chevron.backward")
-                            .font(.system(size: 14, weight: .semibold))
-                        Text("打开真实浏览器一次性随机回环页，实测 HTTP 出口 IPv4、IPv6 与 WebRTC STUN 反射候选。")
-                            .font(.system(size: 12))
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 4)
-                        HStack(spacing: 8) {
-                            Button("默认浏览器实测") {
-                                Task { await model.browserSecurityCheck() }
-                            }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
-                            .disabled(model.working || model.phase.isBusy)
-
-                            Menu("指定浏览器") {
-                                ForEach(BrowserProtection.browsers, id: \.bundleID) { browser in
-                                    if NSWorkspace.shared.urlForApplication(withBundleIdentifier: browser.bundleID) != nil {
-                                        Button(browser.name) {
-                                            Task { await model.browserSecurityCheck(bundleID: browser.bundleID) }
-                                        }
-                                    }
-                                }
-                                if NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Safari") != nil {
-                                    Button("Safari") {
-                                        Task { await model.browserSecurityCheck(bundleID: "com.apple.Safari") }
-                                    }
-                                }
-                            }
-                            .controlSize(.small)
-                            .disabled(model.working || model.phase.isBusy)
-                        }
+                    Spacer()
+                    VStack(alignment:.trailing,spacing:8) {
+                        if model.diagnosticRepairBusy {ProgressView().controlSize(.small)}
+                        Button(model.diagnosticRepairBusy ? "正在处理并复检…" : "一键处理并复检"){requestDiagnosticRepair()}
+                            .buttonStyle(.borderedProminent).disabled(model.diagnosticActionsDisabled)
                     }
-                    .frame(minHeight: 126, alignment: .topLeading)
                 }
             }
+
+            .confirmationDialog("启用完整防护并复检？",isPresented:$confirmDiagnosticRepair,titleVisibility:.visible) {
+                Button("处理并复检"){Task{await model.resolveDiagnostics()}}
+            } message:{Text("将使用当前线路建立完整防护，必要时重连，网络会短暂中断。随后打开默认浏览器并进行一分钟观察；系统授权和其他代理冲突会单独提示。")}
+
+            DiagnosticEntryCards().environmentObject(model)
+
+            BrowserDiagnosticFollowup().environmentObject(model)
 
             if model.diagnostics.isEmpty {
                 emptyState(
                     "尚无安全检查记录",
-                    detail: "建议在开启系统防护后点击上方“开始常规检查”，再按需执行“一分钟深度检查”与“独立浏览器实测”。",
+                    detail: "点击“一键处理并复检”执行可用检查；有未完成的项目时，可直接使用该项目的处理按钮。",
                     symbol: "checkmark.shield"
                 ) {
                     Button("开始常规检查") { Task { await model.diagnose() } }
                         .buttonStyle(.borderedProminent)
-                        .disabled(model.working)
+                        .disabled(model.diagnosticActionsDisabled)
                 }
             } else {
                 // 报告比例汇总条与筛选器
                 SurfaceCard(padding: 16) {
                     VStack(alignment: .leading, spacing: 12) {
+                        if let report=model.doctorReports.first(where:{$0.id==model.currentReportID}) {
+                            Text(DiagnosticExperience.reportTitle(report.kind)).font(.title3.bold()).frame(maxWidth:.infinity,alignment:.leading)
+                            Text(DiagnosticResolution.headline(report)).font(.headline).frame(maxWidth:.infinity,alignment:.leading).accessibilityIdentifier("diagnostic-final-conclusion")
+                            Text(DiagnosticRepairPolicy.lineSummary(report.networkItems)).font(.callout).foregroundStyle(.secondary).frame(maxWidth:.infinity,alignment:.leading)
+                        }
                         HStack {
                             HStack(spacing: 16) {
                                 summaryCounter(count: passCount, label: "通过", color: Style.accent)
                                 summaryCounter(count: warnCount, label: "提醒", color: Style.caution)
                                 summaryCounter(count: failCount, label: "异常", color: Style.danger)
                                 summaryCounter(count: infoCount, label: "信息", color: .secondary)
-                                summaryCounter(count: unknownCount, label: "待完成 / 待确认", color: .secondary)
+                                summaryCounter(count: unknownCount, label: "未验证", color: .secondary)
                             }
                             Spacer()
                             if let id = model.currentReportID {
@@ -1530,7 +1512,7 @@ struct MainView: View {
                         }
 
                         if let report=model.doctorReports.first(where:{$0.id==model.currentReportID}) {
-                            Text("\(report.kind) · \(report.startedAt.formatted()) · " + (model.diagnostics.contains{$0.execution != nil} ? "已执行 \(executedCount)/\(model.diagnostics.count) 项；其余项目的条件见各项说明。" : "此报告未记录分项执行状态，请重新检查或查看各项证据。"))
+                            Text("\(report.kind) · \(report.startedAt.formatted()) · " + (model.diagnostics.contains{$0.execution != nil} ? "已有测量记录 \(executedCount)/\(model.diagnostics.count) 项；引用的近期实测时间见分项证据，证据不足不算通过。" : "此报告未记录分项执行状态，请重新检查或查看各项证据。"))
                                 .font(.system(size:12)).foregroundStyle(.secondary)
                         }
                         GeometryReader { geo in
@@ -1558,9 +1540,9 @@ struct MainView: View {
                         HStack {
                             Picker("筛选条目", selection: $diagnosticFilter) {
                                 Text("全部 (\(model.diagnostics.count))").tag("all")
-                                Text("需关注 (\(failCount + warnCount))").tag("issues")
+                                Text("待处理 (\(actionCount))").tag("issues")
                                 Text("已通过 (\(passCount))").tag("pass")
-                                Text("待完成 (\(unknownCount))").tag("unknown")
+                                Text("检测限制 (\(limitations.count))").tag("limitations")
                                 Text("信息 (\(infoCount))").tag("info")
                             }
                             .pickerStyle(.segmented)
@@ -1587,14 +1569,26 @@ struct MainView: View {
 
                 // 按分组结构化呈现所有检查项 + 就地修复快捷动作
                 let groups = groupedDiagnostics
+                if diagnosticFilter=="issues",groups.isEmpty {
+                    Text(limitations.isEmpty ? "当前没有待处理项目。可切换“已通过”查看结果。" : "当前没有待处理的设置问题；仍有 \(limitations.count) 项检测限制，未计为通过，具体原因见下方。")
+                        .font(.callout).foregroundStyle(.secondary).padding(.vertical,8)
+                }
                 VStack(spacing: 12) {
                     ForEach(groups, id: \.0) { groupName, items in
                         DiagnosticGroupSection(
                             groupName: groupName,
                             items: items,
-                            onQuickFix: handleDiagnosticQuickFix
+                            onQuickFix: handleDiagnosticQuickFix,
+                            actionDisabled:model.diagnosticActionsDisabled
                         )
                     }
+                }
+                if diagnosticFilter=="issues",!limitations.isEmpty {
+                    DisclosureGroup("检测范围与缺少的证据（\(limitations.count) 项，未计为通过）") {
+                        Text("这些项目已有检测限制说明，不代表仍在等待，也不是必须反复修改的设置。可展开查看已取得的证据、缺少的条件和补测办法。")
+                            .font(.callout).foregroundStyle(.secondary).padding(.vertical,8)
+                        DiagnosticGroupSection(groupName:"检测限制",items:limitations,onQuickFix:handleDiagnosticQuickFix,actionDisabled:model.diagnosticActionsDisabled)
+                    }.font(.callout).padding(16).background(Style.surface,in:RoundedRectangle(cornerRadius:12))
                 }
             }
         }
@@ -1603,7 +1597,8 @@ struct MainView: View {
     private var groupedDiagnostics: [(String, [Diagnostic])] {
         let filtered = model.diagnostics.filter { item in
             switch diagnosticFilter {
-            case "issues": return item.verdict == .fail || item.verdict == .warning
+            case "issues": return DiagnosticResolution.needsUserAction(item)
+            case "limitations": return DiagnosticResolution.isLimitation(item)
             case "pass": return item.verdict == .pass
             case "unknown": return item.verdict == .unknown
             case "info": return item.verdict == .info
@@ -1626,63 +1621,19 @@ struct MainView: View {
         return known + extras
     }
 
-    private func handleDiagnosticQuickFix(_ itemID: String) {
-        switch itemID {
-        case "E3":
-            settingsCategory = "system"
-            page = .settings
-        case "E4":
-            settingsCategory = "protection"
-            page = .settings
-        case "P7":
-            model.configureBrowser("all")
-        case "C1":
-            settingsCategory = "system"
-            page = .settings
-        case "S4":
-            page = .nodes
-        case "L10", "L5", "L6":
-            Task { await model.browserSecurityCheck() }
-        case "L2", "L3", "L7", "L9", "P5":
-            if model.guardStatus.phase=="protected" {Task {await model.deepSecurityCheck()}}
-            else{page = .overview}
-        case "S1", "S6", "E9":
-            model.businessSection="account";page = .business
-        case "S2", "S3":
-            page = .profiles
-        default:
-            page = .settings
-        }
+    private func handleDiagnosticQuickFix(_ itemID:String) {
+        model.setupHelpID=itemID
+        guard let item=model.diagnostics.first(where:{$0.id==itemID}) else{return}
+        let action=SetupGuidance.diagnostic(item).action
+        if action == .diagnosticRepair {requestDiagnosticRepair()}
+        else {Task{await model.performSetupAction(action)}}
     }
 
-    private func diagnosticEngineCard<Extra: View>(
-        icon: String,
-        title: String,
-        detail: String,
-        primaryTitle: String,
-        disabled: Bool,
-        action: @escaping () -> Void,
-        @ViewBuilder extra: () -> Extra
-    ) -> some View {
-        SurfaceCard(padding: 16) {
-            VStack(alignment: .leading, spacing: 10) {
-                Label(title, systemImage: icon)
-                    .font(.system(size: 14, weight: .semibold))
-                Text(detail)
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 4)
-                HStack(spacing: 10) {
-                    Button(primaryTitle, action: action)
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.small)
-                        .disabled(disabled)
-                    extra()
-                }
-            }
-            .frame(minHeight: 126, alignment: .topLeading)
-        }
+    private func requestDiagnosticRepair() {
+        guard !model.diagnosticActionsDisabled else{return}
+        if model.guardStatusReadable && model.guardStatus.phase=="protected" && model.guardStatus.firewallLoaded && model.guardStatus.ipv6Blocked {
+            Task{await model.resolveDiagnostics()}
+        }else{confirmDiagnosticRepair=true}
     }
 
     private func summaryCounter(count: Int, label: String, color: Color) -> some View {
@@ -1760,188 +1711,9 @@ struct MainView: View {
         }
     }
 
-    // MARK: - Settings (Categorized Cards)
-
-    private var settings: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            sectionHeading("系统与防护设置", subtitle: "按模块管理全机接管策略、时间时区一致性、Claude 进程优雅守护、签名更新与应急网络恢复。") {
-                Button("保存连接偏好") { model.save() }
-                    .buttonStyle(.borderedProminent)
-            }
-
-            Picker("设置分组", selection: $settingsCategory) {
-                Text("全部模块").tag("all")
-                Text("防护与网络").tag("protection")
-                Text("时间与浏览器").tag("system")
-                Text("进程、后台与更新").tag("process")
-                Text("恢复与卸载").tag("recovery")
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-
-            Form {
-                if settingsCategory == "all" || settingsCategory == "protection" {
-                    Section("连接方式") {
-                        Picker("连接方式",selection:$model.fullProtection) {
-                            Text("全机 TUN 防护").tag(true)
-                            Text("本地固定代理（保留现有代理）").tag(false)
-                        }.disabled(model.hasActiveSession || model.phase.isBusy || model.guardBusy)
-                        Text(model.fullProtection ? "连接时接管全机网络；存在其他代理隧道时不会强行接管。" : "仅提供 127.0.0.1:\(model.preferences.mixedPort) 的 HTTP / SOCKS 代理，不修改系统代理、DNS 或 TUN。需要在使用它的应用中指定该端口；此模式不提供全机防泄漏。")
-                            .font(.system(size:12)).foregroundStyle(.secondary)
-                    }
-                    Section("开通前先断网（等待出口期间防直连泄漏）") {
-                        Toggle("只允许局域网，等待出口开通", isOn: Binding(get: { model.preactivationActive }, set: { enabled in Task { await model.setPreactivation(enabled) } }))
-                            .disabled(model.guardBusy || model.working || model.phase.isBusy || (model.hasActiveSession && !model.preactivationActive))
-                        if !model.preactivationAuthorized {
-                            Button("安装／更新开关授权") {Task{await model.preparePreactivation()}}
-                                .disabled(model.guardBusy || model.hasActiveSession || model.working || model.importBusy || model.screeningBusy)
-                                .help("仅安装并授权本版本的后台，不开启断网开关。")
-                        }
-                        if !model.preactivationProgress.isEmpty {
-                            HStack(spacing:8) {
-                                if model.guardBusy {ProgressView().controlSize(.small)}
-                                Text(model.preactivationProgress).font(.system(size:12)).textSelection(.enabled)
-                            }
-                        }
-                        Text("首次安装或更新防护后台需授权一次，此后本版本的日常开关无需重复输入密码。关闭窗口仍保持阻断；关闭此开关会恢复普通网络。")
-                            .font(.system(size: 12))
-                            .foregroundStyle(.secondary)
-                    }
-
-                    Section("全局出口与局域网规则") {
-                        Label("全局公网出口 · IPv4 锁定 + 系统阻止 IPv6 绕行", systemImage: "shield.fill")
-                            .foregroundStyle(Style.accent)
-                        Toggle("允许局域网直接访问（打印机、路由器与 NAS）", isOn: $model.preferences.allowLAN)
-                        TextField("预期出口 IPv4（可选锁定）", text: Binding(get: { model.guardOptions.expectedExitIPv4 ?? "" }, set: { model.guardOptions.expectedExitIPv4 = $0.isEmpty ? nil : $0 }))
-                        TextField("额外私有局域网直连 CIDR（逗号分隔）", text: Binding(get: { model.guardOptions.exceptions.joined(separator: ",") }, set: { model.guardOptions.exceptions = $0.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) } }))
-                        TextField("HTTP / SOCKS 混合端口", value: $model.preferences.mixedPort, format: .number.grouping(.never))
-                        TextField("本机控制端口", value: $model.preferences.controllerPort, format: .number.grouping(.never))
-                        Text("连接期间以上参数锁定；首次连通后锁定会话 IPv4，不允许添加公网直连例外。")
-                            .font(.system(size: 11.5))
-                            .foregroundStyle(.secondary)
-                    }
-                    .disabled(model.hasActiveSession || model.phase.isBusy)
-
-                    Section("残留系统代理修复") {
-                        Text("仅在没有活动 VPN / 冲突进程，且本机遗留代理端口明确拒绝连接时安全清理；2 分钟内支持一键撤销。")
-                            .font(.system(size: 12))
-                            .foregroundStyle(.secondary)
-                        HStack {
-                            Button("一键关闭残留系统代理") { Task { await model.cleanStaleProxy(undo: false) } }
-                            Button("撤销清理（2 分钟内）") { Task { await model.cleanStaleProxy(undo: true) } }
-                        }
-                        .disabled(model.working || model.guardBusy || model.phase.isConnected)
-                    }
-                }
-
-                if settingsCategory == "all" || settingsCategory == "system" {
-                    Section("外观、菜单栏与通知") {
-                        Picker("界面颜色模式", selection: $model.preferences.appearance) {
-                            Text("跟随系统").tag("system")
-                            Text("浅色").tag("light")
-                            Text("深色").tag("dark")
-                        }
-                        Toggle("菜单栏实时显示上下行网速", isOn: Binding(get: { model.preferences.menuBarShowsSpeed ?? true }, set: { model.preferences.menuBarShowsSpeed = $0; model.save() }))
-                        Toggle("登录后自动启动澄路主界面", isOn: Binding(get: { model.loginLaunchEnabled }, set: { model.setLoginLaunch($0) }))
-                        Toggle("系统防护、工单回复与授权到期通知", isOn: Binding(get: { model.preferences.notifications }, set: { enabled in Task { await model.setNotifications(enabled) } }))
-                        BusinessNotificationSettings()
-                    }
-
-                    Section("时区一致性对照") {
-                        Text(model.timezoneDetail)
-                            .font(.system(size: 12))
-                            .foregroundStyle(.secondary)
-                        if let zone = model.currentExitTimezone {
-                            Button("一键将系统时区对齐为出口时区：" + zone) {
-                                timezone = zone
-                                Task { await model.guardAction("timezone", extra: ["zone": zone]) }
-                            }
-                            .disabled(model.guardBusy)
-                        }
-                        TextField("目标系统时区标识", text: $timezone)
-                        HStack {
-                            Button("应用指定时区") { Task { await model.guardAction("timezone", extra: ["zone": timezone]) } }
-                            Button("恢复更改前的原时区") { Task { await model.guardAction("timezone-restore") } }
-                        }
-                        .disabled(model.guardBusy)
-                    }
-
-                    Section("可信 HTTPS 系统时间校准") {
-                        ClockSettings().environmentObject(model)
-                    }
-
-                    Section("浏览器 WebRTC 防泄漏策略") {
-                        Button("生成并安装 Chrome / Edge / Brave / Firefox 保护描述文件") { model.configureBrowser("all") }
-                        Button("打开系统设置查看或移除浏览器策略") { model.openBrowserPolicySettings() }
-                        Text("限制浏览器 WebRTC 非代理 UDP 探测；需在系统设置“描述文件”中确认安装并重启浏览器。")
-                            .font(.system(size: 11.5))
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                if settingsCategory == "all" || settingsCategory == "process" {
-                    Section("Claude / Claude Code 后台进程管理") {
-                        ProcessSettings().environmentObject(model)
-                    }
-
-                    Section("客户端签名更新") {
-                        UpdateSettings().environmentObject(model)
-                    }
-
-                    Section("本机业务与特权防护后台") {
-                        BusinessServiceSettings().environmentObject(model)
-                        Divider()
-                        Button("卸载网络防护后台（保留本机账户与配置）") {
-                            Task { await model.uninstallGuard() }
-                        }
-                        .disabled(model.hasActiveSession || model.guardBusy || model.working)
-                    }
-                }
-
-                if settingsCategory == "all" || settingsCategory == "recovery" {
-                    Section("危险操作与应急网络恢复") {
-                        LabeledContent("本机数据目录") {
-                            Button("在访达中打开") { NSWorkspace.shared.open(Paths.root) }
-                        }
-                        LabeledContent("接管前网络快照") {
-                            Button("恢复接管前的网络设置") { model.networkRiskAction = .recover }
-                                .disabled(model.phase.isBusy || model.working)
-                        }
-                        Button("启动独立网络恢复工具（澄路网络恢复.app）") {
-                            NSWorkspace.shared.open(Bundle.main.bundleURL.deletingLastPathComponent().appendingPathComponent("澄路网络恢复.app"))
-                        }
-                        Button("打开完整卸载工具（澄路卸载.app）", role: .destructive) {
-                            let configuration = NSWorkspace.OpenConfiguration()
-                            configuration.arguments = ["--target", Bundle.main.bundleURL.path]
-                            NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL.deletingLastPathComponent().appendingPathComponent("澄路卸载.app"), configuration: configuration) { _, error in
-                                if let error { Task { @MainActor in model.errorMessage = error.localizedDescription } }
-                            }
-                        }
-                        .disabled(model.working || model.guardBusy || model.phase.isBusy)
-
-                        Button("彻底退出并恢复普通网络（暴露真实 IP）", role: .destructive) {
-                            model.networkRiskAction = .quit
-                        }
-                        .disabled(model.guardBusy || model.working || model.phase.isBusy)
-
-                        Text("恢复操作仅撤回澄路写入的 DNS、代理、时区与独立 PF 锚点规则，绝不破坏其他软件设置。")
-                            .font(.system(size: 11.5))
-                            .foregroundStyle(.secondary)
-                    }
-
-                    Section("关于澄路") {
-                        LabeledContent("客户端版本", value: (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.3.0") + "（构建 " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "未知") + "） · 本机开发验证版")
-                        Text("连接内核：" + model.engineVersion)
-                            .font(.system(size: 11.5, design: .monospaced))
-                            .foregroundStyle(.secondary)
-                            .textSelection(.enabled)
-                        Link("Mihomo 开源内核与许可说明", destination: URL(string: "https://github.com/MetaCubeX/mihomo/tree/Meta")!)
-                    }
-                }
-            }
-            .formStyle(.grouped)
-            .frame(minHeight: 560)
-        }
+    // Settings has a single owner; guided setup selects its existing section.
+    private var settings:some View {
+        ClientSettingsView(selection:$settingsSelection).environmentObject(model)
     }
 
     // MARK: - Shared Helpers
@@ -1988,11 +1760,12 @@ struct DiagnosticGroupSection: View {
     let groupName: String
     let items: [Diagnostic]
     let onQuickFix: (String) -> Void
+    var actionDisabled=false
     @LocalState private var isExpanded: Bool = true
     @LocalState private var expandedIDs: Set<String> = []
 
     private var issueCount: Int {
-        items.filter { $0.verdict == .fail || $0.verdict == .warning }.count
+        items.filter { DiagnosticResolution.needsUserAction($0) }.count
     }
 
     private var passCount: Int {
@@ -2018,6 +1791,8 @@ struct DiagnosticGroupSection: View {
                         Spacer()
                         if issueCount > 0 {
                             StatusPill(text: "\(issueCount) 项需关注", icon: "exclamationmark.circle.fill", tone: .caution)
+                        } else if items.contains(where:DiagnosticResolution.isLimitation) {
+                            StatusPill(text:"\(items.filter(DiagnosticResolution.isLimitation).count) 项检测限制",tone:.neutral)
                         } else if passCount == items.count {
                             StatusPill(text: "全部通过", icon: "checkmark.circle.fill", tone: .accent)
                         } else {
@@ -2045,12 +1820,6 @@ struct DiagnosticGroupSection: View {
 
                                     VStack(alignment: .leading, spacing: 4) {
                                         HStack(spacing: 8) {
-                                            Text(item.id)
-                                                .font(.system(size: 11, weight: .bold, design: .monospaced))
-                                                .foregroundStyle(.secondary)
-                                                .padding(.horizontal, 6)
-                                                .padding(.vertical, 1.5)
-                                                .background(Style.surfaceMuted, in: RoundedRectangle(cornerRadius: 4))
                                             Text(item.title)
                                                 .font(.system(size: 13.5, weight: .semibold))
                                         }
@@ -2068,7 +1837,7 @@ struct DiagnosticGroupSection: View {
                                             Button(fixTitle) {
                                                 onQuickFix(item.id)
                                             }
-                                            .controlSize(.small)
+                                            .controlSize(.small).disabled(actionDisabled)
                                         }
 
                                         Button {
@@ -2081,6 +1850,11 @@ struct DiagnosticGroupSection: View {
                                     }
                                 }
 
+                                if DiagnosticResolution.needsAction(item) {
+                                    Text((DiagnosticResolution.isLimitation(item) ? "已结束 · 检测范围与下一步：" : "解决办法：")+SetupGuidance.diagnostic(item).detail)
+                                        .font(.system(size:12)).foregroundStyle(Style.accent)
+                                        .fixedSize(horizontal:false,vertical:true).padding(.leading,32)
+                                }
                                 if detailOpen {
                                     VStack(alignment: .leading, spacing: 5) {
                                         Text("检测方法：" + item.method)
@@ -2113,20 +1887,8 @@ struct DiagnosticGroupSection: View {
         }
     }
 
-    private func quickFixTitle(for item: Diagnostic) -> String? {
-        guard item.verdict != .pass else { return nil }
-        switch item.id {
-        case "E3": return "校准时间"
-        case "E4": return "处理冲突"
-        case "P7": return "配置保护"
-        case "C1": return "时区设置"
-        case "S4": return "前往测速"
-        case "L5", "L6": return "浏览器实测"
-        case "L2", "L3", "L7", "L9", "P5": return "连接 / 深度检查"
-        case "S1", "S6", "E9": return "业务中心"
-        case "S2", "S3": return "检查配置"
-        default: return nil
-        }
+    private func quickFixTitle(for item:Diagnostic)->String? {
+        DiagnosticResolution.needsAction(item) ? SetupGuidance.diagnostic(item).title : nil
     }
 
     private func verdictSymbol(_ value: Diagnostic.Verdict) -> String {
@@ -2256,14 +2018,21 @@ struct ImportView: View {
     @LocalState private var text = ""
     @LocalState private var kind = 0
     @LocalState private var inlineError: String?
+    @LocalState private var importedProfile:Profile?
 
     var body: some View {
+        Group {
+            if let importedProfile {NodeScreeningView(profile:importedProfile)}
+            else{importForm}
+        }
+    }
+    private var importForm: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("导入你的出口配置")
                         .font(.system(size: 23, weight: .semibold))
-                    Text("导入后请点击“检测与筛选”锁定单个公网 IPv4 出口组。")
+                    Text("保存后自动检测线路连通性和出口一致性，完成后直接展示结果。")
                         .font(.system(size: 12.5))
                         .foregroundStyle(.secondary)
                 }
@@ -2332,18 +2101,19 @@ struct ImportView: View {
             HStack {
                 if model.importBusy {
                     ProgressView().controlSize(.small)
-                    Text("正在拉取并通过内核语法校验…")
+                    Text(model.screeningBusy ? model.screeningProgress : "正在拉取并校验配置…")
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("取消") { dismiss() }
-                    .disabled(model.importBusy)
-                Button("校验并保存") {
+                Button(model.screeningBusy ? "取消体检（保留配置）" : "取消") {
+                    if model.screeningBusy{model.screeningTask?.cancel()}else{dismiss()}
+                }.disabled(model.importBusy && !model.screeningBusy)
+                Button("导入并自动体检") {
                     Task {
                         inlineError = nil
                         if await model.addProfile(name: name, text: text, subscription: kind == 0) {
-                            dismiss()
+                            importedProfile=model.selectedProfile
                         } else {
                             inlineError = model.errorMessage
                             model.errorMessage = nil

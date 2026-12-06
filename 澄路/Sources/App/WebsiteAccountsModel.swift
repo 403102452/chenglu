@@ -2,9 +2,9 @@ import Foundation
 import Combine
 import Darwin
 
-/// The account-card entry point always uses the native, default-browser flow.
-/// Environment-specific transport is injected; it cannot substitute a WebView
-/// or a session-key delivery path for the device login protocol.
+/// Bound-account entry point. Legacy links open the default browser; accounts
+/// configured for Gmail use the isolated native automatic verification window.
+/// Both paths obtain device-scoped authorization and require live protection.
 @MainActor final class WebsiteAccountsModel:ObservableObject {
     struct Dependencies {
         let start:()async->Void
@@ -15,6 +15,9 @@ import Darwin
         let webURLAllowed:(URL)throws->Bool
         var sleep:(UInt64)async throws->Void={try await Task.sleep(nanoseconds:$0)}
         var manualURL:()throws->URL?={nil}
+        var automaticLogin:((String)async throws->Void)?=nil
+        var desktopOpen:((String)async throws->Bool)?=nil
+        var desktopLogin:((String)async throws->Void)?=nil
     }
     @Published var accounts=[ClaudeDeviceAccount]()
     @Published var loading=false
@@ -24,6 +27,8 @@ import Darwin
     @Published var progress=ClaudeNativeLogin.Progress(waiting:false,remaining:0,message:"")
     private let dependencies:Dependencies
     private var webGeneration=UUID()
+    private var launchTask:Task<Void,Never>?
+    private var launchGeneration=UUID()
     lazy var login=ClaudeNativeLogin(uid:getuid(),status:dependencies.status,request:{[weak self] path,body in
         guard let self else{throw CancellationError()}
         return try await self.dependencies.request(path,body)
@@ -42,16 +47,74 @@ import Darwin
             else{issue="无法读取本机账号。请确认设备已激活、授权有效且官网服务可用。"}
         }
     }
-    func launch(_ accountID:String,kind:String="login") {
+    func launch(_ accountID:String,kind:String="login",preferDesktop:Bool=true) {
         guard !loading,!progress.waiting else{return}
         guard ["login","invite"].contains(kind),let account=accounts.first(where:{$0.id==accountID}),
               account.available,kind != "invite" || account.hasInvite else{
             issue="此账号尚未分配、已失效或没有可接受的团队邀请。请刷新账号状态。";return
         }
         issue=""
+        if preferDesktop,kind=="login",let desktopLogin=dependencies.desktopLogin {
+            loading=true;let generation=UUID();launchGeneration=generation
+            progress = .init(waiting:false,remaining:0,message:"请查看登录小弹窗中的进度。")
+            launchTask=Task {
+                defer{if launchGeneration==generation{loading=false;launchTask=nil}}
+                do{try await desktopLogin(accountID);guard !Task.isCancelled,launchGeneration==generation else{return}
+                    progress = .init(waiting:false,remaining:0,message:"已确认所选账号登录 Claude 桌面端。")
+                }catch{guard !Task.isCancelled,launchGeneration==generation else{return}
+                    progress = .init(waiting:false,remaining:0,message:"")
+                    issue=(error as? ChengluError)?.errorDescription ?? "桌面端登录未完成，请重试。"
+                }
+            }
+            return
+        }
+        if preferDesktop,kind=="login",let desktop=dependencies.desktopOpen {
+            loading=true;let generation=UUID();launchGeneration=generation
+            progress = .init(waiting:false,remaining:0,message:"正在核验账号并打开 Claude 桌面端…")
+            launchTask=Task {
+                defer{if launchGeneration==generation{loading=false;launchTask=nil}}
+                do {
+                    let opened=try await desktop(accountID)
+                    guard !Task.isCancelled,launchGeneration==generation else{return}
+                    if opened {
+                        progress = .init(waiting:false,remaining:0,message:"已打开 Claude 桌面端，并保留原有登录状态。请核对当前邮箱；若桌面端要求登录，请在桌面端完成官方流程。“网页邮件登录”仅登录独立网页窗口。")
+                    }else{
+                        progress = .init(waiting:false,remaining:0,message:"未检测到 Claude 桌面端，正在打开网页登录…")
+                        if account.loginMode=="gmail_automatic" {
+                            guard let automatic=dependencies.automaticLogin else{throw ChengluError.message("自动登录组件尚未就绪，请更新客户端。")}
+                            try await automatic(accountID)
+                            guard !Task.isCancelled,launchGeneration==generation else{return}
+                            progress = .init(waiting:false,remaining:0,message:"已打开网页邮件登录窗口，请查看该窗口中的进度和官方提示。")
+                        }else{login.start(accountID:accountID,kind:kind)}
+                    }
+                }catch{
+                    guard !Task.isCancelled,launchGeneration==generation else{return}
+                    progress = .init(waiting:false,remaining:0,message:"")
+                    issue=(error as? ChengluError)?.errorDescription ?? "未能打开 Claude，请检查安装及网络防护后重试。"
+                }
+            }
+            return
+        }
         // ClaudeNativeLogin rechecks live protection before start, while waiting
         // and immediately after delivery. Only its native opener receives links.
+        if accounts.first(where:{$0.id==accountID})?.loginMode=="gmail_automatic" {
+            guard kind=="login",let automatic=dependencies.automaticLogin else{issue="自动登录组件尚未就绪，请更新客户端。";return}
+            loading=true;let generation=UUID();launchGeneration=generation
+            progress = .init(waiting:false,remaining:0,message:"正在准备网页邮件登录…")
+            launchTask=Task {
+                defer{if launchGeneration==generation{loading=false;launchTask=nil}}
+                do{try await automatic(accountID);guard !Task.isCancelled,launchGeneration==generation else{return}
+                    progress = .init(waiting:false,remaining:0,message:"已打开网页邮件登录窗口；此窗口与桌面端分别登录，不会替换桌面端原有账号。")
+                }catch{if !Task.isCancelled,launchGeneration==generation{issue="自动登录未启动，请检查完整防护、账号分配和后台邮件配置。"}}
+            }
+            return
+        }
         login.start(accountID:accountID,kind:kind)
+    }
+    func cancelLaunch() {
+        guard launchTask != nil else{return}
+        launchGeneration=UUID();launchTask?.cancel();launchTask=nil;loading=false
+        progress = .init(waiting:false,remaining:0,message:"已取消打开 Claude。")
     }
     func web(_ target:String)async {
         guard !openingWeb else{return}

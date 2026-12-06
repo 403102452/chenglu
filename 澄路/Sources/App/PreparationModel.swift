@@ -31,7 +31,7 @@ extension AppModel {
         let deviceID=try? String(contentsOf:Paths.root.appendingPathComponent("business-device-id"),encoding:.utf8)
         let business=preparationBusiness.flatMap{$0.valid(deviceID:deviceID,now:now) ? $0 : nil}
         var items=[PreparationItem]()
-        items.append(.init(id:"license",title:"客户端授权",state:clientActivated ? .ready : .pending,detail:clientActivated ? "激活码已验证，无需额外填写设备绑定。" : "请输入商家提供的激活码。",action:"客户端授权"))
+        items.append(.init(id:"license",title:"客户端授权",state:clientActivated ? .ready : .pending,detail:clientActivated ? "激活码已验证，无需额外填写设备绑定。" : "请输入商家提供的激活码。",action:"查看授权状态"))
         let filePresent=preparationProfilePresent && preparationProfileID==selectedProfile?.id
         let routeMatches=selectedProfile.map{managed ? $0.managedExitID != nil : $0.managedExitID==nil} ?? false
         items.append(.init(id:"exit",title:"当前出口",state:selectedProfile==nil ? .pending : !routeMatches ? .attention : filePresent ? .ready : .unknown,detail:selectedProfile==nil ? (managed ? "后台可用出口\(business?.availableExits ?? 0)个；添加或分配后同步到客户端，并选择出口。" : "尚未选择配置，请导入自己的节点或订阅。") : !routeMatches ? "当前配置与所选使用方式不同，请切换使用方式或选择对应出口。" : filePresent ? "已保存“\(selectedProfile!.name)”的配置文件；可连接性在下一步确认。" : "配置文件不存在或无法读取，请重新导入或同步。",action:managed ? "管理与同步出口" : "查看配置"))
@@ -40,12 +40,11 @@ extension AppModel {
             let detail=business==nil ? "先确认设备授权，再读取交付状态。" : !business!.accountRequired ? "当前套餐不包含账号交付。" : business!.accountAssigned ? "已分配本机测试库存；不代表真实第三方账号可登录。" : "套餐包含账号，但尚未分配库存；到业务中心查看，或在运营管理中补充并分配测试库存。"
             items.append(.init(id:"account",title:"账号交付",state:state,detail:detail,action:"查看账号交付"))
         }
-        let connection=PreparationPolicy.connection(guardStatus,reachable:guardStatusReadable,now:now)
-        items.append(.init(id:"connection",title:"系统防护连接",state:connection,detail:connection == .ready ? "后台已确认当前IPv4出口、规则和DNS状态；仍需独立实测核对绕行风险。" : guardStatusReadable ? guardStatus.detail : "未读到系统防护后台响应。首次连接会请求管理员授权；本地代理模式不计为系统防护。",action:"查看连接"))
-        items.append(.init(id:"browser",title:"浏览器设置",state:preparationBrowserConfigured ? .ready : .unknown,detail:preparationBrowserDetail+"。策略读回不代替浏览器实测。",action:"设置浏览器"))
-        items.append(.init(id:"timezone",title:"时区信息（可选）",state:.notRequired,detail:timezoneDetail+"。不要求与出口时区一致，也不影响本准备项。",action:"查看时区设置"))
-        let report=PreparationPolicy.report(doctorReports,profileID:selectedProfile?.id,generation:guardStatus.generation,now:now)
-        items.append(.init(id:"check",title:"当前连接的安全检查",state:PreparationPolicy.reportState(report),detail:report.map{"最近检查：\($0.passed)项通过、\($0.problems)项需关注、\($0.unknown)项未检测、\($0.informational)项信息。报告\($0.id)"} ?? "没有当前出口与连接会话15分钟内的完整常规检查。旧会话、历史版本和缺少上下文的报告不会作为当前通过证据。",action:"运行与查看检查"))
-        return items
+        let connection:PreparationItem.State=fullProtection ? PreparationPolicy.connection(guardStatus,reachable:guardStatusReadable,now:now) : phase.isConnected && (!preferences.systemProxy || SystemProxy.fullyApplied(port:preferences.mixedPort)) ? .ready : .pending
+        items.append(.init(id:"connection",title:connectionModeTitle,state:connection,detail:!fullProtection ? (connection == .ready ? "固定线路已连通；系统代理按所选设置自动配置。" : "点击连接后自动验证线路、分配端口并配置系统代理。") : connection == .ready ? "后台已确认当前IPv4出口、规则和DNS状态；仍需独立实测核对绕行风险。" : guardStatusReadable ? guardStatus.detail : "未读到系统防护后台响应。首次连接会请求管理员授权；本地代理模式不计为系统防护。",action:"查看连接"))
+        if phase.isConnected { items.append(.init(id:"timezone",title:"出口时区同步",state:timezoneSyncDetail.hasPrefix("已") ? .ready : .attention,detail:timezoneDetail+"。"+timezoneSyncDetail,action:"查看时区设置")) }
+        let report=fullProtection ? PreparationPolicy.report(doctorReports,profileID:selectedProfile?.id,generation:guardStatus.generation,now:now) : doctorReports.first{ $0.kind=="系统代理连接检查" && $0.profileID==selectedProfile?.id && $0.guardGeneration==generation.uuidString && now.timeIntervalSince($0.completedAt ?? .distantPast)<900 }
+        items.append(.init(id:"check",title:"当前连接的安全检查",state:PreparationPolicy.reportState(report),detail:report.map{"最近检查：\($0.passed)项通过、\($0.problems)项需关注、\($0.unknown)项未检测、\($0.informational)项信息。报告\($0.id)"} ?? "当前会话尚未检查；点击连接后会自动执行检查并展示结果，无需提前逐项配置。",action:"运行与查看检查"))
+        return items.filter { $0.state != .notRequired }
     }
 }

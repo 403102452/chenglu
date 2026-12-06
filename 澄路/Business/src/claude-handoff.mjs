@@ -103,13 +103,14 @@ export class ClaudeHandoff {
  deviceAccounts(bearer){
   const {license,u}=this.deviceScope(bearer);
   const current=this.s.all('SELECT * FROM inventory WHERE user_id=? AND license_id=? AND kind=?',u.id,license.id,'claude-session').map(a=>{
-   const secret=this.s.decrypt(a.secret);return {id:a.id,label:a.label,email:secret.email,tier:'Claude',state:a.state,expiresAt:license.expires,hasInvite:a.state==='assigned'&&secret.inviteEnabled===true,loginMode:'magic_link'};
+   const secret=this.s.decrypt(a.secret);return {id:a.id,label:a.label,email:secret.email,tier:secret.tier||'Claude',state:a.state,expiresAt:license.expires,hasInvite:a.state==='assigned'&&secret.inviteEnabled===true,loginMode:secret.loginMode||'magic_link'};
   });
   const retired=this.s.records('native-account-history',u.id).filter(r=>r.data.licenseId===license.id&&r.data.retiredAt>this.b.now()-30*86400000).map(r=>r.data.card);
   return {accounts:[...current,...retired.filter(a=>!current.some(c=>c.id===a.id))]};
  }
  deviceStart(bearer,input){
   const {device,license,u,a}=this.deviceScope(bearer,input.accountId);need(['login','invite'].includes(input.kind),'登录类型无效');
+  need(this.s.decrypt(a.secret).loginMode!=='gmail_automatic','请使用自动邮件登录入口',409);
   const now=this.b.now();need(this.s.records('claude-handoff').filter(r=>r.data.deviceId===device.id&&r.data.createdAt>now-3600000).length<10,'每设备每小时最多等待 10 次',429);
   const id=randomUUID(),email=this.s.decrypt(a.secret).email;
   this.s.transaction(()=>{

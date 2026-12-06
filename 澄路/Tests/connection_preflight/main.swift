@@ -1,4 +1,5 @@
 import Foundation
+import Darwin
 
 @main struct ConnectionPreflightTests {
     @MainActor static func main() async throws {
@@ -41,6 +42,11 @@ import Foundation
         check("missing binding shown inside screening",model.screeningFailure==ScreeningBinding.guidance && model.errorMessage==nil)
         check("missing binding launches no scan",model.screeningTask==nil && !model.screeningBusy && !model.importBusy)
         check("missing binding preserves blocking state",try guardBytes()==before)
+        await model.prepareScreening(profile,target:.chatgpt)
+        check("one-click preparation checks activation before network mutation",try guardBytes()==before && !model.screeningPreparing && model.screeningFailure==ScreeningBinding.guidance)
+        model.scanProfile(profile,target:.youtube)
+        check("retired target rejected without starting a worker",model.screeningTask==nil && model.screeningFailure=="请选择 Claude 或 ChatGPT。")
+
         model.screeningBusy=true;model.requestedScreeningProfile=nil
         await model.connect()
         check("active scan cannot race connection",!model.canRequestConnection && model.requestedScreeningProfile==nil)
@@ -72,6 +78,161 @@ import Foundation
         let basic=NodeScreeningResult(id:"fixture",name:"fixture",verdict:.passed,reason:"basic only",ipv4:"8.8.8.8",country:"US",latencies:[0.1,0.1,0.1],httpStatus:200)
         let unsignedReport=NodeScreeningReport(profileID:profile.id,sourceDigest:NodeScreeningPolicy.digest(source),target:.claude,measuredAt:Date(),results:[basic])
         check("UI does not label unsigned basic success usable",model.admission(basic,report:unsignedReport) == .unknown)
+        let occupied=try BrowserLoopbackCheck(timeout:30);defer{occupied.cancel()}
+        let occupiedPort=occupied.url.port!
+        let ports=try PortCheck.availablePair(mixed:occupiedPort,controller:occupiedPort)
+        check("occupied port is automatically avoided",ports.0 != occupiedPort && ports.1 != occupiedPort && ports.0 != ports.1)
+        try PortCheck.requireAvailable(ports.0);try PortCheck.requireAvailable(ports.1)
+        do{try PortCheck.requireAvailable(occupiedPort);fatalError("original listener was stopped")}catch{check("existing listener remains untouched",true)}
+        let unchanged=try PortCheck.availablePair(mixed:ports.0,controller:ports.1)
+        check("free configured ports remain stable",unchanged.0==ports.0 && unchanged.1==ports.1)
+        model.activationChecked=true;model.clientActivated=true;model.activationDetail="fixture valid"
+        await model.checkInitialActivation()
+        check("view reappearance never re-reads a checked activation",model.clientActivated && model.activationDetail=="fixture valid" && !model.activationBusy)
+        model.clientActivated=false;model.activationDetail="fixture denied"
+        await model.checkInitialActivation()
+        check("failed startup waits for explicit retry instead of a prompt loop",!model.clientActivated && model.activationDetail=="fixture denied")
+        let processFixture="100 1 /app/Chenglu\n101 100 /app/ChengluHelper\n102 101 /app/mihomo\n103 999 /app/mihomo\n104 101 /other/mihomo"
+        let owned=LocalEngineOwnership.inspect(processFixture,appPID:100,watcherPID:101,helperPath:"/app/ChengluHelper",enginePath:"/app/mihomo")
+        check("only exact executable plus live parent chain is owned",owned.owned==[102])
+        check("wrong watcher parent never establishes ownership",LocalEngineOwnership.inspect(processFixture,appPID:999,watcherPID:101,helperPath:"/app/ChengluHelper",enginePath:"/app/mihomo").owned.isEmpty)
+        check("missing watcher never establishes ownership",LocalEngineOwnership.inspect(processFixture,appPID:100,watcherPID:nil,helperPath:"/app/ChengluHelper",enginePath:"/app/mihomo").owned.isEmpty)
+        check("foreign same-name cores remain conflicts",!NetworkConflictPolicy.reasons(vpn:"",routes:"",processes:owned.processes,ownPID:100,ownTunnel:nil,ownedPIDs:owned.owned).isEmpty)
+        let ownOnly=LocalEngineOwnership.inspect("101 100 /app/ChengluHelper\n102 101 /app/mihomo",appPID:100,watcherPID:101,helperPath:"/app/ChengluHelper",enginePath:"/app/mihomo")
+        check("verified own core is not a conflict",NetworkConflictPolicy.reasons(vpn:"",routes:"",processes:ownOnly.processes,ownPID:100,ownTunnel:nil,ownedPIDs:ownOnly.owned).isEmpty)
+        check("own core exemption never exempts active VPN",!NetworkConflictPolicy.reasons(vpn:"(Connected) external",routes:"",processes:ownOnly.processes,ownPID:100,ownTunnel:nil,ownedPIDs:ownOnly.owned).isEmpty)
+        model.fullProtection=false;model.localNetworkConflicts=[];model.guardStatus.networkConflicts=["stale own mihomo"]
+        check("local UI uses fresh local ownership evidence",model.displayNetworkConflicts?.isEmpty==true)
+        model.fullProtection=true
+        check("full protection retains root service conflict evidence",model.displayNetworkConflicts==["stale own mihomo"])
+        check("browser checklist opens browser module",SetupGuidance.preparation("browser",managed:false ) == .browser)
+        check("authorization checklist never sends users to subscription import",SetupGuidance.preparation("license",managed:false ) == .authorization)
+        check("own subscription routes to configuration",SetupGuidance.preparation("exit",managed:false ) == .configuration)
+        check("managed route opens merchant network",SetupGuidance.preparation("exit",managed:true ) == .network)
+        for item in DoctorCatalog.ordinary {let remedy=SetupGuidance.diagnostic(item.0);check("action and next step for "+item.0,!remedy.title.isEmpty && !remedy.detail.isEmpty)}
+        for id in ["engine","config","api","proxy","egress","conflicts","scope","leak"]{check("local diagnostic action "+id,!SetupGuidance.diagnostic(id).detail.isEmpty)}
+        let selected=model.preferences.selectedProfileID,setupLine=model.selectedNode
+        model.startupPreparationAttempted=true;model.setupDetail="completed once"
+        await model.prepareAutomatically(firstLaunch:true)
+        check("first-use preparation is not repeated by view appearance",model.setupDetail=="completed once" && !model.setupBusy)
+        await model.performSetupAction(.browserSettings)
+        check("browser action opens focused settings",model.setupDestination == .browser)
+        check("navigation preserves fixed line and selected subscription",model.preferences.selectedProfileID==selected && model.selectedNode==setupLine)
+        model.setupBusy=true;let destination=model.setupDestination
+        await model.performSetupAction(.protection)
+        check("parallel repair actions are blocked",model.setupDestination==destination)
+        check("connecting is unavailable during preparation",!model.canRequestConnection)
+        let activationBefore=model.activationDetail
+        await model.connect()
+        check("connect cannot race preparation or re-read credentials",model.activationDetail==activationBefore && !model.preparingConnection)
+        model.setupBusy=false
+        model.fullProtection=false;model.phase = .disconnected
+        check("optional browser removed from preparation",!model.preparationItems.contains{$0.id=="browser"})
+        check("not required items excluded from completion count",!model.preparationItems.contains{$0.state == .notRequired})
+        check("timezone sync waits until connected",!model.preparationItems.contains{$0.id=="timezone"})
+        model.phase = .connected;model.timezoneSyncDetail="同步未完成：查询失败"
+        check("failed timezone sync remains actionable",model.preparationItems.first{$0.id=="timezone"}?.state == .attention)
+        check("Beijing is display name only",ExitTimezone.displayName("Asia/Shanghai")=="北京时间（UTC+08:00）" && TimeZone(identifier:"Asia/Shanghai") != nil)
+        let validLookup=Data(#"{"success":true,"ip":"8.8.8.8","timezone":{"id":"America/New_York"}}"#.utf8)
+        check("valid timezone is parsed",try ExitTimezone.parseLookup(validLookup,expectedIP:"8.8.8.8")=="America/New_York")
+        do{_ = try ExitTimezone.parseLookup(validLookup,expectedIP:"1.1.1.1");fatalError("mismatched exit accepted")}catch{check("mismatched exit cannot change timezone",true)}
+        for payload in [#"{"success":false}"#,#"{"success":true,"ip":"8.8.8.8","timezone":{"id":"Invalid/Zone"}}"#] {
+            do{_ = try ExitTimezone.parseLookup(Data(payload.utf8),expectedIP:"8.8.8.8");fatalError("invalid timezone accepted")}catch{check("failed or invalid lookup cannot change timezone",true)}
+        }
+        model.timezoneSessionKey=model.timezoneConnectionKey;model.timezoneSyncDetail="manual choice"
+        await model.synchronizeExitTimezone()
+        check("same session preserves manual timezone without querying",model.timezoneSyncDetail=="manual choice")
+        model.fullProtection=true;model.phase = .connected
+        model.guardStatus=GuardStatus();model.guardStatus.installed=true
+        model.guardStatus.owner=getuid();model.guardStatus.phase="protected"
+        model.guardStatus.networkConflicts=["mihomo（PID 123）"]
+        model.guardStatus.networkConflictCheckedAt=Date();model.guardStatusReadable=true
+        check("conflict overrides connected headline",model.connectionTitle=="网络冲突，阻断未确认")
+        check("conflict detail admits network may remain available",model.statusDetail.contains("仍可能联网"))
+        model.guardStatus.phase="blocked";model.guardStatus.firewallLoaded=true;model.guardStatus.ipv6Blocked=true
+        check("confirmed block requires daemon evidence",model.conflictBlockConfirmed && model.connectionTitle=="网络冲突，公网已阻断")
+        model.guardStatus.networkConflictCheckedAt=Date().addingTimeInterval(-11)
+        check("stale block evidence never claims current blocking",!model.conflictBlockConfirmed)
+        model.guardStatus.networkConflictCheckedAt=Date();model.guardStatusReadable=false
+        check("unreachable daemon never claims blocking",!model.conflictBlockConfirmed)
+        model.guardStatusReadable=true;model.guardStatus.owner=getuid()+1
+        check("foreign guard cannot claim this users blocking",!model.conflictBlockConfirmed)
+        model.guardStatus=GuardStatus();model.fullProtection=false;model.localNetworkConflicts=[]
+        check("legacy connected mode is visibly not full protection",model.connectionTitle=="旧版代理连接，未全机防护")
+        let pidReasons=NetworkConflictPolicy.reasons(vpn:"",routes:"",processes:"123 /test/mihomo",ownPID:1,ownTunnel:nil)
+        check("conflict identifies precise process PID",pidReasons.first?.contains("PID 123")==true)
+        check("WebRTC failure offers repair, not just repeat",SetupGuidance.diagnostic("L6").action == .browserRepair)
+        check("IPv6 result offers repair",SetupGuidance.diagnostic("L7").action == .browserRepair)
+        check("missing IPv6 enforcement offers repair",SetupGuidance.diagnostic("browser-ipv6-policy").action == .browserRepair)
+        model.diagnosticRepairBusy=true;model.diagnosticRepairDetail="active run"
+        let oldReports=model.doctorReports.count
+        await model.resolveDiagnostics()
+        await model.diagnose()
+        await model.runSecurityCheck(automatic:true)
+        await model.browserSecurityCheck()
+        await model.deepSecurityCheck()
+        check("batch excludes duplicate and background checks",model.doctorReports.count==oldReports && model.diagnosticRepairDetail=="active run")
+        check("batch locks connection and configuration controls",!model.canRequestConnection && model.configurationLocked && model.diagnosticActionsDisabled)
+        model.diagnosticRepairBusy=false
+        let exited=try await Runner.run("/usr/bin/true",[],timeout:2)
+        check("completed child returns without another run-loop wait",exited.status==0)
+        let timeoutStart=Date()
+        do{_ = try await Runner.run("/bin/sleep",["5"],timeout:0.1);fatalError("timeout not enforced")}
+        catch{check("timed out child cannot stall diagnostics",Date().timeIntervalSince(timeoutStart)<3)}
+        // Exercise the production browser action using only injected status and opening effects.
+        model.screeningBusy=false;model.screeningPreparing=false;model.screeningBrowserBusy=false;model.diagnosticRepairBusy=false;model.guardBusy=false;model.importBusy=false;model.setupBusy=false;model.working=false;model.phase = .connected
+        model.profiles=[profile];model.preferences.selectedProfileID=profile.id;model.selectedNode="节点 / browser fixture"
+        try PrivateFiles.write(source,to:Paths.profiles.appendingPathComponent(profile.fileName))
+        let browserRow=NodeScreeningResult(id:"fixture-browser",name:"browser fixture",verdict:.unknown,reason:"HTTP 403",ipv4:"8.8.8.8",country:"US",latencies:[0.1,0.1,0.1],httpStatus:403)
+        let browserReport=NodeScreeningReport(profileID:profile.id,sourceDigest:NodeScreeningPolicy.digest(source),target:.chatgpt,measuredAt:Date(),results:[browserRow])
+        model.screeningReport=browserReport;model.guardStatus=GuardStatus();model.guardStatus.owner=getuid();model.guardStatus.phase="protected";model.guardStatus.installed=true;model.guardStatus.firewallLoaded=true;model.guardStatus.ipv6Blocked=true;model.guardStatus.exitIPv4="8.8.8.8";model.guardStatus.checkedAt=Date();model.guardStatusReadable=true
+        var opened=[URL]()
+        let effects=ScreeningBrowserEffects(refresh:{_ in},open:{opened.append($0);return true})
+        await model.openScreeningBrowser(browserRow,report:browserReport,effects:effects)
+        check("browser action opens exactly the report's official target",opened.map(\.absoluteString)==["https://chatgpt.com/"] && model.screeningBrowserVisit?.rowID==browserRow.id)
+        check("opening browser alone never records a successful check",model.browserCheck(browserRow,report:browserReport)==nil)
+        await model.confirmScreeningBrowser(browserRow,report:browserReport,accessible:true,effects:effects)
+        check("confirmed browser outcome persists separately",model.browserCheck(browserRow,report:browserReport)?.accessible==true && FileManager.default.fileExists(atPath:model.screeningBrowserFile(profile.id).path))
+        check("manual outcome never changes signed or automatic verdict",model.screeningReport?.results.first?.verdict == .unknown && model.reputationExits(browserReport).isEmpty)
+        await model.openScreeningBrowser(browserRow,report:browserReport,effects:effects)
+        model.guardStatus.generation=UUID().uuidString
+        await model.confirmScreeningBrowser(browserRow,report:browserReport,accessible:false,effects:effects)
+        check("changed session rejects confirmation instead of overwriting success",model.screeningBrowserVisit==nil && model.browserCheck(browserRow,report:browserReport)?.accessible==true && model.screeningFailure?.contains("验证期间")==true)
+        let failing=ScreeningBrowserEffects(refresh:{_ in},open:{_ in false})
+        await model.openScreeningBrowser(browserRow,report:browserReport,effects:failing)
+        check("browser launch failure gives retry guidance without a pending visit",model.screeningBrowserVisit==nil && model.screeningFailure?.contains("默认浏览器")==true)
+        model.selectedNode="节点 / unrelated"
+        let beforeOpens=opened.count
+        await model.openScreeningBrowser(browserRow,report:browserReport,effects:effects)
+        check("a different line cannot borrow the report's browser validation",opened.count==beforeOpens && model.screeningBrowserVisit==nil)
+        model.screeningBrowserBusy=true
+        check("browser transition locks line switching and prepared selection",!model.canSelectLine && !model.screeningSelectionAllowed)
+        model.screeningBrowserBusy=false
+        model.fullProtection=true;model.phase = .connected;model.selectedNode="节点 / browser fixture";model.guardStatus.checkedAt=Date();model.doctorReports=[];model.currentReportID=nil;model.diagnostics=[]
+        let diagnosticEffects=BrowserDiagnosticEffects(capture:{_,_ in ["ipv4":"8.8.8.8","ipv6":"","candidates":["candidate:1 1 udp 100 8.8.8.8 99 typ srflx"],"webrtcState":"complete","userAgent":"fixture"]},refresh:{_ in},policy:{_ in (true,true,"fixture policy active")})
+        await model.browserSecurityCheck(bundleID:"com.google.Chrome",effects:diagnosticEffects)
+        let completedID=model.currentReportID
+        check("browser round-trip writes a new report and releases busy state",completedID != nil && !model.working && model.latestBrowserDiagnostic?.completedAt != nil)
+        check("matching WebRTC evidence is no longer permanently unknown",model.diagnostics.first{$0.id=="L6"}?.verdict == .pass)
+        check("IPv6 unavailable observation stays explicitly inconclusive",model.diagnostics.first{$0.id=="L7"}?.execution == .inconclusive)
+        check("selected browser policy is read back as a distinct result",model.diagnostics.first{$0.id=="P7"}?.verdict == .pass)
+        let failingDiagnostic=BrowserDiagnosticEffects(capture:{_,_ in throw ChengluError.message("fixture callback timed out")},refresh:{_ in},policy:{_ in (true,false,"")})
+        await model.browserSecurityCheck(bundleID:"com.google.Chrome",effects:failingDiagnostic)
+        check("failed attempt replaces displayed stale report",model.currentReportID != completedID && model.diagnostics.count==1 && model.diagnostics[0].execution == .blocked && model.browserCheckProgress.contains("fixture callback timed out") && !model.working)
+        check("previous successful report remains only in history",model.doctorReports.contains{$0.id==completedID})
+        var installed=false,installCalls=0,retests=0
+        let repairEffects=BrowserRepairEffects(prepare:{_ in true},policy:{_ in (true,installed)},install:{installCalls+=1},test:{m,id in retests+=1;await m.browserSecurityCheck(bundleID:id,withinRepair:true,effects:diagnosticEffects)})
+        let beforeRepair=model.currentReportID
+        await model.repairBrowserProtection(bundleID:"com.google.Chrome",effects:repairEffects)
+        check("missing policy prepares installation and waits instead of pretending repaired",model.browserRepairAwaitingInstall && installCalls==1 && retests==0 && model.currentReportID==beforeRepair && !model.diagnosticRepairBusy)
+        await model.repairBrowserProtection(resuming:true,effects:repairEffects)
+        check("continue requires real policy readback, not a user checkbox",model.browserRepairAwaitingInstall && installCalls==1 && retests==0 && model.browserRepairDetail.contains("还未读到"))
+        installed=true
+        await model.repairBrowserProtection(resuming:true,effects:repairEffects)
+        check("installed policy resumes actual test and updates result",!model.browserRepairAwaitingInstall && retests==1 && model.currentReportID != beforeRepair && model.browserRepairDetail.contains("复检结束"))
+        let skipped=BrowserRepairEffects(prepare:{_ in true},policy:{_ in (true,true)},install:{},test:{_,_ in})
+        await model.repairBrowserProtection(bundleID:"com.google.Chrome",effects:skipped)
+        check("repair cannot report an old scan as its own completion",model.browserRepairDetail.contains("没有生成新报告"))
         print("\(count) connection preflight checks passed")
     }
 }

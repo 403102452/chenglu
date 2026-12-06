@@ -6,10 +6,10 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from runtime_config import domain,RuntimeConfigError
 
-PYTHON_FILES=('claude_refunds.py','claude_coverage.py','client_login.py','client_login_mail.py','client_forwarded_mail.py','account_replacement.py','server.py','operations.py','operations_dashboard.py','registration.py','pickup.py','mailbox_codes.py','customer_login_mail.py','account_login.py',
+PYTHON_FILES=('customer_assignments.py','claude_refunds.py','claude_coverage.py','client_login.py','client_login_mail.py','client_forwarded_mail.py','account_replacement.py','server.py','operations.py','operations_dashboard.py','registration.py','pickup.py','mailbox_codes.py','customer_login_mail.py','account_login.py',
               'mailbox_jobs.py','cloudflare_mail.py','mail_diagnostics.py','account_vault.py','payments.py','integration_config.py',
               'storefront_checkout.py','storefront_admin.py','supply_automation.py','runtime_config.py','procurement.py','email_auth.py','client_authority.py','client_reputation.py','free_ip_screening.py','launch_framework.py','service_lifecycle.py','ingress_authority.py','network_diagnostics.py','network_notices.py','ingress_transport.py','ingress_worker.py','ops_runtime.py')
-STATIC_FILES=('client-login.html','client-login.js','index.html','shared.js','storefront.js','catalog.json','storefront-content.json','portal-shop.js','style.css',
+STATIC_FILES=('customer-assignments-ui.js','coverage-admin-ui.js','client-login.html','client-login.js','index.html','shared.js','storefront.js','catalog.json','storefront-content.json','portal-shop.js','style.css',
               'app.js','config.js','icon.svg','account.html','admin.html','portal.css','portal.js',
               'store.js','ops-ui.js','integrations-ui.js','account-access.js','mailbox-jobs-ui.js','credentials-ui.js','procurement-ui.js','auth-mail-ui.js','client-authority-ui.js','ingress-ui.js','service-lifecycle-ui.js','claude-refunds-ui.js','storefront-admin-ui.js','portal-sync.js','registration-results-ui.js','supply-automation-ui.js','account-login-admin.js')
 SCRIPT_FILES=('check_cloudflare_mail.py','database_admin.py','provision_mailboxes.py','email_domain.py','export_client_authority.py','check_delivery_prerequisites.py','check_launch_readiness.py','operate.py')

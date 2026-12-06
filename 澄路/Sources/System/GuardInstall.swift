@@ -26,6 +26,7 @@ enum GuardInstall {
         if Bundle(url:bundle)?.bundleIdentifier=="com.fengyu.chenglu" {
             let grant=try PreactivationGrant(uid:uid,codeHash:PreactivationAuthorization.installedAppHash(bundle))
             try GuardPaths.write(JSONEncoder().encode(grant),to:GuardPaths.root.appendingPathComponent("preactivation-client.json"))
+            try GuardPaths.write(JSONEncoder().encode(grant),to:GuardPaths.root.appendingPathComponent("routine-client.json"))
         }
         print("系统服务已安装并通过启动确认。")
     }
@@ -81,6 +82,22 @@ enum GuardInstall {
         let fd=open(path,O_RDONLY|O_NOFOLLOW);guard fd>=0 else{throw ChengluError.message("无法打开操作请求。")};defer{close(fd)}
         var st=stat();guard fstat(fd,&st)==0,(st.st_mode & S_IFMT)==S_IFREG,st.st_uid==uid,st.st_nlink==1,st.st_size>0,st.st_size<=Int64(GuardIPC.maximum) else{throw ChengluError.message("操作请求的归属、类型或大小不正确。")}
         let data=try GuardIPC.readExactly(fd,Int(st.st_size));guard let object=try JSONSerialization.jsonObject(with:data) as? [String:Any] else{throw ChengluError.message("操作请求不是JSON对象。")};return object
+    }
+    static func prepareAndControl(uid:UInt32,path:String)throws {
+        try requireAdmin(uid)
+        let payload = try readUserPayload(path,uid:uid)
+        let executable=URL(fileURLWithPath:CommandLine.arguments[0]).resolvingSymlinksInPath()
+        let engine=executable.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Resources/mihomo")
+        let identity=try ServiceComponentIdentity(helperURL:executable,engineURL:engine)
+        try ServiceControlPreparation.run(identity:identity,status:{try? GuardIPC.request(["action":"status"])},install:{try install(uid:uid)},control:{try control(uid:uid,path:path)})
+        if ["start","switch"].contains(payload["action"] as? String ?? ""),payload["connectionFollowup"] as? Bool==true {
+            let result=ConnectionFollowup.run(uid:uid,deepCheck:payload["automaticDeepCheck"] as? Bool==true,request:{try GuardIPC.request($0)},lookup:{port,ip in
+                let args=["--silent","--show-error","--fail","--max-time","12","--max-filesize","65536","--noproxy","","--proxy","http://127.0.0.1:\(port)","https://ipwho.is/?fields=success,ip,timezone.id"]
+                let raw=try SystemCommand.checked("/usr/bin/curl",args,timeout:15)
+                return try ExitTimezone.parseLookup(Data(raw.utf8),expectedIP:ip)
+            })
+            print("CHENGLU_FOLLOWUP:"+(try JSONSerialization.data(withJSONObject:result)).base64EncodedString())
+        }
     }
     static func control(uid:UInt32,path:String)throws {
         try serialized(uid:uid){try controlUnlocked(uid:uid,path:path)}

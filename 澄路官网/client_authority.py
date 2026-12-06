@@ -99,6 +99,11 @@ def _uuid(value):
     try:return str(uuid.UUID(value))
     except (ValueError,TypeError,AttributeError):raise OpsError('请求标识格式不正确')
 
+def _nonce(value):
+    # A challenge is echoed byte-for-byte; Swift emits uppercase UUID strings.
+    _uuid(value)
+    return value
+
 def _live(c,license,stamp=None,allow_expired=False):
     stamp=int(time.time()) if stamp is None else stamp
     if not license or not license['enabled'] or license['starts']>stamp or (not allow_expired and license['expires'] is not None and license['expires']<=stamp):raise OpsError('客户端授权已停用或到期',403)
@@ -302,7 +307,7 @@ def device_api(c,bearer,path,data,directory,reputation=None):
     if path=='config':return signed(directory,base|{'revision':l['revision'],'licenseId':l['id'],'exits':values['exits']})
     if path=='notifications':
         import network_notices
-        nonce=_uuid(data.get('nonce'));after=data.get('after')
+        nonce=_nonce(data.get('nonce'));after=data.get('after')
         if after is not None and (type(after) is not int or after<0):raise OpsError('通知游标无效')
         rows=c.execute("SELECT m.id FROM messages m JOIN tickets t ON t.id=m.ticket_id JOIN users u ON u.id=m.user_id WHERE t.user_id=? AND u.role='admin' ORDER BY m.id",(l['user_id'],)).fetchall()
         latest=rows[-1]['id'] if rows else 0;reset=after is not None and after>latest
@@ -326,10 +331,14 @@ def device_api(c,bearer,path,data,directory,reputation=None):
              digest(json.dumps(envelope,sort_keys=True,separators=(',',':'))),_seal(directory,ident,envelope)))
         return envelope
     if path=='preparation':
-        nonce=_uuid(data.get('nonce'));products=json.loads(c.execute('SELECT products FROM orders WHERE id=?',(l['order_id'],)).fetchone()[0]);required=any(p.get('sku','').startswith('bundle-') for p in products)
+        nonce=_nonce(data.get('nonce'))
+        installation=data.get('installation')
+        if installation is not None and (not isinstance(installation,str) or not re.fullmatch(r'mac-[a-f0-9]{64}',installation) or installation!=l['installation']):
+            raise OpsError('授权已绑定其他电脑，请联系商家核对设备',403)
+        products=json.loads(c.execute('SELECT products FROM orders WHERE id=?',(l['order_id'],)).fetchone()[0]);required=any(p.get('sku','').startswith('bundle-') for p in products)
         assigned=bool(c.execute("SELECT 1 FROM account_inventory WHERE order_id=? AND status='assigned' AND expires_at>?",(l['order_id'],int(time.time()))).fetchone()) if required else False
         if service_lifecycle.blocked(c,l['order_id'],'membership'):assigned=False;required=False
-        return signed(directory,base|{'topic':'device-preparation','nonce':nonce,'expiresAt':min(end,stamp+60000),'license':{'id':l['id'],'expiresAt':l['expires']*1000 if l['expires'] else None},'accountRequired':required,'accountAssigned':assigned,'availableExits':len(values['exits'])})
+        return signed(directory,base|{'topic':'device-preparation','nonce':nonce,'installation':l['installation'],'expiresAt':min(end,stamp+60000),'license':{'id':l['id'],'expiresAt':l['expires']*1000 if l['expires'] else None},'accountRequired':required,'accountAssigned':assigned,'availableExits':len(values['exits'])})
     if path=='usage':
         session=_text(data.get('sessionId'),100);day=data.get('day','');license_id=data.get('licenseId')
         if not re.fullmatch(r'[A-Za-z0-9-]+',session) or not isinstance(day,str) or (day and not re.fullmatch(r'\d{4}-\d{2}-\d{2}',day)) or (license_id is not None and license_id!=l['id']):raise OpsError('流量归属无效')

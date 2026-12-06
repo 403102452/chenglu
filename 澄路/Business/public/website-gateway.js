@@ -1,7 +1,7 @@
 'use strict';
 let attempt=null;
 const form=document.querySelector('#activation'),result=document.querySelector('#result');
-fetch('/api/public').then(r=>r.json()).then(r=>{document.querySelector('#authority').textContent=(r.data.localTest?'隔离联调环境 · ':'官网授权服务 · ')+r.data.website}).catch(()=>{document.querySelector('#authority').textContent='服务信息读取失败，请重启客户端后重试'});
+fetch('/api/public').then(r=>r.json()).then(r=>{document.querySelector('#authority').textContent='已连接统一服务';const link=document.querySelector('#customer-link');link.href=r.data.website+'/account.html';link.hidden=false;if(location.hash==='#admin')location.replace(r.data.website+'/admin.html')}).catch(()=>{document.querySelector('#authority').textContent='服务信息读取失败，请重启客户端后重试'});
 form.addEventListener('submit',async event=>{
  event.preventDefault();const button=form.querySelector('button');if(button.disabled)return;
  button.disabled=true;result.textContent='正在核对授权并保存设备凭据…';

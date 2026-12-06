@@ -1,6 +1,6 @@
 {
-  "version": "0.3.3",
-  "build": 11,
+  "version": "0.4.3",
+  "build": 35,
   "repository": "https://github.com/403102452/chenglu",
   "branch": "feature/macos-client"
 }

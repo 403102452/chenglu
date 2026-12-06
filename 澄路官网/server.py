@@ -27,6 +27,7 @@ import storefront_admin
 import runtime_config
 import email_auth
 import client_login
+import customer_assignments
 import client_authority
 import ingress_authority
 import client_reputation
@@ -51,7 +52,16 @@ def encode(value): return json.dumps(value, ensure_ascii=False)
 def password_hash(password, salt=None):
     salt = salt or secrets.token_hex(16)
     return salt + ':' + hashlib.pbkdf2_hmac('sha256', password.encode(), salt.encode(), 300000).hex()
-def check_password(password, stored): return hmac.compare_digest(password_hash(password, stored.split(':')[0]), stored)
+def check_password(password, stored):
+    if stored.startswith('scrypt$'):
+        try:
+            salt,expected=stored[7:].split(':')
+            if not re.fullmatch('[a-f0-9]{32}',salt) or not re.fullmatch('[a-f0-9]{128}',expected):return False
+            from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
+            actual=Scrypt(salt=salt.encode(),length=64,n=16384,r=8,p=1).derive(password.encode()).hex()
+            return hmac.compare_digest(actual,expected)
+        except (ValueError,TypeError):return False
+    return hmac.compare_digest(password_hash(password, stored.split(':')[0]), stored)
 def text_value(data, key, maxlen=2000, required=False):
     value = data.get(key, '')
     if not isinstance(value,str): raise Problem(key + ' 必须是文本')
@@ -92,6 +102,7 @@ def initialize():
         service_lifecycle.initialize(c)
         ingress_authority.initialize(c)
         client_login.initialize(c)
+        customer_assignments.initialize(c)
         claude_coverage.initialize(c)
         c.executemany('INSERT OR IGNORE INTO products(id,name,brand,description,tag) VALUES(?,?,?,?,?)',PRODUCTS)
         for key,value in [('contactUrl',''),('contactLabel','联系澄路'),('macDownloadUrl',''),('windowsDownloadUrl',''),('clientVersion','0.1.0')]: c.execute('INSERT OR IGNORE INTO settings VALUES(?,?)',(key,value))
@@ -164,7 +175,13 @@ class Handler(BaseHTTPRequestHandler):
         origin=self.headers.get('Origin')
         allowed_origins=('https://'+host,) if os.environ.get('CHENGLU_PRODUCTION')=='1' else ('http://'+host,'https://'+host)
         if origin and origin not in allowed_origins:raise Problem('不允许跨站请求',403)
-        if self.headers.get('Sec-Fetch-Site')=='cross-site':raise Problem('不允许跨站请求',403)
+        # External links may navigate to a public page. This exception is only
+        # for top-level HTML GETs, never API requests, frames or mutations.
+        public_navigation=(self.command=='GET'
+            and urlparse(self.path).path in {'/','/index.html','/admin.html','/account.html','/client-login.html'}
+            and self.headers.get('Sec-Fetch-Mode')=='navigate'
+            and self.headers.get('Sec-Fetch-Dest')=='document')
+        if self.headers.get('Sec-Fetch-Site')=='cross-site' and not public_navigation:raise Problem('不允许跨站请求',403)
     def limit(self,c,key,maximum=15,period=900):
         t=now();row=c.execute('SELECT * FROM rate_limits WHERE key=?',(key,)).fetchone()
         if row and row['reset_at']>t:
@@ -213,7 +230,7 @@ class Handler(BaseHTTPRequestHandler):
                 with connect() as c:result=self.get_api(c,path)
                 self.send_json(result);return
             name='index.html' if path=='/' else path.lstrip('/')
-            allowed={'client-login.html','client-login.js','index.html','shared.js','storefront.js','catalog.json','portal-shop.js','style.css','app.js','config.js','icon.svg','account.html','admin.html','portal.css','portal.js','store.js','ops-ui.js','integrations-ui.js','account-access.js','mailbox-jobs-ui.js','credentials-ui.js','procurement-ui.js','auth-mail-ui.js','client-authority-ui.js','ingress-ui.js','service-lifecycle-ui.js','claude-refunds-ui.js','coverage-admin-ui.js','storefront-admin-ui.js','portal-sync.js','registration-results-ui.js','supply-automation-ui.js','account-login-admin.js'}
+            allowed={'client-login.html','client-login.js','index.html','shared.js','storefront.js','catalog.json','portal-shop.js','style.css','app.js','config.js','icon.svg','account.html','admin.html','portal.css','portal.js','store.js','ops-ui.js','integrations-ui.js','account-access.js','mailbox-jobs-ui.js','credentials-ui.js','procurement-ui.js','auth-mail-ui.js','client-authority-ui.js','ingress-ui.js','service-lifecycle-ui.js','claude-refunds-ui.js','coverage-admin-ui.js','storefront-admin-ui.js','portal-sync.js','registration-results-ui.js','supply-automation-ui.js','account-login-admin.js','customer-assignments-ui.js'}
             if name not in allowed:raise Problem('页面不存在',404)
             target=ROOT/'dist'/name
             if not target.exists():raise Problem('页面不存在',404)
@@ -380,6 +397,7 @@ class Handler(BaseHTTPRequestHandler):
         if path=='/api/admin/claude-coverage/policy':return claude_coverage.policy(c)
         if path=='/api/admin/claude-coverage':return claude_coverage.admin_status(c)
         if path=='/api/sync':return storefront_admin.sync_revision(c,user)
+        if path=='/api/admin/customer-assignments':return customer_assignments.listing(c)
         if path=='/api/admin/dashboard':return operations_dashboard.summary(c)
         if path=='/api/admin/account-login-attempts':return account_login.listing(c)
         if path=='/api/admin/supply':return supply_automation.listing(c)
@@ -423,6 +441,7 @@ class Handler(BaseHTTPRequestHandler):
             audit(c,user,'register' if path.endswith('register') else 'login',user['id'])
             return self.new_session(c,user)
         user=self.guard(c,path.startswith('/api/admin/'))
+        if path=='/api/admin/customer-assignments':return customer_assignments.assign(c,user,data,DB.parent,self)
         if path=='/api/admin/claude-coverage/policy':return claude_coverage.configure(c,user,data,self)
         if path=='/api/admin/storefront/catalog':return storefront_admin.update_group(c,user,data,self)
         if path=='/api/admin/storefront/content':return storefront_admin.update_content(c,user,data,self)

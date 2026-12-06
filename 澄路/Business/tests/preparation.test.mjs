@@ -43,3 +43,12 @@ test('HTTP readiness accepts only device authentication and rejects foreign orig
   assert.equal((await call('invalid')).status,401);assert.equal((await call(app.business.login({email:x.u.email,password}).token)).status,401);assert.equal((await call(x.d.deviceToken,'https://external.test')).status,403);
   const response=await call(x.d.deviceToken);assert.equal(response.status,200);const data=JSON.parse(Buffer.from((await response.json()).data.payload,'base64'));assert.equal(data.deviceId,x.d.deviceId);
 });
+
+test('a ticking server clock cannot issue a readiness lifetime longer than 60 seconds',t=>{
+ const x=setup(t);let now=Date.now();x.b.now=()=>now++;
+ const p=x.read();assert.equal(p.expiresAt-p.issuedAt,60000);
+});
+test('preparation attests binding and rejects a different hardware identity',t=>{
+ const x=setup(t);const p=x.read();assert.equal(p.installation,'preparation');
+ assert.throws(()=>x.b.preparation(x.d.deviceToken,{nonce:randomUUID(),installation:'mac-'+'b'.repeat(64)}),/其他电脑/);
+});

@@ -25,7 +25,13 @@ if let image=card.bitmapImageRepForCachingDisplay(in:card.bounds){card.cacheDisp
 card.render(email:"",status:"登录尚未完成",detail:"授权已失效，请返回我的账号重新登录。")
 check(card.continueButton.isHidden && card.refreshButton.isHidden && card.account.stringValue.isEmpty,"ended state clears actions and identity")
 check(!card.detail.stringValue.contains("SYNTHETIC"),"raw link never displayed")
-print("Native mail card: 6 UI checks passed; synthetic data only")
+card.render(email:"owned@example.test",status:"正在等待登录邮件",detail:"可检查新邮件或查看官方页面。",canRefresh:true,remaining:45,canReload:true)
+check(!card.refreshButton.isHidden && !card.reloadButton.isHidden && !card.closeButton.isHidden,"waiting offers recovery and exit")
+check(card.countdown.stringValue.contains("45"),"visible bounded countdown")
+var reloads=0,closes=0;card.onReload={reloads+=1};card.onClose={closes+=1}
+card.reloadButton.performClick(nil);card.closeButton.performClick(nil)
+check(reloads==1 && closes==1,"native retry and return actions")
+print("Native mail card: 9 UI checks passed; synthetic data only")
 }
 Task { @MainActor in
     do{try run();exit(0)}catch{print("Mail card fixture failed: \(type(of:error))");exit(1)}

@@ -102,7 +102,7 @@ struct BusinessCenterView:View {
         VStack(alignment:.leading,spacing:0){
             HStack(spacing:10){
                 StatusPill(
-                    text: runtime.websiteManaged ? "官网统一授权" : "本机业务沙箱",
+                    text: runtime.websiteManaged ? "用户服务" : "等待统一服务接入",
                     icon: runtime.ready ? "checkmark.circle.fill" : "circle.dashed",
                     tone: runtime.ready ? .accent : .caution
                 )
@@ -116,22 +116,14 @@ struct BusinessCenterView:View {
                     .controlSize(.small)
                     .disabled(!model.businessSyncAllowed)
 
-                    if !runtime.websiteManaged {
-                        Button {
-                            NSWorkspace.shared.open(runtime.folder.appendingPathComponent("首次管理员登录.txt"))
-                        } label: {
-                            Label("管理员初始凭据", systemImage: "key.horizontal")
-                                .font(.system(size: 12))
-                        }
-                        .controlSize(.small)
-                    }
+
                 }
                 Spacer()
                 HStack(spacing:8) {
                     Button("保障登记"){showCoverage=true}
                         .controlSize(.small)
                         .accessibilityIdentifier("business-coverage")
-                    Button("自营网络"){showManagedNetwork=true}
+                    Button("商家托管线路"){showManagedNetwork=true}
                         .controlSize(.small)
                         .accessibilityIdentifier("business-network")
                     Button("我的账号"){showWebsiteAccounts=true}
@@ -174,7 +166,7 @@ struct BusinessCenterView:View {
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
                     .disabled(runtime.busy)
-                    Text(runtime.websiteManaged ? "由官网核实订单与授权。请先完成官网接入，再领取激活码绑定这台电脑。" : "涵盖账户权益、套餐订单、测试余额、设备绑定、Claude 账号交付、服务工单与运营管理端，仅监听 127.0.0.1:19443。")
+                    Text(runtime.websiteManaged ? "由官网核实订单与授权。请先完成官网接入，再领取激活码绑定这台电脑。" : "账号由商家在统一管理后台分配；本机只负责同步你的授权、账号与设备状态。")
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
